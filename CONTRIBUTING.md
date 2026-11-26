@@ -40,6 +40,9 @@ node --test passkeys/tests/js/*.test.js            # dependency-free client-logi
 # Cypress end-to-end: see .github/workflows/ci.yml for the exact invocation
 ```
 
+The Quickstart spec opens the site at `http://localhost:<port>`, so the bench must serve the test
+site for any host name: run `bench use <site>` before `bench start`.
+
 The server wrapper compares committed settings and test fixtures with the site's baseline before
 the run and names any changes. It checks cleanup even when tests fail and preserves the suite's
 failure status. To check one module, append `--module passkeys.tests.test_install` to the wrapper

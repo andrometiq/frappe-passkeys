@@ -68,6 +68,11 @@ bench get-app passkeys "${GITHUB_WORKSPACE}"
 bench setup requirements --dev
 echo "::endgroup::"
 
+# Serve test_site for every host name, so quickstart_walk.cy.js can open it at
+# http://localhost:8000 (a plain-http passkey origin is accepted only for localhost).
+# `bench serve` reads the default site when it starts, so set it before the start.
+bench set-config -g default_site test_site
+
 if [ "${BUILD_ASSETS:-no}" = "yes" ]; then
   CI=Yes bench build &> ~/frappe-bench/build_assets.log &
   build_pid=$!

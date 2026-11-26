@@ -7,6 +7,12 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ## [Unreleased]
 
+### Maintenance
+
+- A browser test now walks the Quickstart on Frappe 15 and 16 on every CI run: on shipped
+  defaults it turns on Login with Passkey, adds a passkey from the Desk prompt, logs out and signs
+  in with it, so the guide and the screens can't drift apart.
+
 ## [15.0.10] / [16.0.10] — 2026-11-27
 
 ### Upgrade notes

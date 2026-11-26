@@ -372,6 +372,37 @@ def credential_count(user: str) -> int:
 	return frappe.db.count("WebAuthn Credential", {"user": user})
 
 
+@frappe.whitelist(methods=["POST"])
+def reset_passkey_settings() -> dict:
+	"""Passkey Settings as a fresh install leaves them (the Quickstart's starting point)."""
+	_guard()
+	from passkeys.install import after_install
+
+	frappe.db.delete("Singles", {"doctype": "Passkey Settings"})
+	flush_settings_cache()
+	after_install()
+	commit_passkey_settings()
+	return {"login_with_passkey": frappe.db.get_single_value("Passkey Settings", "login_with_passkey")}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_host_name(host_name: str) -> dict:
+	"""Quickstart step 2 (``bench set-config host_name``) for a spec. Returns the previous
+	value so the spec can put it back."""
+	_guard()
+	from frappe.installer import update_site_config
+
+	previous = frappe.conf.get("host_name")
+	update_site_config("host_name", host_name)
+	try:
+		from frappe.config import clear_site_config_cache
+	except ImportError:  # Frappe 15 reads the site config afresh on every request
+		pass
+	else:
+		clear_site_config_cache()
+	return {"previous": previous}
+
+
 # ---------------------------------------------------------------------------
 # management + nudge helpers — the sudo-gate delete dance
 # (manage_user_form.cy.js) and the nudge-cadence spec (nudge_cadence.cy.js) drive

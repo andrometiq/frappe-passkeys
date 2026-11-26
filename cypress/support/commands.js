@@ -411,6 +411,12 @@ Cypress.Commands.add("visit_login_without_conditional", (options = {}) => {
 	});
 });
 
+// The same, for every page the app itself navigates to during the current test (a logout's
+// redirect to /login, say).
+Cypress.Commands.add("disable_conditional_on_every_page", () => {
+	cy.on("window:before:load", disable_conditional_mediation);
+});
+
 Cypress.Commands.add("assert_logged_user", (user) =>
 	cy
 		.request("/api/method/frappe.auth.get_logged_user")
