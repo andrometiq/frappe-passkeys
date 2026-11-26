@@ -142,8 +142,9 @@ spaces. These rules apply to any change here:
 - Run the gates before pushing (exact invocations in `CONTRIBUTING.md` and `.github/workflows/ci.yml`):
   `pre-commit run --all-files` (ruff import-sort / lint / format — CI checks, does not fix);
   the server-test wrapper in `CONTRIBUTING.md` (Python suite plus result validation);
-  `node --test passkeys/tests/js/*.test.js` (client-logic suite); and the Cypress run — keep
-  `cypress.config.js` at `retries: 0` and `testIsolation: true`.
+  `node --test passkeys/tests/js/*.test.js` (client-logic suite); the Cypress run — keep
+  `cypress.config.js` at `retries: 0` and `testIsolation: true`; and the Semgrep step exactly as
+  `ci.yml`'s Lint job runs it (the pinned Frappe rules), which pre-commit doesn't cover.
 - A local pass is not CI green. Before calling a branch or release green, confirm the CI workflow
   itself ran and passed on every branch (a Pages deploy run is not CI). Reproduce a CI-only failure
   locally on a CI-like site (fresh default settings, non-`.localhost` site name) instead of iterating
