@@ -175,6 +175,33 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 		self.assertTrue(self._verify(begun["state_id"], good)["grant"])
 
+	def test_confirmation_engine_failures_answer_ceremony_failed(self):
+		"""Every engine rejection answers the documented CeremonyFailed, not its own class
+		name as exc_type, and keeps the caller signed in."""
+		from passkeys import engine
+
+		user = self._user()
+		auth = self._enroll(user)
+		sign_in(user)
+		for failure_class in (
+			engine.InvalidClientData,
+			engine.AuthenticationVerificationFailed,
+			engine.BackupFlagViolation,
+			engine.SignCounterViolation,
+		):
+			with self.subTest(failure_class=failure_class.__name__):
+				begun = self._begin("myapp.act", params={"x": 1})
+				credential = self._assert(auth, begun["options"])
+				with (
+					patch("passkeys.engine.verify_authentication", side_effect=failure_class("cause")),
+					self.assertRaises(CeremonyFailed) as rejected,
+				):
+					self._verify(begun["state_id"], credential)
+				self.assertIs(type(rejected.exception), CeremonyFailed)
+				self.assertIsInstance(rejected.exception.__cause__, failure_class)
+				self.assertFalse(is_signed_out_by_frappe(rejected.exception))
+				self.assertEqual(frappe.session.user, user)
+
 	def test_grant_issuance_and_consumption_write_activity_log(self):
 		"""Every grant issuance/consumption leaves an Activity Log row —
 		routed through notifications._activity_log, not just a logger line."""

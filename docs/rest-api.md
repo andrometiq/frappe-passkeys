@@ -337,9 +337,9 @@ Verify the UV assertion, mint the grant.
 - **Success** `200`: `{"message": {"grant": "<opaque token>"}}`. Attach it as
   `X-Passkey-Grant: <token>` on the retried protected call.
 - **Errors**: `CeremonyExpired` for consumed/expired state or an RP change before grant minting.
-  `CeremonyFailed` covers an assertion outside the ceremony allowlist. If
-  `CredentialNotForThisSite` is returned, the confirmation UI treats it as a failed
-  confirmation, with no unknown-credential Signal.
+  `CeremonyFailed` covers an assertion outside the ceremony allowlist or one that fails
+  verification. If `CredentialNotForThisSite` is returned, the confirmation UI treats it as a
+  failed confirmation, with no unknown-credential Signal.
 
 ### `passkeys.confirm.reauth_password`
 

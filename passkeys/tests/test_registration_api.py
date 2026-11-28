@@ -224,6 +224,31 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 
 		self.assertTrue(registration.verify_registration(begun["state_id"], credential)["name"])
 
+	def test_registration_engine_failures_answer_ceremony_failed(self):
+		"""Every engine rejection answers the documented CeremonyFailed, not its own class
+		name as exc_type, and keeps the caller signed in."""
+		from passkeys import engine
+
+		user = self._user()
+		for failure_class in (
+			engine.RegistrationVerificationFailed,
+			engine.BackupFlagViolation,
+			engine.CredentialTooLong,
+			engine.UnsupportedAlgorithm,
+			engine.InvalidClientData,
+		):
+			with self.subTest(failure_class=failure_class.__name__):
+				begun, credential, _auth = self._register(user, seed=f"engine-{failure_class.__name__}")
+				with (
+					patch("passkeys.engine.verify_registration", side_effect=failure_class("cause")),
+					self.assertRaises(CeremonyFailed) as rejected,
+				):
+					registration.verify_registration(begun["state_id"], credential)
+				self.assertIs(type(rejected.exception), CeremonyFailed)
+				self.assertIsInstance(rejected.exception.__cause__, failure_class)
+				self.assertFalse(is_signed_out_by_frappe(rejected.exception))
+				self.assertEqual(frappe.session.user, user)
+
 	def test_cross_account_credential_id_rejected(self):
 		user_a = self._user()
 		begun_a, credential_a, _ = self._register(user_a)

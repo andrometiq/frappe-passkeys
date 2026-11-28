@@ -385,7 +385,10 @@ def verify_confirmation(state_id: str, credential: object):
 
 	cred = ceremony.lock_allowed_credential(record, credential, user, error=CeremonyFailed)
 	hard_fail = bool(cint(settings.passkey_sign_count_hard_fail))
-	result = engine.verify_stored_assertion(credential, record, cred, sign_count_hard_fail=hard_fail)
+	try:
+		result = engine.verify_stored_assertion(credential, record, cred, sign_count_hard_fail=hard_fail)
+	except engine.PasskeyVerificationError as exc:
+		raise CeremonyFailed(_("Passkey could not be verified.")) from exc
 	if not result.user_verified:
 		raise CeremonyFailed(_("Please verify it's you to confirm this action."))
 	# L3 §4: while uv_initialized is false the UV bit is not a factor. The flip needs a

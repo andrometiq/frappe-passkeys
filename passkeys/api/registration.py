@@ -102,13 +102,16 @@ def verify_registration(state_id: str, credential: object, label: str | None = N
 	_require_flow_enabled(settings, flow)
 	ceremony.enforce_request_host(record.get("origins") or [], error=CeremonyFailed)
 
-	result = engine.verify_registration(
-		credential=credential,
-		expected_challenge=record["challenge_b64"],
-		expected_rp_id=record["rp_id"],
-		expected_origin=record["origins"],
-		require_user_presence=(flow != "conditional_create"),
-	)
+	try:
+		result = engine.verify_registration(
+			credential=credential,
+			expected_challenge=record["challenge_b64"],
+			expected_rp_id=record["rp_id"],
+			expected_origin=record["origins"],
+			require_user_presence=(flow != "conditional_create"),
+		)
+	except engine.PasskeyVerificationError as exc:
+		raise CeremonyFailed(_("Passkey registration could not be verified.")) from exc
 	# The explicit flow requires a resident key, so a success without credProps (Safari)
 	# is still discoverable.
 	discoverable = result.discoverable
