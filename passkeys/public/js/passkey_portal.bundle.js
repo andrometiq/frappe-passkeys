@@ -342,7 +342,10 @@
 				else renderNudgeBanner(); // an incapable device under Degrade
 				return;
 			}
-			if (M.nudgeDecision(b, caps).showNudge) renderNudgeBanner();
+			// The post-QR upsell outranks the nudge: this sign-in just used a phone.
+			var upsell = M.upsellDecision(b, caps, storageGet);
+			clearUpsellFlag();
+			if (upsell.showUpsell || M.nudgeDecision(b, caps).showNudge) renderNudgeBanner(upsell.showUpsell);
 		}).catch(function () {});
 	}
 
@@ -411,8 +414,8 @@
 	}
 
 	// ------------------------------------------------------- portal nudge banner
-	// A dismissible inline banner, never a modal.
-	function renderNudgeBanner() {
+	// A dismissible inline banner, never a modal; `isUpsell` offers this device after a QR sign-in.
+	function renderNudgeBanner(isUpsell) {
 		// /passkeys is the enrollment page itself: its empty state already offers the add.
 		if (isPasskeyPage || document.getElementById("passkey-portal-nudge")) return;
 		var host = document.querySelector(".page_content, main, body");
@@ -420,9 +423,10 @@
 		var bar = el("div", "alert alert-info");
 		bar.id = "passkey-portal-nudge";
 		bar.setAttribute("role", "region");
-		bar.setAttribute("aria-label", t(M.COPY.nudgeTitle));
-		bar.appendChild(el("strong", "", t(M.COPY.nudgeTitle)));
-		bar.appendChild(el("span", "", " " + t(M.COPY.nudgeBody)));
+		var title = t(isUpsell ? M.COPY.upsellTitle : M.COPY.nudgeTitle);
+		bar.setAttribute("aria-label", title);
+		bar.appendChild(el("strong", "", title));
+		bar.appendChild(el("span", "", " " + t(isUpsell ? M.COPY.upsellBody : M.COPY.nudgeBody)));
 		var acts = el("div", "");
 		var optingOut = false, error = null;
 		acts.appendChild(M.button("primary", t(M.COPY.nudgeCta), function () { location.href = "/passkeys"; }));
@@ -451,6 +455,8 @@
 	// --------------------------------------------------------------- utils
 	function announce(msg) { C.announce(document, msg); }
 	function signOut() { window.location.href = "/api/method/logout"; }
+	function storageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+	function clearUpsellFlag() { try { localStorage.removeItem(M.UPSELL_FLAG_KEY); } catch (e) { /* storage unavailable */ } }
 
 	// The status line above the /passkeys cards; elsewhere only the live region speaks.
 	function setPortalStatus(msg, kind) {

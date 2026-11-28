@@ -480,6 +480,33 @@ for (const site_rp_id of [null, "current.test"]) {
 	});
 }
 
+test("portal: after a QR sign-in the banner offers Add a passkey to this device, and the flag is consumed even when the cadence caps it", async () => {
+	let flag;
+	const storage = global.localStorage;
+	global.localStorage = {
+		getItem: (key) => (key === M.UPSELL_FLAG_KEY ? flag : null),
+		removeItem: (key) => { if (key === M.UPSELL_FLAG_KEY) flag = null; },
+	};
+	C.detectCapabilities = () => Promise.resolve({ supported: true, uvpaa: true });
+	try {
+		for (const eligible of [true, false]) {
+			flag = "1";
+			global.document = bannerDoc();
+			frappeObj.boot = { passkeys: { enabled: true, credential_count: 1, upsell_eligible: eligible, nudge_state: { eligible: false } } };
+			mod.maybeEnforceOrNudge();
+			await tick();
+			assert.strictEqual(flag, null, "the flag is consumed (upsell_eligible " + eligible + ")");
+			const bar = document.getElementById("passkey-portal-nudge");
+			if (!eligible) { assert.strictEqual(bar, null, "the cadence caps it"); continue; }
+			assert.strictEqual(findNode(bar, (n) => n.tagName === "STRONG").textContent, M.COPY.upsellTitle);
+			assert.strictEqual(bar.getAttribute("aria-label"), M.COPY.upsellTitle);
+			assert.ok(findNode(bar, (n) => n.textContent === " " + M.COPY.upsellBody), "the upsell copy, not the nudge's");
+		}
+	} finally {
+		global.localStorage = storage; C.detectCapabilities = detectCapabilities; delete frappeObj.boot;
+	}
+});
+
 test("portal cards: a list request that can't reach the server says so", async () => {
 	global.fetch = (url, opts) => String(url).includes(M.MANAGE_METHODS.list) ? Promise.reject(new TypeError("Failed to fetch")) : normalFetch(url, opts);
 	try {
