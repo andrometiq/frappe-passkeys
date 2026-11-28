@@ -486,7 +486,7 @@
 		if (root._passkeyOtpPending) return;
 		root._passkeyOtpPending = true;
 		var claimed = false;
-		setDialogError(root, t("Opening verification-code sign-in..."));
+		setDialogError(root, t("Opening verification-code sign-in..."), true);
 		var call = frappeCall(API.fallback_to_otp, { state_id: stateId },
 			composedHandlers({
 				on401: function (d) { claimed = true; close(); coreDelegate401(d); },
@@ -689,7 +689,7 @@
 			tracked[name] = function (data) { claimed = true; handlers[name](data); };
 		});
 		dlg.setLocked(true);
-		setDialogError(dlg.root, t("Verifying…"));
+		setDialogError(dlg.root, t("Verifying…"), true);
 		var call = frappeCall(method, args, composedHandlers(tracked));
 		return new Promise(function (resolve) {
 			var done = false;
@@ -767,7 +767,7 @@
 		var cancel = document.createElement("button");
 		cancel.type = "button";
 		cancel.className = "btn btn-sm btn-default btn-block passkey-dialog-cancel";
-		cancel.textContent = t("Not now");
+		cancel.textContent = t("Cancel");
 		cancel.addEventListener("click", dismiss);
 		buttons.push(actions.appendChild(cancel));
 
@@ -820,9 +820,9 @@
 		}, 0);
 	}
 
-	function setDialogError(root, msg) {
+	function setDialogError(root, msg, isProgress) {
 		var el = root.querySelector(".passkey-dialog-error");
-		if (el) el.textContent = msg;
+		if (el) { el.textContent = msg; el.className = "passkey-dialog-error" + (isProgress ? " passkey-dialog-error--progress" : ""); }
 		announce(msg);
 	}
 

@@ -131,6 +131,9 @@
 	margin: 0.5rem 0 0;
 	font-size: var(--text-sm, 0.85rem);
 }
+.passkey-dialog-error--progress {
+	color: inherit;
+}
 
 /* Dark mode needs no scheme-specific overrides: the dialog is painted with Frappe's
  * --card-bg / --text-color tokens, which flip under [data-theme="dark"]. */

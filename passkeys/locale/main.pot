@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 04:30+0553\n"
-"PO-Revision-Date: 2026-11-29 04:30+0553\n"
+"POT-Creation-Date: 2026-11-29 04:34+0553\n"
+"PO-Revision-Date: 2026-11-29 04:34+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -378,6 +378,7 @@ msgstr ""
 msgid "Can't sync to your other devices"
 msgstr ""
 
+#: passkeys/public/js/passkey_login.bundle.js:770
 #: passkeys/public/js/passkey_portal.bundle.js:123
 #: passkeys/public/js/passkey_portal.bundle.js:259
 #: passkeys/public/js/passkey_portal.bundle.js:281
@@ -1177,7 +1178,6 @@ msgstr ""
 msgid "Not in enforcement scope"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:770
 #: passkeys/public/js/passkey_manage_common.bundle.js:92
 msgid "Not now"
 msgstr ""
