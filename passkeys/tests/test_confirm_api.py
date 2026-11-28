@@ -30,6 +30,9 @@ from passkeys.errors import (
 )
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
+	REQUEST_HOST_URL_CONF,
+	SPOOFED_HOST,
+	SPOOFED_HOST_HEADERS,
 	IntegrationTestCase,
 	WebAuthnAssertMixin,
 	bust_system_settings_cache,
@@ -113,20 +116,20 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 	# -- request harness ----------------------------------------------------
 
-	def _request(self, path, *, grant_header=None):
-		headers = [("X-Passkey-Grant", grant_header)] if grant_header else None
-		set_request(method="POST", path=path, headers=headers)
+	def _request(self, path, *, grant_header=None, headers=()):
+		grant = [("X-Passkey-Grant", grant_header)] if grant_header else []
+		set_request(method="POST", path=path, headers=[*headers, *grant] or None)
 		frappe.local.cookie_manager = CookieManager()
 		frappe.local.request_ip = self._ip
 		frappe.local.form_dict = frappe._dict()
 		frappe.local.response = frappe._dict()
 
-	def _begin(self, action, *, params=None, payload_hash=None):
-		self._request("/api/method/passkeys.confirm.begin_confirmation")
+	def _begin(self, action, *, params=None, payload_hash=None, headers=()):
+		self._request("/api/method/passkeys.confirm.begin_confirmation", headers=headers)
 		return confirm.begin_confirmation(action, params=params, payload_hash=payload_hash)
 
-	def _verify(self, state_id, credential):
-		self._request("/api/method/passkeys.confirm.verify_confirmation")
+	def _verify(self, state_id, credential, *, headers=()):
+		self._request("/api/method/passkeys.confirm.verify_confirmation", headers=headers)
 		return confirm.verify_confirmation(state_id, credential)
 
 	def _attach_grant(self, token):
@@ -201,6 +204,29 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 				self.assertIsInstance(rejected.exception.__cause__, failure_class)
 				self.assertFalse(is_signed_out_by_frappe(rejected.exception))
 				self.assertEqual(frappe.session.user, user)
+
+	def test_spoofed_host_headers_never_widen_the_accepted_origins_or_rp_id(self):
+		"""RP ID and origins come from pinned settings only, never from the request: a
+		confirmation made on a sibling subdomain, or for another RP ID, mints no grant even
+		when Host and X-Forwarded-Host name it."""
+		self.addCleanup(set_request, method="POST", path="/")
+		user = self._user()
+		auth = self._enroll(user)
+		sign_in(user)
+		with (
+			patch.dict(frappe.conf, REQUEST_HOST_URL_CONF),
+			patch.object(session, "mint_action_grant", wraps=session.mint_action_grant) as mint,
+		):
+			for rp_id, origin in ((RP_ID, f"https://{SPOOFED_HOST}"), (SPOOFED_HOST, ORIGIN)):
+				with self.subTest(rp_id=rp_id, origin=origin):
+					begun = self._begin("myapp.act", params={"x": 1}, headers=SPOOFED_HOST_HEADERS)
+					self.assertEqual(begun["options"]["rpId"], RP_ID)
+					credential = auth.assertion(
+						challenge_b64=begun["options"]["challenge"], rp_id=rp_id, origin=origin
+					)
+					with self.assertRaises(CeremonyFailed):
+						self._verify(begun["state_id"], credential, headers=SPOOFED_HOST_HEADERS)
+		mint.assert_not_called()
 
 	def test_grant_issuance_and_consumption_write_activity_log(self):
 		"""Every grant issuance/consumption leaves an Activity Log row —

@@ -52,6 +52,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Maintenance
 
+- Server tests now check, at every passkey sign-in, confirmation and registration, that an
+  assertion or new passkey made on a sibling subdomain or for another RP ID is refused, even when
+  `Host` and `X-Forwarded-Host` name it.
 - A server test now covers the deterministic-cookie hook on production sites, where it must do
   nothing.
 - A browser test now walks the Quickstart on Frappe 15 and 16 on every CI run: on shipped

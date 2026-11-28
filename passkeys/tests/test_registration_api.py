@@ -9,6 +9,7 @@ credential ids are refused; registration is sudo-gated."""
 from unittest.mock import patch
 
 import frappe
+from frappe.utils import set_request
 
 from passkeys import state
 from passkeys.api import registration
@@ -20,6 +21,9 @@ from passkeys.errors import (
 )
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
+	REQUEST_HOST_URL_CONF,
+	SPOOFED_HOST,
+	SPOOFED_HOST_HEADERS,
 	IntegrationTestCase,
 	activity_log_count,
 	flush_settings_cache,
@@ -248,6 +252,31 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 				self.assertIsInstance(rejected.exception.__cause__, failure_class)
 				self.assertFalse(is_signed_out_by_frappe(rejected.exception))
 				self.assertEqual(frappe.session.user, user)
+
+	def test_spoofed_host_headers_never_widen_the_accepted_origins_or_rp_id(self):
+		"""RP ID and origins come from pinned settings only, never from the request: a
+		passkey created on a sibling subdomain, or for another RP ID, is not saved even when
+		Host and X-Forwarded-Host name it."""
+		self.addCleanup(set_request, method="POST", path="/")
+		user = self._user()
+		with patch.dict(frappe.conf, REQUEST_HOST_URL_CONF):
+			for rp_id, origin in ((RP_ID, f"https://{SPOOFED_HOST}"), (SPOOFED_HOST, ORIGIN)):
+				with self.subTest(rp_id=rp_id, origin=origin):
+					set_request(method="POST", path="/", headers=SPOOFED_HOST_HEADERS)
+					sign_in(user)
+					self._seed_sudo(user)
+					begun = registration.begin_registration(flow="explicit")
+					self.assertEqual(begun["options"]["rp"]["id"], RP_ID)
+					credential = SoftAuthenticator(seed=f"spoofed-{rp_id}").registration(
+						challenge_b64=begun["options"]["challenge"],
+						rp_id=rp_id,
+						origin=origin,
+						credprops_rk=True,
+					)
+					set_request(method="POST", path="/", headers=SPOOFED_HOST_HEADERS)
+					with self.assertRaises(CeremonyFailed):
+						registration.verify_registration(begun["state_id"], credential)
+					self.assertFalse(frappe.db.exists("WebAuthn Credential", {"user": user}))
 
 	def test_cross_account_credential_id_rejected(self):
 		user_a = self._user()

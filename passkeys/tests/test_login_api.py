@@ -29,6 +29,9 @@ from passkeys.errors import (
 )
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
+	REQUEST_HOST_URL_CONF,
+	SPOOFED_HOST,
+	SPOOFED_HOST_HEADERS,
 	IntegrationTestCase,
 	WebAuthnAssertMixin,
 	arrange_clean_login_policy,
@@ -119,21 +122,21 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 	# -- request harness (binder cookie + rate-limit isolation) -------------
 
-	def _request(self, path, binder=None):
-		headers = [("Cookie", f"{state.BINDER_COOKIE}={binder}")] if binder else None
-		set_request(method="POST", path=path, headers=headers)
+	def _request(self, path, binder=None, headers=()):
+		cookie = [("Cookie", f"{state.BINDER_COOKIE}={binder}")] if binder else []
+		set_request(method="POST", path=path, headers=[*headers, *cookie] or None)
 		frappe.local.cookie_manager = CookieManager()
 		frappe.local.request_ip = self._ip
 		frappe.local.form_dict = frappe._dict()
 
-	def _begin(self, binder=None):
-		self._request("/api/method/passkeys.passkey.begin_login", binder=binder)
+	def _begin(self, binder=None, headers=()):
+		self._request("/api/method/passkeys.passkey.begin_login", binder=binder, headers=headers)
 		result = passkey.begin_login()
 		set_binder = frappe.local.cookie_manager.cookies.get(state.BINDER_COOKIE)
 		return result, (set_binder["value"] if set_binder else None)
 
-	def _verify(self, state_id, credential, binder):
-		self._request("/api/method/passkeys.passkey.verify_login", binder=binder)
+	def _verify(self, state_id, credential, binder, headers=()):
+		self._request("/api/method/passkeys.passkey.verify_login", binder=binder, headers=headers)
 		return passkey.verify_login(state_id, credential)
 
 	# ======================================================================
@@ -673,6 +676,32 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		row = frappe.get_doc({**records[0], "doctype": "Error Log"}).insert(ignore_permissions=True)
 		self.addCleanup(frappe.delete_doc, "Error Log", row.name, force=1, ignore_permissions=True)
 		self.assertIn("https://evil.example.net", row.error)
+
+	def test_spoofed_host_headers_never_widen_the_accepted_origins_or_rp_id(self):
+		"""RP ID and origins come from pinned settings only, never from the request: an
+		assertion made on a sibling subdomain, or for another RP ID, is refused even when
+		Host and X-Forwarded-Host name it. The blank-RP-ID rows pin the host_name fallback."""
+		self.addCleanup(set_request, method="POST", path="/")
+		user = self._user()
+		auth, _handle = self._enroll(user)
+		for rp_setting, host_name in ((RP_ID, ""), ("", ORIGIN)):
+			for rp_id, origin in ((RP_ID, f"https://{SPOOFED_HOST}"), (SPOOFED_HOST, ORIGIN)):
+				with (
+					self.subTest(rp_setting=rp_setting, rp_id=rp_id, origin=origin),
+					patch.dict(frappe.conf, {**REQUEST_HOST_URL_CONF, "host_name": host_name}),
+				):
+					frappe.cache.delete_keys("rl:")
+					frappe.set_user("Guest")
+					frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", rp_setting)
+					flush_settings_cache()
+					begun, binder = self._begin(headers=SPOOFED_HOST_HEADERS)
+					self.assertEqual(begun.get("options", {}).get("rpId"), RP_ID)
+					credential = auth.assertion(
+						challenge_b64=begun["options"]["challenge"], rp_id=rp_id, origin=origin
+					)
+					with self.assertRaisesRegex(frappe.AuthenticationError, "could not be verified"):
+						self._verify(begun["state_id"], credential, binder, headers=SPOOFED_HOST_HEADERS)
+					self.assertEqual(frappe.session.user, "Guest")
 
 	# ======================================================================
 	# uv-setup completion hardening: enabled recheck, flag carry, upward-only

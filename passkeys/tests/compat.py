@@ -13,6 +13,9 @@ except ImportError:  # v15
 	from frappe.tests.utils import FrappeTestCase as FrappeIntegrationTestCase
 
 __all__ = [
+	"REQUEST_HOST_URL_CONF",
+	"SPOOFED_HOST",
+	"SPOOFED_HOST_HEADERS",
 	"IntegrationTestCase",
 	"PinnedSiteRp",
 	"WebAuthnAssertMixin",
@@ -26,6 +29,17 @@ __all__ = [
 	"is_signed_out_by_frappe",
 	"present_grant",
 ]
+
+# A sibling subdomain inside the test RP ID: the RP-scope filter alone cannot refuse it.
+SPOOFED_HOST = "evil.example.com"
+SPOOFED_HOST_HEADERS = (
+	("Host", SPOOFED_HOST),
+	("X-Forwarded-Host", SPOOFED_HOST),
+	("X-Forwarded-Proto", "https"),
+)
+# No host_name and no dev-server port: frappe.utils.get_url() then answers the request's own
+# Host, as on a production site, so code that trusted it would accept SPOOFED_HOST.
+REQUEST_HOST_URL_CONF = {"host_name": "", "http_port": None, "webserver_port": None}
 
 
 class IntegrationTestCase(FrappeIntegrationTestCase):
