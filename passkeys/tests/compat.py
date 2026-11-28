@@ -45,9 +45,9 @@ SPOOFED_HOST_HEADERS = (
 	("X-Forwarded-Host", SPOOFED_HOST),
 	("X-Forwarded-Proto", "https"),
 )
-# No host_name and no dev-server port: frappe.utils.get_url() then answers the request's own
-# Host, as on a production site, so code that trusted it would accept SPOOFED_HOST.
-REQUEST_HOST_URL_CONF = {"host_name": "", "http_port": None, "webserver_port": None}
+# No host_name, no hostname and no dev-server port: frappe.utils.get_url() then answers the
+# request's own Host, as on a production site, so code that trusted it would accept SPOOFED_HOST.
+REQUEST_HOST_URL_CONF = {"host_name": "", "hostname": "", "http_port": None, "webserver_port": None}
 
 
 class IntegrationTestCase(FrappeIntegrationTestCase):
