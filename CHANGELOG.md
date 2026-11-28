@@ -12,6 +12,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - Error Log rows for a refused wrong-host request, and for failures while loading Desk or a page,
   are now kept; the request's rollback used to discard them. They appear within 15 minutes, like
   Frappe's own error snapshots.
+- Behind a proxy that forwards the client address with a port (`1.2.3.4:5678`), passkey sign-in no
+  longer fails with a server error.
 
 ### Maintenance
 

@@ -50,6 +50,32 @@ class RequestSecurityTest(IntegrationTestCase):
 					with self.assertRaises(frappe.AuthenticationError):
 						endpoint(*arguments)
 
+	def test_an_unparseable_forwarded_address_falls_back_to_the_core_limit(self):
+		"""An ``IP:port`` request_ip (core takes X-Forwarded-For verbatim) is no 500: core's
+		string-keyed limit still counts it."""
+		from passkeys import passkey
+
+		for attribute in ("request", "request_ip", "form_dict"):
+			self.addCleanup(setattr, frappe.local, attribute, getattr(frappe.local, attribute, None))
+		set_request(method="POST", path="/api/method/passkeys.passkey.begin_login")
+		frappe.local.form_dict = frappe._dict(cmd="passkeys.passkey.begin_login")
+		addresses = (
+			f"198.51.100.7:{secrets.randbelow(60000) + 1024}",
+			f"[2001:db8::{secrets.randbits(16):x}]:443",
+		)
+		with patch("frappe.get_cached_doc", return_value=frappe._dict(login_with_passkey=0)):
+			for address in addresses:
+				with self.subTest(address=address):
+					self.addCleanup(
+						frappe.cache.delete,
+						frappe.cache.make_key(f"rl:passkeys.passkey.begin_login:{address}"),
+					)
+					frappe.local.request_ip = address
+					for _ in range(30):
+						self.assertFalse(passkey.begin_login()["enabled"])
+					with self.assertRaises(frappe.RateLimitExceededError):
+						passkey.begin_login()
+
 	def test_ipv6_rotation_hits_shared_limit_without_changing_audit_ip(self):
 		self.addCleanup(setattr, frappe.local, "request_ip", getattr(frappe.local, "request_ip", None))
 		self.addCleanup(setattr, frappe.local, "form_dict", frappe.local.form_dict)

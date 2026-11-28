@@ -23,7 +23,10 @@ def rate_limit(*, limit: int, seconds: int):
 		def wrapper(*args, **kwargs):
 			address = getattr(frappe.local, "request_ip", None)
 			if getattr(frappe.local, "request", None) and address and ":" in address:
-				address = ip_address(address)
+				try:
+					address = ip_address(address)
+				except ValueError:  # "IP:port" or a crafted value: core's limit below still counts it
+					return limited(*args, **kwargs)
 				bucket = str(address.ipv4_mapped or ip_network(f"{address}/64", strict=False))
 				key = f"{state.RATE_LIMIT_PREFIX}{function.__module__}.{function.__name__}:{bucket}"
 				if state.bump_counter(key, seconds) > limit:
