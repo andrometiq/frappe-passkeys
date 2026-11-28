@@ -435,25 +435,26 @@ def reauth_password(pwd: str, action: str | None = None, payload_fingerprint: st
 	state.rate_limit_user("reauth_password", 5, 300)
 	# refuse before touching the password oracle
 	if not _password_reauth_allowed(user):
-		raise CeremonyFailed(
-			_("Use your passkey to confirm — password re-authentication is disabled for this account.")
+		frappe.throw(
+			_("Use your passkey to confirm — password re-authentication is disabled for this account."),
+			CeremonyFailed,
 		)
 
 	# Claim atomically before checking the password: the limit-th attempt passes;
 	# the next is refused without touching the oracle.
 	if state.claim_password_attempt(user) > state.PASSWORD_FAILURE_LIMIT:
-		raise CeremonyFailed(_("Too many attempts. Please try again later."))
+		frappe.throw(_("Too many attempts. Please try again later."), CeremonyFailed)
 	try:
 		check_password(user, pwd)
 	except frappe.AuthenticationError:
-		raise CeremonyFailed(_("That password didn't match — try again."))
+		frappe.throw(_("That password didn't match — try again."), CeremonyFailed)
 	state.clear_password_failures(user)
 
 	if action:
 		action = _require_action(action)
 		policy_ = get_action_policy(action)
 		if not policy_.allow_password_fallback:
-			raise CeremonyFailed(_("This action requires a passkey — a password can't confirm it."))
+			frappe.throw(_("This action requires a passkey — a password can't confirm it."), CeremonyFailed)
 		if not payload_fingerprint:
 			frappe.throw(_("Missing confirmation payload."), frappe.ValidationError)
 		token = session.mint_action_grant(user, action, str(payload_fingerprint), method="password")

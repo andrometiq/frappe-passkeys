@@ -1270,6 +1270,46 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		with self.assertRaisesRegex(frappe.AuthenticationError, "Too many attempts"):
 			self._reauth(PWD)
 
+	def test_reauth_refusal_carries_its_reason_to_the_client(self):
+		"""Frappe puts only ``exc_type`` on the wire for a raise; the reason reaches the
+		client in ``_server_messages``, which only a throw fills."""
+		user = self._user(with_password=True)
+		sign_in(user)
+		self.addCleanup(state.clear_password_failures, user)
+
+		def refusal(pwd, **kwargs):
+			with (
+				patch.object(frappe.local, "message_log", []),
+				patch.dict(frappe.flags, {"mute_messages": False}),
+			):
+				with self.assertRaises(CeremonyFailed):
+					self._reauth(pwd, **kwargs)
+				return [message.message for message in frappe.local.message_log]
+
+		self.assertEqual(refusal("wrong-password"), ["That password didn't match — try again."])
+		passkey_only = {
+			"action": session.SET_PASSKEY_ONLY_ACTION,
+			"payload_fingerprint": session.payload_hash({"enabled": True}),
+		}
+		self.assertEqual(
+			refusal(PWD, **passkey_only), ["This action requires a passkey — a password can't confirm it."]
+		)
+		for _ in range(state.PASSWORD_FAILURE_LIMIT):
+			state.claim_password_attempt(user)
+		self.assertEqual(refusal(PWD), ["Too many attempts. Please try again later."])
+
+		self._enroll(user, seed="reauth-refusal-reason")
+		sign_in(user)
+		original = frappe.db.get_single_value("System Settings", "disable_user_pass_login")
+		self.addCleanup(bust_system_settings_cache)
+		self.addCleanup(frappe.db.set_single_value, "System Settings", "disable_user_pass_login", original)
+		frappe.db.set_single_value("System Settings", "disable_user_pass_login", 1)
+		bust_system_settings_cache()
+		self.assertEqual(
+			refusal(PWD),
+			["Use your passkey to confirm — password re-authentication is disabled for this account."],
+		)
+
 	def test_rp_change_refuses_grant_after_assertion(self):
 		user = self._user()
 		auth = self._enroll(user)

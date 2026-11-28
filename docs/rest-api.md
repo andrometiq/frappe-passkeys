@@ -353,6 +353,9 @@ fallback). Rate limit: **5 / 300 s / user**.
 
 - **Args**: `pwd`, `action` (optional), `payload_fingerprint` (optional).
 - **Success** `200`: `{"message": {"grant": "…"}}` (with `action`) or a seeded window.
+- **Errors**: `CeremonyFailed` (401) for a wrong password, the 15-minute lockout after 5 wrong
+  passwords, password re-auth turned off for this account, or an action that needs a passkey;
+  the reason is in `_server_messages`. `429` past 5 / 300 s.
 
 Confirmation offers passkeys only when the user has usable credentials. Password re-auth is
 refused under site-wide password disable only while a usable credential exists; a signed-in

@@ -251,6 +251,25 @@ test("password fallback: wrong password retries in-dialog, then succeeds", async
 	assert.strictEqual(post.calls.filter((c) => c.method === "passkeys.confirm.reauth_password").length, 2);
 });
 
+test("password leg: a refusal shows the server's reason, and a 429 says to wait", async () => {
+	const LOCKED = "Too many attempts. Please try again later.";
+	const post = makePost({
+		"passkeys.confirm.begin_confirmation": [{ ok: true, status: 200, body: { message: { state_id: "s", options: REQ_OPTIONS, payload_fingerprint: "fp", methods: ["password"] } } }],
+		"passkeys.confirm.reauth_password": [
+			{ ok: false, status: 401, body: { exc_type: "CeremonyFailed", _server_messages: JSON.stringify([JSON.stringify({ message: LOCKED })]) } },
+			{ ok: false, status: 429, body: { exc_type: "TooManyRequestsError" } },
+			{ ok: true, status: 200, body: { message: { grant: "OK" } } },
+		],
+	});
+	const ui = makeUI({ method: "password", passwords: ["right", "right", "right"] });
+	const engine = C.createConfirmEngine({ post, runGesture: () => Promise.reject(new Error()), ui });
+	assert.strictEqual(await engine.confirm("myapp.pay", {}), "OK");
+	assert.deepStrictEqual(ui.events.filter((e) => e[0] === "pwerror").map((e) => e[1]), [
+		LOCKED,
+		"Too many attempts. Wait a moment, then try again.",
+	]);
+});
+
 test("no method available -> fallback_unavailable", async () => {
 	const post = makePost({
 		"passkeys.confirm.begin_confirmation": [{ ok: true, status: 200, body: { message: { state_id: "s", options: REQ_OPTIONS, methods: [] } } }],

@@ -20,6 +20,7 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 - The **Notify on Password Fallback** setting is now **Notify on OTP Fallback** and shows only where
   the OTP fallback can be used; it always meant that email.
+- `reauth_password` refusals now carry their message in `_server_messages`.
 
 ### Security
 
@@ -52,6 +53,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   origin inside it.
 - On a site with passkey second factor, a password that starts or ends with a space now signs in.
   Before, the app trimmed it, so the check failed.
+- Confirming an action with your password now says why it was refused (too many attempts, or the
+  action needs a passkey). Before, it always said the password was wrong, even during the
+  15-minute lockout.
 
 ### Documentation
 

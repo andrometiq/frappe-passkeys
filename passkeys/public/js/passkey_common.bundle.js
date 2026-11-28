@@ -996,7 +996,9 @@
 						if (tries >= MAX_PASSWORD_TRIES) {
 							throw new ConfirmError(CONFIRM_CODES.CONFIRMATION_FAILED, tr("Too many attempts. Try again later."));
 						}
-						controller.passwordError(tr("That password wasn't right. Try again."));
+						controller.passwordError(res && res.status === 429
+							? tr("Too many attempts. Wait a moment, then try again.")
+							: serverMessages(res && res.body) || tr("That password wasn't right. Try again."));
 						return attempt();
 					});
 				});
