@@ -159,7 +159,7 @@ API-key and OAuth-token requests are not subject to them (see
 | Field | Default | What it does / consequence of changing it |
 |---|---|---|
 | **Notify on Passkey Changes** (`passkey_notify_on_change`) | On | Sends the account owner an email whenever a passkey is added, removed, disabled, or flagged. This email is the **compensating control for registration hijack** — a user who did not initiate the change can react. The added and flagged emails say to remove the passkey on the My Passkeys page (`/passkeys`), with a link when `host_name` is set in site config. Turning it off is warned against; only do so on mail-less development sites. Activity Log rows are written either way. |
-| **Notify on Password Fallback** (`passkey_notify_password_fallback`) | Off | When on, emails a passkey holder if a sign-in used a one-time code instead of their passkey. Opt-in telemetry; off by default. |
+| **Notify on OTP Fallback** (`passkey_notify_password_fallback`) | Off | Shown when **Passkey as Second Factor** and its OTP fallback are on. Emails a passkey holder when they finish a second-factor sign-in with a one-time code instead of their passkey. |
 | **Log password sign-ins by passkey holders** (`passkey_notify_password_login`) | Off | When on, records an Activity Log risk event whenever a user who holds at least one usable passkey signs in with their password instead. This is telemetry, not an email — it surfaces accounts still leaning on the password so an operator can drive enrollment. Opt-in and off by default *specifically* so the "does this user have a passkey?" lookup never touches the hot login path on a default site; a site that wants the signal turns it on. |
 
 ## The two-factor floor (both directions)

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 01:45+0553\n"
-"PO-Revision-Date: 2026-11-29 01:45+0553\n"
+"POT-Creation-Date: 2026-11-29 01:50+0553\n"
+"PO-Revision-Date: 2026-11-29 01:50+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -760,10 +760,10 @@ msgstr ""
 msgid "Each Android signing-certificate fingerprint must contain exactly 64 hexadecimal characters; colons and a SHA-256 label are optional. Invalid line(s): {0}"
 msgstr ""
 
-#. Description of the 'Notify on Password Fallback' (Check) field in DocType
+#. Description of the 'Notify on OTP Fallback' (Check) field in DocType
 #. 'Passkey Settings'
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:311
-msgid "Email the user when a passkey holder signs in with a weaker method"
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:312
+msgid "Email a passkey holder when a passkey second-factor sign-in is finished with a one-time code instead"
 msgstr ""
 
 #. Description of the 'Notify on Passkey Changes' (Check) field in DocType
@@ -1011,7 +1011,7 @@ msgstr ""
 
 #. Label of the passkey_notify_password_login (Check) field in DocType 'Passkey
 #. Settings'
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:321
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:322
 msgid "Log password sign-ins by passkey holders"
 msgstr ""
 
@@ -1195,16 +1195,16 @@ msgstr ""
 msgid "Notifications"
 msgstr ""
 
+#. Label of the passkey_notify_password_fallback (Check) field in DocType
+#. 'Passkey Settings'
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:315
+msgid "Notify on OTP Fallback"
+msgstr ""
+
 #. Label of the passkey_notify_on_change (Check) field in DocType 'Passkey
 #. Settings'
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:307
 msgid "Notify on Passkey Changes"
-msgstr ""
-
-#. Label of the passkey_notify_password_fallback (Check) field in DocType
-#. 'Passkey Settings'
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:314
-msgid "Notify on Password Fallback"
 msgstr ""
 
 #. Option for the 'Everyone else' (Select) field in DocType 'Passkey Settings'
@@ -1288,7 +1288,7 @@ msgid "Passkey RP ID must be a bare host name without scheme, port or path: {0}"
 msgstr ""
 
 #. Name of a DocType
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:329
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:330
 msgid "Passkey Settings"
 msgstr ""
 
@@ -1680,7 +1680,7 @@ msgstr ""
 
 #. Description of the 'Log password sign-ins by passkey holders' (Check) field
 #. in DocType 'Passkey Settings'
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:318
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:319
 msgid "Record a risk event when a user who has a passkey signs in with their password instead (Activity Log telemetry; off by default)"
 msgstr ""
 
@@ -1927,7 +1927,7 @@ msgid "Synced"
 msgstr ""
 
 #. Name of a role
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:337
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:338
 #: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.json:225
 #: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.json:56
 msgid "System Manager"

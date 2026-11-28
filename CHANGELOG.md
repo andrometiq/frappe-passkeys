@@ -16,6 +16,11 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   silently meant 10 passkeys and 600 seconds. The upgrade stores 10 and 600 where 0 was saved, so
   nothing changes at runtime.
 
+### Changed
+
+- The **Notify on Password Fallback** setting is now **Notify on OTP Fallback** and shows only where
+  the OTP fallback can be used; it always meant that email.
+
 ### Security
 
 - Exempting a user from passkey enforcement, removing the exemption, and resetting a user's grace
