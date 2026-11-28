@@ -615,4 +615,4 @@ def extend_bootinfo(bootinfo):
 			return
 		bootinfo.passkeys = build_passkeys_boot(user)
 	except Exception:
-		frappe.log_error(title="passkeys: extend_bootinfo failed")
+		frappe.log_error(title="passkeys: extend_bootinfo failed", defer_insert=True)

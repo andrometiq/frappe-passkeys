@@ -120,7 +120,9 @@ spaces. These rules apply to any change here:
 - Keep one owner for state that can drift out of sync. Keep temporary state scoped — don't let it
   leak across module boundaries.
 - Fail loudly, near the bug. Don't hide corrupt or partial state behind a broad `try/except` or
-  fallback. Retry only operations that are safe to repeat.
+  fallback. Retry only operations that are safe to repeat. A `frappe.log_error` right before a
+  raise, during a GET or in an `after_request` hook passes `defer_insert=True`, or the request's
+  rollback discards the row.
 - Name boolean-returning helpers with `is_` / `has_`. Prefer a `@property` for a no-argument
   noun-like value; use `get_<noun>()` for argument-taking or multi-step work.
 - Default to public functions/methods. Use a leading underscore only for raw parsing,

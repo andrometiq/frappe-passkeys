@@ -7,6 +7,12 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ## [Unreleased]
 
+### Fixed
+
+- Error Log rows for a refused wrong-host request, and for failures while loading Desk or a page,
+  are now kept; the request's rollback used to discard them. They appear within 15 minutes, like
+  Frappe's own error snapshots.
+
 ### Maintenance
 
 - A browser test now walks the Quickstart on Frappe 15 and 16 on every CI run: on shipped

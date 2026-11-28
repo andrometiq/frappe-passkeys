@@ -9,6 +9,7 @@ login-CSRF; the UV outcome policy gates passwordless vs uv-setup; the sign
 counter advances; the rate-limit path fires; the guest translations endpoint
 serves app strings."""
 
+import json
 from unittest.mock import patch
 
 import frappe
@@ -640,8 +641,14 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		with self.assertRaises(frappe.AuthenticationError):
 			passkey.begin_login()
 
-	def test_host_mismatch_writes_structured_log(self):
-		"""A host-mismatch refusal on the begin_login path writes ONE structured log line."""
+	def test_host_mismatch_diagnostic_survives_the_refusal_rollback(self):
+		"""The host-mismatch Error Log row outlives the rollback core gives a POST that raised:
+		it waits in core's deferred-insert queue and lands from there."""
+		from frappe.deferred_insert import queue_prefix
+
+		title = "passkeys: request host not in configured origins"
+		queue = f"{queue_prefix}Error Log"
+		before = set(frappe.cache.lrange(queue, 0, -1))
 		# reset the request after us so the foreign Origin never leaks into a later
 		# test's _enroll (which begins a registration without re-setting the request).
 		self.addCleanup(set_request, method="POST", path="/api/method/passkeys.passkey.begin_login")
@@ -653,12 +660,19 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		frappe.local.cookie_manager = CookieManager()
 		frappe.local.request_ip = frappe.generate_hash(length=12)
 		frappe.local.form_dict = frappe._dict()
-		with patch.object(frappe, "log_error") as mock_log:
-			with self.assertRaises(frappe.AuthenticationError):
-				passkey.begin_login()
-		self.assertTrue(mock_log.called)
-		titles = " ".join(str(c.kwargs.get("title", "")) for c in mock_log.call_args_list)
-		self.assertIn("request host not in configured origins", titles)
+		frappe.db.savepoint("request")
+		with self.assertRaises(frappe.AuthenticationError):
+			passkey.begin_login()
+		frappe.db.rollback(save_point="request")  # what app.py does to a POST that raised
+		queued = [raw for raw in frappe.cache.lrange(queue, 0, -1) if raw not in before]
+		for raw in queued:
+			frappe.cache.lrem(frappe.cache.make_key(queue), 1, raw)
+		records = [record for record in map(json.loads, queued) if record.get("method") == title]
+		self.assertEqual(len(records), 1)
+		# what core's deferred-insert job does with it
+		row = frappe.get_doc({**records[0], "doctype": "Error Log"}).insert(ignore_permissions=True)
+		self.addCleanup(frappe.delete_doc, "Error Log", row.name, force=1, ignore_permissions=True)
+		self.assertIn("https://evil.example.net", row.error)
 
 	# ======================================================================
 	# uv-setup completion hardening: enabled recheck, flag carry, upward-only

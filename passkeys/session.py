@@ -104,7 +104,7 @@ def clear_logged_out_sudo_window(response=None, request=None) -> None:
 		if sid and frappe.session.sid != sid:
 			state.clear_sudo_window(sid)
 	except Exception:
-		frappe.log_error(title="passkeys: sudo-window clear failed")
+		frappe.log_error(title="passkeys: sudo-window clear failed", defer_insert=True)
 
 
 def end_sessions(user: str, *, keep_current: bool) -> bool:
@@ -312,7 +312,7 @@ def drop_ended_session(response=None, request=None) -> None:
 		# a lambda's repr holds no id
 		callbacks.add(lambda: drop_session_if_ended(stored_key, is_checked=is_checked))
 	except Exception:
-		frappe.log_error(title="passkeys: ended-session check failed")
+		frappe.log_error(title="passkeys: ended-session check failed", defer_insert=True)
 
 
 def drop_session_if_ended(stored_key: str, *, is_checked: bool = True) -> None:

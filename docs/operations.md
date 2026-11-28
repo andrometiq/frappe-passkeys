@@ -204,7 +204,8 @@ Changes to **Passkey Settings** (who, when, old and new value) are in the form's
 **Version** log (`ref_doctype` = Passkey Settings). A raw write from `bench console`
 (`frappe.db.set_single_value`, `db_set`), as in the recovery one-liners, leaves no Version row.
 
-Structured errors are in **Error Log**; filter its `method` (title) field for `passkeys:`.
+Structured errors are in **Error Log**; filter its `method` (title) field for `passkeys:`. Rows
+logged by a refused request, Desk boot or a page render can take up to 15 minutes to appear.
 Grant audit lines are also written at INFO to the `passkeys` logger, outside the Activity Log
 transaction. Frappe's default log level drops INFO, so treat the Activity Log as the record
 unless you have raised that logger's level. Entries worth alerting on:

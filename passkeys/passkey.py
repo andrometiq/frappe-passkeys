@@ -674,7 +674,7 @@ def _require_login_attempt_allowed(user: str) -> None:
 	except frappe.SecurityException:
 		raise frappe.AuthenticationError(_("Passkey could not be verified."))
 	except Exception:
-		frappe.log_error(title="passkeys: login-lock check failed")
+		frappe.log_error(title="passkeys: login-lock check failed", defer_insert=True)
 		raise frappe.AuthenticationError(_("Passkey could not be verified."))
 
 
@@ -688,7 +688,7 @@ def _track_verify_failure(user: str) -> None:
 		if tracker:
 			tracker.add_failure_attempt()
 	except Exception:
-		frappe.log_error(title="passkeys: login-failure tracking failed")
+		frappe.log_error(title="passkeys: login-failure tracking failed", defer_insert=True)
 
 
 def _track_verify_success(user: str) -> None:

@@ -46,6 +46,7 @@ def enforce_request_host(origins: list, *, error=frappe.AuthenticationError) -> 
 		frappe.log_error(
 			title="passkeys: request host not in configured origins",
 			message=f"request origin {origin} not in {origins}",
+			defer_insert=True,
 		)
 		raise error(_("Passkeys aren't set up for this site."))
 

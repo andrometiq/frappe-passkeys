@@ -56,4 +56,4 @@ def website_context(context) -> None:
 		# on the #passkey-portal-root mount (cards only there) and the nudge verdict.
 		add_page_assets(context, PORTAL_JS, PORTAL_CSS)
 	except Exception:
-		frappe.log_error(title="passkeys: portal-nudge website_context failed")
+		frappe.log_error(title="passkeys: portal-nudge website_context failed", defer_insert=True)

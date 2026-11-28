@@ -45,7 +45,7 @@ def website_context(context) -> None:
 			return
 		add_page_assets(context, LOGIN_JS, LOGIN_CSS)
 	except Exception:
-		frappe.log_error(title="passkeys: login-page website_context failed")
+		frappe.log_error(title="passkeys: login-page website_context failed", defer_insert=True)
 
 
 def _any_login_mode_enabled() -> bool:
