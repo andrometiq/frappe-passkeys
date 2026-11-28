@@ -122,11 +122,12 @@ credential revoked after the backup was taken returns with the backup and may wo
 ## Credential and counter incident response
 
 - **Sign-count regression (possible clone).** When an assertion presents a
-  signature counter lower than the stored value, the credential is flagged
-  (`flagged=1`, reason `sign_count_regression`) and its owner is emailed on the
-  first flag only. The sign-in still succeeds unless *Hard-fail on Sign Count
-  Regression* is on. A counter that is equal and non-zero (an exact replay) is
-  always rejected. To respond: have the owner review recent sign-ins and delete
+  signature counter lower than the stored value, the sign-in still succeeds, the
+  credential is flagged (`flagged=1`, reason `sign_count_regression`) and its
+  owner is emailed on the first flag only. With *Hard-fail on Sign Count
+  Regression* on, the sign-in is refused instead, and nothing is flagged or
+  emailed. A counter that is equal and non-zero (an exact replay) is always
+  rejected. To respond: have the owner review recent sign-ins and delete
   the credential if they don't recognize it.
 
 - **Impossible backup state.** If an authenticator's backup-eligibility flag ever

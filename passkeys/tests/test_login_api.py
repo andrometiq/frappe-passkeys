@@ -703,6 +703,40 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 						self._verify(begun["state_id"], credential, binder, headers=SPOOFED_HOST_HEADERS)
 					self.assertEqual(frappe.session.user, "Guest")
 
+	def test_lower_sign_count_is_flagged_or_refused_by_setting_and_a_replay_is_refused(self):
+		"""Hard-fail on Sign Count Regression at passwordless sign-in: off, a lower counter
+		signs in, flags the passkey and emails its owner; on, it is refused. An equal non-zero
+		counter is always refused, and the stored counter never moves down."""
+		user = self._user()
+		auth, _handle = self._enroll(user)
+		name = frappe.db.get_value("WebAuthn Credential", {"user": user}, "name")
+		cases = (
+			(0, 100, 5, True),  # default: a lower counter proceeds, flagged, owner emailed
+			(1, 100, 5, False),  # hard-fail: refused, nothing flagged or emailed
+			(0, 7, 7, False),  # an equal non-zero counter: refused whatever the setting
+		)
+		for hard_fail, stored, asserted, proceeds in cases:
+			with self.subTest(hard_fail=hard_fail, stored=stored, asserted=asserted):
+				frappe.cache.delete_keys("rl:")
+				frappe.set_user("Guest")
+				frappe.db.set_single_value("Passkey Settings", "passkey_sign_count_hard_fail", hard_fail)
+				flush_settings_cache()
+				frappe.db.set_value(
+					"WebAuthn Credential", name, {"sign_count": stored, "flagged": 0}, update_modified=False
+				)
+				begun, binder = self._begin()
+				credential = self._assert(auth, begun["options"], sign_count=asserted)
+				with patch("passkeys.notifications.notify_credential_flagged") as notify:
+					if proceeds:
+						self._verify(begun["state_id"], credential, binder)
+					else:
+						with self.assertRaisesRegex(frappe.AuthenticationError, "could not be verified"):
+							self._verify(begun["state_id"], credential, binder)
+				self.assertEqual(frappe.session.user, user if proceeds else "Guest")
+				self.assertEqual(frappe.db.get_value("WebAuthn Credential", name, "sign_count"), stored)
+				self.assertEqual(frappe.db.get_value("WebAuthn Credential", name, "flagged"), int(proceeds))
+				self.assertEqual(notify.called, proceeds)
+
 	# ======================================================================
 	# uv-setup completion hardening: enabled recheck, flag carry, upward-only
 	# ======================================================================

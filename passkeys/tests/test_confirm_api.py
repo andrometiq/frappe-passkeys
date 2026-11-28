@@ -228,6 +228,42 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 						self._verify(begun["state_id"], credential, headers=SPOOFED_HOST_HEADERS)
 		mint.assert_not_called()
 
+	def test_lower_sign_count_is_flagged_or_refused_by_setting_and_a_replay_is_refused(self):
+		"""Hard-fail on Sign Count Regression at confirmation: off, a lower counter mints the
+		grant, flags the passkey and emails its owner; on, it is refused. An equal non-zero
+		counter is always refused, and the stored counter never moves down."""
+		user = self._user()
+		auth = self._enroll(user)
+		sign_in(user)
+		name = frappe.db.get_value("WebAuthn Credential", {"user": user}, "name")
+		cases = (
+			(0, 100, 5, True),  # default: a lower counter proceeds, flagged, owner emailed
+			(1, 100, 5, False),  # hard-fail: refused, nothing flagged or emailed
+			(0, 7, 7, False),  # an equal non-zero counter: refused whatever the setting
+		)
+		for hard_fail, stored, asserted, proceeds in cases:
+			with self.subTest(hard_fail=hard_fail, stored=stored, asserted=asserted):
+				frappe.db.set_single_value("Passkey Settings", "passkey_sign_count_hard_fail", hard_fail)
+				flush_settings_cache()
+				frappe.db.set_value(
+					"WebAuthn Credential", name, {"sign_count": stored, "flagged": 0}, update_modified=False
+				)
+				begun = self._begin("myapp.act", params={"x": 1})
+				credential = self._assert(auth, begun["options"], uv=True, sign_count=asserted)
+				with (
+					patch("passkeys.notifications.notify_credential_flagged") as notify,
+					patch.object(session, "mint_action_grant", wraps=session.mint_action_grant) as mint,
+				):
+					if proceeds:
+						self.assertTrue(self._verify(begun["state_id"], credential)["grant"])
+					else:
+						with self.assertRaises(CeremonyFailed):
+							self._verify(begun["state_id"], credential)
+				self.assertEqual(mint.called, proceeds)
+				self.assertEqual(frappe.db.get_value("WebAuthn Credential", name, "sign_count"), stored)
+				self.assertEqual(frappe.db.get_value("WebAuthn Credential", name, "flagged"), int(proceeds))
+				self.assertEqual(notify.called, proceeds)
+
 	def test_grant_issuance_and_consumption_write_activity_log(self):
 		"""Every grant issuance/consumption leaves an Activity Log row —
 		routed through notifications._activity_log, not just a logger line."""

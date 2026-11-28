@@ -50,8 +50,15 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - The security posture names the actual reason passkeys are off on a site with no RP ID or no
   origin inside it.
 
+### Documentation
+
+- The incident-response guide now says that with Hard-fail on Sign Count Regression on, a lower
+  counter is refused without flagging the passkey or emailing its owner.
+
 ### Maintenance
 
+- Server tests now check what Hard-fail on Sign Count Regression does at passkey sign-in, the second
+  factor and confirmation, and that an equal non-zero counter is refused whatever the setting.
 - Server tests now check, at every passkey sign-in, confirmation and registration, that an
   assertion or new passkey made on a sibling subdomain or for another RP ID is refused, even when
   `Host` and `X-Forwarded-Host` name it.

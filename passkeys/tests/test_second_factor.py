@@ -388,6 +388,39 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		self._leg2(resp["tmp_id"], credential, binder)
 		self.assertEqual(frappe.session.user, user)
 
+	def test_lower_sign_count_is_flagged_or_refused_by_setting_and_a_replay_is_refused(self):
+		"""Hard-fail on Sign Count Regression at the second factor: off, a lower counter
+		signs in, flags the passkey and emails its owner; on, it is refused. An equal non-zero
+		counter is always refused, and the stored counter never moves down."""
+		user = self._user()
+		auth = self._enroll(user)
+		name = frappe.db.get_value("WebAuthn Credential", {"user": user}, "name")
+		cases = (
+			(0, 100, 5, True),  # default: a lower counter proceeds, flagged, owner emailed
+			(1, 100, 5, False),  # hard-fail: refused, nothing flagged or emailed
+			(0, 7, 7, False),  # an equal non-zero counter: refused whatever the setting
+		)
+		for hard_fail, stored, asserted, proceeds in cases:
+			with self.subTest(hard_fail=hard_fail, stored=stored, asserted=asserted):
+				frappe.cache.delete_keys("rl:")
+				frappe.set_user("Guest")
+				self._set_passkey_setting("passkey_sign_count_hard_fail", hard_fail)
+				frappe.db.set_value(
+					"WebAuthn Credential", name, {"sign_count": stored, "flagged": 0}, update_modified=False
+				)
+				resp, binder = self._leg1(user, PWD)
+				credential = self._assert(auth, resp["verification"]["options"], sign_count=asserted)
+				with patch("passkeys.notifications.notify_credential_flagged") as notify:
+					if proceeds:
+						self._leg2(resp["tmp_id"], credential, binder)
+					else:
+						with self.assertRaises(frappe.AuthenticationError):
+							self._leg2(resp["tmp_id"], credential, binder)
+				self.assertEqual(frappe.session.user, user if proceeds else "Guest")
+				self.assertEqual(frappe.db.get_value("WebAuthn Credential", name, "sign_count"), stored)
+				self.assertEqual(frappe.db.get_value("WebAuthn Credential", name, "flagged"), int(proceeds))
+				self.assertEqual(notify.called, proceeds)
+
 	# ======================================================================
 	# mid-ceremony revocation must NOT mint a session
 	# ======================================================================
