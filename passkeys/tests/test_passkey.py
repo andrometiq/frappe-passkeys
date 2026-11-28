@@ -674,18 +674,18 @@ class TestPasskeySettingsValidation(PasskeyTestCase):
 
 	def test_numeric_settings_reject_out_of_range_and_accept_boundaries(self):
 		bounds = {
-			"passkey_max_per_user": 100,
-			"passkey_nudge_cooldown_days": 365,
-			"passkey_nudge_max_prompts": 100,
-			"passkey_enforce_grace_logins": 100,
-			"passkey_reauth_window": 3600,
+			"passkey_max_per_user": (1, 100),
+			"passkey_nudge_cooldown_days": (0, 365),
+			"passkey_nudge_max_prompts": (0, 100),
+			"passkey_enforce_grace_logins": (0, 100),
+			"passkey_reauth_window": (1, 3600),
 		}
 		for fieldname in bounds:
 			self.addCleanup(
 				frappe.db.set_single_value, "Passkey Settings", fieldname, self._snapshot.get(fieldname)
 			)
-		for fieldname, maximum in bounds.items():
-			for value in (-1, maximum + 1, 0, maximum):
+		for fieldname, (minimum, maximum) in bounds.items():
+			for value in (minimum - 1, maximum + 1, minimum, maximum):
 				with self.subTest(fieldname=fieldname, value=value):
 					doc = self._settings(
 						login_with_passkey=0,
@@ -694,10 +694,11 @@ class TestPasskeySettingsValidation(PasskeyTestCase):
 						passkey_app_origins="",
 						**{fieldname: value},
 					)
-					if value < 0 or value > maximum:
+					if value < minimum or value > maximum:
 						label = frappe.get_meta("Passkey Settings").get_label(fieldname)
 						with self.assertRaisesRegex(
-							frappe.ValidationError, re.escape(f"'{label}' must be between 0 and {maximum}.")
+							frappe.ValidationError,
+							re.escape(f"'{label}' must be between {minimum} and {maximum}."),
 						):
 							doc.save()
 					else:

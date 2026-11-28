@@ -89,16 +89,18 @@ class PasskeySettings(ReadOnlyWhileImpersonated, Document):
 			policy.validate_app_origins(self)
 
 	def _validate_numeric_bounds(self):
-		for fieldname, maximum in (
-			("passkey_max_per_user", 100),
-			("passkey_nudge_cooldown_days", 365),
-			("passkey_nudge_max_prompts", 100),
-			("passkey_enforce_grace_logins", 100),
-			("passkey_reauth_window", 3600),
+		for fieldname, minimum, maximum in (
+			("passkey_max_per_user", 1, 100),
+			("passkey_nudge_cooldown_days", 0, 365),
+			("passkey_nudge_max_prompts", 0, 100),
+			("passkey_enforce_grace_logins", 0, 100),
+			("passkey_reauth_window", 1, 3600),
 		):
-			if not 0 <= cint(self.get(fieldname)) <= maximum:
+			if not minimum <= cint(self.get(fieldname)) <= maximum:
 				frappe.throw(
-					_("'{0}' must be between 0 and {1}.").format(_(self.meta.get_label(fieldname)), maximum),
+					_("'{0}' must be between {1} and {2}.").format(
+						_(self.meta.get_label(fieldname)), minimum, maximum
+					),
 					frappe.ValidationError,
 				)
 

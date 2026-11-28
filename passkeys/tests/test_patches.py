@@ -4,10 +4,12 @@
 """Data patches listed in patches.txt."""
 
 import frappe
+from frappe.utils import cint
 
 from passkeys import boot
 from passkeys.patches.v15_0 import map_old_enrollment_policy as policy_patch
 from passkeys.patches.v15_0 import rename_first_enrollment_setting as rename_patch
+from passkeys.patches.v15_0 import store_defaults_for_zero_limits as zero_limits_patch
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import IntegrationTestCase
 from passkeys.tests.factories import make_user
@@ -180,3 +182,32 @@ class TestMapOldEnrollmentPolicy(IntegrationTestCase):
 		self._migrate(passkey_enrollment_policy="Nudge", passkey_enforce_scope="All Users")
 		frappe.clear_cache(doctype="Passkey Settings")
 		frappe.get_doc("Passkey Settings").save()
+
+
+class TestStoreDefaultsForZeroLimits(IntegrationTestCase):
+	def setUp(self):
+		saved = {
+			fieldname: frappe.db.get_single_value("Passkey Settings", fieldname, cache=False)
+			for fieldname in zero_limits_patch.DEFAULTS
+		}
+		self.addCleanup(frappe.db.set_single_value, "Passkey Settings", saved)
+
+	def _stored(self) -> dict:
+		return {
+			fieldname: cint(frappe.db.get_single_value("Passkey Settings", fieldname, cache=False))
+			for fieldname in zero_limits_patch.DEFAULTS
+		}
+
+	def test_a_stored_zero_cap_or_window_becomes_its_default(self):
+		frappe.db.set_single_value(
+			"Passkey Settings", {"passkey_max_per_user": 0, "passkey_reauth_window": 0}
+		)
+		zero_limits_patch.execute()
+		self.assertEqual(self._stored(), {"passkey_max_per_user": 10, "passkey_reauth_window": 600})
+
+	def test_set_cap_and_window_are_left_alone(self):
+		frappe.db.set_single_value(
+			"Passkey Settings", {"passkey_max_per_user": 3, "passkey_reauth_window": 1}
+		)
+		zero_limits_patch.execute()
+		self.assertEqual(self._stored(), {"passkey_max_per_user": 3, "passkey_reauth_window": 1})

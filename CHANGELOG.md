@@ -12,6 +12,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - A confirmation grant is read only from the `X-Passkey-Grant` header. Server tests that set
   `frappe.local.form_dict["_passkey_grant"]` must send the header instead (see
   `test_confirm_api.py`).
+- **Maximum Passkeys per User** and **Re-authentication Window** no longer accept 0, which
+  silently meant 10 passkeys and 600 seconds. The upgrade stores 10 and 600 where 0 was saved, so
+  nothing changes at runtime.
 
 ### Security
 

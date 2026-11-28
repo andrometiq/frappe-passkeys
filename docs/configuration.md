@@ -281,13 +281,12 @@ All five integer settings require values within these inclusive ranges when save
 
 | Setting | Range | Reason for upper bound |
 | --- | --- | --- |
-| Maximum Passkeys per User | 0–100 | Allows many devices while bounding credential lists. |
+| Maximum Passkeys per User | 1–100 | Allows many devices while bounding credential lists. |
 | Maximum prompts per user | 0–100 | Keeps dismissible prompting finite and practical. |
 | Grace sign-ins | 0–100 | Allows a staged rollout without an effectively unlimited grace budget. |
 | Days between prompts | 0–365 | Allows up to annual reminders. |
-| Re-authentication Window (Seconds) | 0–3600 | Limits reuse of fresh authentication to one hour. |
+| Re-authentication Window (Seconds) | 1–3600 | Limits reuse of fresh authentication to one hour. |
 
-Zero retains existing semantics: the credential cap defaults to 10, the re-authentication
-window defaults to 600 seconds, zero prompts disables nudges, zero cooldown allows immediate
-repeat prompting, and zero grace blocks deferral immediately. Existing out-of-range settings
-must be corrected before their next save; this change does not rewrite stored configuration.
+Zero prompts disables nudges, zero cooldown allows immediate repeat prompting, and zero grace
+blocks deferral immediately. Existing out-of-range settings must be corrected before their next
+save.
