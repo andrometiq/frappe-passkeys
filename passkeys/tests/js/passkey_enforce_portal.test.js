@@ -474,6 +474,19 @@ for (const site_rp_id of [null, "current.test"]) {
 	});
 }
 
+test("portal cards: a list request that can't reach the server says so", async () => {
+	global.fetch = (url, opts) => String(url).includes(M.MANAGE_METHODS.list) ? Promise.reject(new TypeError("Failed to fetch")) : normalFetch(url, opts);
+	try {
+		global.document = bannerDoc();
+		const root = fakeEl("div"); root.id = "passkey-portal-root"; document.body.appendChild(root);
+		bootPortal({ enabled: true, nudge_state: { eligible: false } });
+		await tick(); await tick();
+		const error = findNode(root, (n) => (n.className || "").includes("passkey-cards-error"));
+		assert.ok(error, "the failure replaces the loading line");
+		assert.strictEqual(error.textContent, "Couldn't load your passkeys.");
+	} finally { global.fetch = normalFetch; C.detectCapabilities = detectCapabilities; delete frappeObj.boot; }
+});
+
 test("portal call: a success's server messages open the portal's own message dialog", async () => {
 	const warning = { message: "Some of a@example.com's sessions may still be signed in: see <a href=\"https://example.com/r\">recovery</a>.", indicator: "orange" };
 	global.fetch = () => Promise.resolve({

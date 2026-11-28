@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 04:44+0553\n"
-"PO-Revision-Date: 2026-11-29 04:44+0553\n"
+"POT-Creation-Date: 2026-11-29 04:46+0553\n"
+"PO-Revision-Date: 2026-11-29 04:46+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -639,6 +639,10 @@ msgstr ""
 #: passkeys/public/js/passkey_desk.bundle.js:136
 #: passkeys/public/js/passkey_portal.bundle.js:297
 msgid "Couldn't remove the passkey."
+msgstr ""
+
+#: passkeys/public/js/passkey_desk.bundle.js:113
+msgid "Couldn't rename passkey"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:113
@@ -1419,7 +1423,7 @@ msgstr ""
 msgid "Passkey removed: {0}"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:112
+#: passkeys/public/js/passkey_desk.bundle.js:111
 #: passkeys/public/js/passkey_portal.bundle.js:274
 msgid "Passkey renamed."
 msgstr ""

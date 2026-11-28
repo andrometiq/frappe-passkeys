@@ -216,7 +216,7 @@
 		mountRoot.innerHTML = "";
 		C.ensureLiveRegion(document);
 		mountRoot.appendChild(el("div", "passkey-cards-loading", t("Loading your passkeys…")));
-		return Promise.all([post(METHODS.list, {}), M.loadAaguidMap()]).then(function (r) {
+		return Promise.all([post(METHODS.list, {}).catch(function () { return { ok: false }; }), M.loadAaguidMap()]).then(function (r) {
 			mountRoot.innerHTML = "";
 			var res = r[0];
 			if (!res.ok) { mountRoot.appendChild(el("div", "passkey-cards-error", t("Couldn't load your passkeys."))); return; }

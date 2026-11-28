@@ -70,6 +70,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   failed add showed nothing there.
 - On the portal, closing your device's prompt while adding a passkey no longer says "Couldn't add a
   passkey"; other failures now say why.
+- The passkey list no longer stays on "Loading your passkeys…" when the server can't be reached,
+  and renaming a passkey in Desk now says when it failed, with the server's reason.
 
 ### Documentation
 

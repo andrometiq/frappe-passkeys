@@ -19,6 +19,7 @@ const assert = require("node:assert");
 
 const C = require("../../public/js/passkey_common.bundle.js");
 const M = require("../../public/js/passkey_manage_common.bundle.js");
+const H = require("../../public/js/passkey_headless.bundle.js"); // before `window` exists: publishes nothing
 
 // Node 21+ ships a getter-only global `navigator`, so a plain assignment is silently
 // ignored and the bundle would see Node's navigator (no `credentials`).
@@ -494,6 +495,51 @@ test("desk impersonation: the cards are read-only", async () => {
 			assert.strictEqual(byClassName(root, "passkey-impersonated-notice").textContent, M.COPY.impersonatedNotice);
 		}
 	} finally { global.fetch = normalFetch; delete frappeObj.boot; }
+});
+
+const ONE_CARD = { site_rp_id: "example.com", credentials: [{ name: "WC-1", label: "Phone", enabled: 1, stale: false, usable: true }], passkey_only_login: 0 };
+
+test("desk cards: a list request that can't reach the server says so", async () => {
+	global.fetch = (url, opts) => String(url).includes(M.MANAGE_METHODS.list) ? Promise.reject(new TypeError("Failed to fetch")) : normalFetch(url, opts);
+	frappeObj.boot = { passkeys: { enabled: true } };
+	try {
+		const root = fakeEl("div");
+		root.classList = { add() {} };
+		await frappeObj.passkeys.manage.renderCards(root, { root });
+		assert.strictEqual(byClassName(root, "passkey-cards-error").textContent, "Couldn't load your passkeys.");
+	} finally { global.fetch = normalFetch; delete frappeObj.boot; }
+});
+
+test("desk rename: a refused or dropped rename closes the dialog and says why", async () => {
+	const REFUSED = "A passkey label can't be longer than 64 characters.";
+	const refused = () => Promise.resolve({ ok: false, status: 417, json: () => Promise.resolve({ exc_type: "ValidationError", _server_messages: JSON.stringify([JSON.stringify({ message: REFUSED })]) }) });
+	const dropped = () => Promise.reject(new TypeError("Failed to fetch"));
+	const shown = [];
+	frappeObj.msgprint = (message) => shown.push(message);
+	frappeObj.passkeys.headless = H.createHeadless({ common: C, post: C.post, manageMethods: M.MANAGE_METHODS, translate: C.t });
+	frappeObj.boot = { passkeys: { enabled: true } };
+	try {
+		for (const [answer, message] of [[refused, REFUSED], [dropped, "Couldn't rename the passkey."]]) {
+			global.fetch = (url, opts) => {
+				if (String(url).includes(M.MANAGE_METHODS.list)) return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ message: ONE_CARD }) });
+				return String(url).includes(M.MANAGE_METHODS.rename) ? answer() : normalFetch(url, opts);
+			};
+			const root = fakeEl("div");
+			root.classList = { add() {} };
+			await frappeObj.passkeys.manage.renderCards(root, { root });
+			Dialog.instances.length = 0;
+			shown.length = 0;
+			byClassName(root, "passkey-rename").click();
+			const d = Dialog.instances[0];
+			d.opts.primary_action({ label: "x".repeat(80) });
+			await tick(); await tick();
+			assert.strictEqual(d.hidden, true, "the dialog closed");
+			assert.deepStrictEqual(shown.map((m) => m.message), [C.escapeHtml(message)], "and says why");
+		}
+	} finally {
+		global.fetch = normalFetch;
+		delete frappeObj.msgprint; delete frappeObj.passkeys.headless; delete frappeObj.boot;
+	}
 });
 
 test("desk impersonation: another user's inventory and enforcement recovery offer no write controls", async () => {
