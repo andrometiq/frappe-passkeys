@@ -14,6 +14,8 @@
 //   4. a non-401 server failure clears the pending state so a fresh gesture works.
 //   5. with passkey sign-in also on, the pending autofill request is aborted first, so the
 //      browser lets the second-factor request through.
+//   6. with passkey sign-in also on, a rate-limited begin_login keeps only the passkey button
+//      out: the password still goes to the passkey step, whose flags came with the page.
 //
 // These run as a dedicated non-admin user registered while a first-factor mode is on, then
 // covered by a core-2FA role once the passkey exists.
@@ -62,19 +64,20 @@ chromium_only("password → passkey second factor", () => {
 		cy.clearCookies();
 	});
 
-	function submitPassword(options = {}, { autofill = false } = {}) {
-		cy.intercept_frappe_method("passkeys.passkey.begin_login", "begin_login");
+	// The page carries the mode flags; only a first-factor page calls begin_login, for options.
+	function submitPassword(options = {}, { autofill = false, beforeSubmit } = {}) {
+		if (autofill) cy.intercept_frappe_method("passkeys.passkey.begin_login", "begin_login");
 		cy.intercept_frappe_method("passkeys.passkey.login_with_password", "login_with_password");
 		cy.visit_login(options);
-		cy.wait("@begin_login", { timeout: 15000 }).then(({ response }) => {
-			const body = response && response.body;
-			const config = (body && (body.message || body)) || {};
+		cy.window().its("frappe.boot.passkeys_login").then((config) => {
 			expect(config.enabled, "passkey login bundle is enabled").to.eq(true);
 			expect(config.modes && config.modes.second_factor, "second-factor mode reached the browser").to.eq(
 				true
 			);
 			if (autofill) expect(config.modes.first_factor, "passkey sign-in mode reached the browser").to.eq(true);
 		});
+		if (autofill) cy.wait("@begin_login", { timeout: 15000 }).its("response.statusCode").should("eq", 200);
+		if (beforeSubmit) beforeSubmit();
 		cy.get("html", { timeout: 15000 }).should(
 			"have.attr",
 			"data-passkeys-second-factor-ready",
@@ -289,6 +292,21 @@ chromium_only("password → passkey second factor", () => {
 				expect(gets.map((get) => get.mediation)).to.deep.eq(["conditional", undefined]);
 				expect(gets[1].autofill_open, "the autofill request was aborted first").to.eq(false);
 			});
+		});
+
+		it("signs in with password and passkey while begin_login is rate limited", () => {
+			cy.intercept_frappe_method("passkeys.passkey.begin_login", "begin_login_limited", (req) =>
+				req.reply({ statusCode: 429, body: { exc_type: "RateLimitExceededError" } })
+			);
+			cy.intercept_frappe_method("passkeys.passkey.verify_second_factor", "verify_sf");
+			// The 429 lands before the submit: it may keep the passkey button out, never the passkey step.
+			// The virtual authenticator answers the second-factor sheet.
+			submitPassword({}, {
+				beforeSubmit: () => cy.wait("@begin_login_limited").its("response.statusCode").should("eq", 429),
+			});
+			cy.wait("@verify_sf", { timeout: 20000 }).its("response.statusCode").should("eq", 200);
+			cy.location("pathname", { timeout: 25000 }).should("match", /^\/(app|desk|me)/);
+			cy.assert_logged_user(SF_USER);
 		});
 	});
 });

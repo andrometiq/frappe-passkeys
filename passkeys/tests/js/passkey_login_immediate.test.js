@@ -63,7 +63,11 @@ global.fetch = function () {
 	});
 };
 global.window = {
-	frappe: { passkeys_common: C, call() { return new Promise(() => {}); } },
+	frappe: {
+		passkeys_common: C,
+		call() { return new Promise(() => {}); },
+		boot: { passkeys_login: { enabled: true, modes: { first_factor: true, second_factor: false } } },
+	},
 	login: { login_handlers: {} },
 	addEventListener() {},
 	PublicKeyCredential: { getClientCapabilities: () => Promise.resolve({ conditionalGet: false, immediateGet: true }) },

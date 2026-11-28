@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 01:50+0553\n"
-"PO-Revision-Date: 2026-11-29 01:50+0553\n"
+"POT-Creation-Date: 2026-11-29 03:22+0553\n"
+"PO-Revision-Date: 2026-11-29 03:22+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -170,11 +170,11 @@ msgstr ""
 msgid "A user is in scope if they hold any of these roles."
 msgstr ""
 
-#: passkeys/passkey.py:513
+#: passkeys/passkey.py:506
 msgid "A verification code could not be started for this sign-in."
 msgstr ""
 
-#: passkeys/passkey.py:501
+#: passkeys/passkey.py:494
 msgid "A verification code is not available for this sign-in."
 msgstr ""
 
@@ -345,7 +345,7 @@ msgstr ""
 msgid "BS flag; refreshed on every successful assertion"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:477
+#: passkeys/public/js/passkey_login.bundle.js:473
 msgid "Back to sign in"
 msgstr ""
 
@@ -499,7 +499,7 @@ msgid "Configure at least one exact passkey origin or set this site's host_name 
 msgstr ""
 
 #: passkeys/public/js/passkey_confirm.bundle.js:191
-#: passkeys/public/js/passkey_login.bundle.js:380
+#: passkeys/public/js/passkey_login.bundle.js:376
 #: passkeys/public/js/passkey_portal.bundle.js:168
 msgid "Confirm"
 msgstr ""
@@ -509,7 +509,7 @@ msgid "Confirm action"
 msgstr ""
 
 #: passkeys/public/js/passkey_confirm.bundle.js:31
-#: passkeys/public/js/passkey_login.bundle.js:521
+#: passkeys/public/js/passkey_login.bundle.js:517
 #: passkeys/public/js/passkey_portal.bundle.js:107
 msgid "Confirm it's you"
 msgstr ""
@@ -535,7 +535,7 @@ msgstr ""
 msgid "Confirm with your password"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:375
+#: passkeys/public/js/passkey_login.bundle.js:371
 msgid "Confirm your password once to finish setting up this passkey."
 msgstr ""
 
@@ -610,7 +610,7 @@ msgstr ""
 msgid "Couldn't load your passkeys."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:504
+#: passkeys/public/js/passkey_login.bundle.js:500
 msgid "Couldn't open verification-code sign-in. Return to sign in or contact your administrator."
 msgstr ""
 
@@ -650,7 +650,7 @@ msgstr ""
 msgid "Couldn't start confirmation."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:229
+#: passkeys/public/js/passkey_login.bundle.js:225
 msgid "Couldn't start passkey sign-in — try again or sign in another way."
 msgstr ""
 
@@ -838,7 +838,7 @@ msgstr ""
 msgid "Exemption removed — {0} is enforced again."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:373
+#: passkeys/public/js/passkey_login.bundle.js:369
 msgid "Finish setting up this passkey"
 msgstr ""
 
@@ -1176,7 +1176,7 @@ msgstr ""
 msgid "Not in enforcement scope"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:774
+#: passkeys/public/js/passkey_login.bundle.js:770
 #: passkeys/public/js/passkey_manage_common.bundle.js:92
 msgid "Not now"
 msgstr ""
@@ -1230,7 +1230,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: passkeys/passkey.py:165
+#: passkeys/passkey.py:158
 msgid "One more step to finish setting up this passkey."
 msgstr ""
 
@@ -1242,7 +1242,7 @@ msgstr ""
 msgid "Open Passkey Settings"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:493
+#: passkeys/public/js/passkey_login.bundle.js:489
 msgid "Opening verification-code sign-in..."
 msgstr ""
 
@@ -1344,18 +1344,18 @@ msgstr ""
 #: passkeys/ceremony.py:65 passkeys/ceremony.py:121 passkeys/ceremony.py:147
 #: passkeys/ceremony.py:149 passkeys/ceremony.py:152 passkeys/ceremony.py:195
 #: passkeys/ceremony.py:200 passkeys/confirm.py:374 passkeys/confirm.py:381
-#: passkeys/confirm.py:391 passkeys/engine.py:258 passkeys/passkey.py:119
-#: passkeys/passkey.py:126 passkeys/passkey.py:129 passkeys/passkey.py:149
-#: passkeys/passkey.py:183 passkeys/passkey.py:191 passkeys/passkey.py:193
-#: passkeys/passkey.py:197 passkeys/passkey.py:204 passkeys/passkey.py:228
-#: passkeys/passkey.py:231 passkeys/passkey.py:253 passkeys/passkey.py:262
-#: passkeys/passkey.py:395 passkeys/passkey.py:401 passkeys/passkey.py:404
-#: passkeys/passkey.py:440 passkeys/passkey.py:442 passkeys/passkey.py:493
-#: passkeys/passkey.py:498 passkeys/passkey.py:675 passkeys/passkey.py:678
+#: passkeys/confirm.py:391 passkeys/engine.py:258 passkeys/passkey.py:112
+#: passkeys/passkey.py:119 passkeys/passkey.py:122 passkeys/passkey.py:142
+#: passkeys/passkey.py:176 passkeys/passkey.py:184 passkeys/passkey.py:186
+#: passkeys/passkey.py:190 passkeys/passkey.py:197 passkeys/passkey.py:221
+#: passkeys/passkey.py:224 passkeys/passkey.py:246 passkeys/passkey.py:255
+#: passkeys/passkey.py:388 passkeys/passkey.py:394 passkeys/passkey.py:397
+#: passkeys/passkey.py:433 passkeys/passkey.py:435 passkeys/passkey.py:486
+#: passkeys/passkey.py:491 passkeys/passkey.py:668 passkeys/passkey.py:671
 msgid "Passkey could not be verified."
 msgstr ""
 
-#: passkeys/passkey.py:456
+#: passkeys/passkey.py:449
 msgid "Passkey could not be verified. Please sign in again."
 msgstr ""
 
@@ -1423,7 +1423,7 @@ msgstr ""
 msgid "Passkey renamed."
 msgstr ""
 
-#: passkeys/passkey.py:303
+#: passkeys/passkey.py:296
 msgid "Passkey second factor is not available."
 msgstr ""
 
@@ -1443,11 +1443,11 @@ msgstr ""
 msgid "Passkey signature counter replay detected."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:486
+#: passkeys/public/js/passkey_login.bundle.js:482
 msgid "Passkey verification is unavailable. Contact your administrator or return to sign in."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:473
+#: passkeys/public/js/passkey_login.bundle.js:469
 msgid "Passkey verification unavailable"
 msgstr ""
 
@@ -1535,16 +1535,16 @@ msgstr ""
 msgid "Passkeys aren't available on this page."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:221
-#: passkeys/public/js/passkey_login.bundle.js:251
+#: passkeys/public/js/passkey_login.bundle.js:217
+#: passkeys/public/js/passkey_login.bundle.js:247
 msgid "Passkeys aren't available right now."
 msgstr ""
 
-#: passkeys/ceremony.py:51 passkeys/confirm.py:322 passkeys/passkey.py:557
+#: passkeys/ceremony.py:51 passkeys/confirm.py:322 passkeys/passkey.py:550
 msgid "Passkeys aren't set up for this site."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:476
+#: passkeys/public/js/passkey_login.bundle.js:472
 msgid "Passkeys aren't supported on this device, and no verification-code fallback is available. Contact your administrator or return to sign in."
 msgstr ""
 
@@ -1552,8 +1552,8 @@ msgstr ""
 msgid "Passkeys aren't supported on this device."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:475
-#: passkeys/public/js/passkey_login.bundle.js:485
+#: passkeys/public/js/passkey_login.bundle.js:471
+#: passkeys/public/js/passkey_login.bundle.js:481
 msgid "Passkeys aren't supported on this device. Use a verification code to finish signing in."
 msgstr ""
 
@@ -1569,7 +1569,7 @@ msgstr ""
 msgid "Passkeys let you sign in with your fingerprint, face, screen lock, or a security key — no password to type."
 msgstr ""
 
-#: passkeys/passkey.py:535
+#: passkeys/passkey.py:528
 msgid "Passkeys require this site's encryption key. Contact your administrator."
 msgstr ""
 
@@ -1578,11 +1578,11 @@ msgid "Passkeys would be off on this site with this RP ID."
 msgstr ""
 
 #: passkeys/public/js/passkey_confirm.bundle.js:37
-#: passkeys/public/js/passkey_login.bundle.js:377
+#: passkeys/public/js/passkey_login.bundle.js:373
 msgid "Password"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:383
+#: passkeys/public/js/passkey_login.bundle.js:379
 msgid "Password is required."
 msgstr ""
 
@@ -1611,7 +1611,7 @@ msgstr ""
 msgid "Password sign-in is not allowed for this account. Sign in using the site's login page."
 msgstr ""
 
-#: passkeys/passkey.py:307
+#: passkeys/passkey.py:300
 msgid "Password sign-in is turned off for this site."
 msgstr ""
 
@@ -1874,8 +1874,8 @@ msgstr ""
 msgid "Sign in faster next time"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:175
-#: passkeys/public/js/passkey_login.bundle.js:180
+#: passkeys/public/js/passkey_login.bundle.js:171
+#: passkeys/public/js/passkey_login.bundle.js:176
 msgid "Sign in with a passkey"
 msgstr ""
 
@@ -1933,7 +1933,7 @@ msgstr ""
 msgid "System Manager"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:385
+#: passkeys/public/js/passkey_login.bundle.js:381
 msgid "That didn't work — check your password and try again."
 msgstr ""
 
@@ -1941,7 +1941,7 @@ msgstr ""
 msgid "That didn't work — please try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:582
+#: passkeys/public/js/passkey_login.bundle.js:578
 msgid "That didn't work — try your passkey again."
 msgstr ""
 
@@ -1949,7 +1949,7 @@ msgstr ""
 msgid "That passkey can't be used here."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:568
+#: passkeys/public/js/passkey_login.bundle.js:564
 msgid "That passkey couldn't be verified — try again."
 msgstr ""
 
@@ -1961,11 +1961,11 @@ msgstr ""
 msgid "That passkey didn't work here — it may have been removed. Sign in another way."
 msgstr ""
 
-#: passkeys/passkey.py:477
+#: passkeys/passkey.py:470
 msgid "That passkey didn't work — please try again."
 msgstr ""
 
-#: passkeys/confirm.py:449 passkeys/passkey.py:243
+#: passkeys/confirm.py:449 passkeys/passkey.py:236
 msgid "That password didn't match — try again."
 msgstr ""
 
@@ -1974,8 +1974,8 @@ msgid "That password wasn't right. Try again."
 msgstr ""
 
 #: passkeys/api/registration.py:93 passkeys/ceremony.py:108
-#: passkeys/confirm.py:379 passkeys/passkey.py:123 passkeys/passkey.py:226
-#: passkeys/passkey.py:249 passkeys/passkey.py:398 passkeys/passkey.py:496
+#: passkeys/confirm.py:379 passkeys/passkey.py:116 passkeys/passkey.py:219
+#: passkeys/passkey.py:242 passkeys/passkey.py:391 passkeys/passkey.py:489
 #: passkeys/public/js/passkey_common.bundle.js:331
 #: passkeys/public/js/passkey_manage_common.bundle.js:84
 msgid "That took too long — please try again."
@@ -2138,7 +2138,7 @@ msgstr ""
 msgid "This needs you to confirm it's you, but this sign-in can't be confirmed with a passkey or password. Sign in again with your password or a passkey, then try again."
 msgstr ""
 
-#: passkeys/passkey.py:146
+#: passkeys/passkey.py:139
 msgid "This passkey can't complete a passwordless sign-in. Please verify another way."
 msgstr ""
 
@@ -2150,7 +2150,7 @@ msgstr ""
 msgid "This passkey was flagged: it may have been copied."
 msgstr ""
 
-#: passkeys/ceremony.py:157 passkeys/passkey.py:136 passkeys/passkey.py:266
+#: passkeys/ceremony.py:157 passkeys/passkey.py:129 passkeys/passkey.py:259
 #: passkeys/public/js/passkey_common.bundle.js:460
 msgid "This passkey was made for another address and doesn't work on this site."
 msgstr ""
@@ -2188,7 +2188,7 @@ msgstr ""
 msgid "This user has no passkeys."
 msgstr ""
 
-#: passkeys/confirm.py:445 passkeys/passkey.py:238
+#: passkeys/confirm.py:445 passkeys/passkey.py:231
 msgid "Too many attempts. Please try again later."
 msgstr ""
 
@@ -2196,8 +2196,8 @@ msgstr ""
 msgid "Too many attempts. Try again later."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:396
-#: passkeys/public/js/passkey_login.bundle.js:584
+#: passkeys/public/js/passkey_login.bundle.js:392
+#: passkeys/public/js/passkey_login.bundle.js:580
 msgid "Too many attempts. Wait a moment, then try again."
 msgstr ""
 
@@ -2293,7 +2293,7 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: passkeys/passkey.py:638
+#: passkeys/passkey.py:631
 msgid "Unknown enforcement event."
 msgstr ""
 
@@ -2317,7 +2317,7 @@ msgstr ""
 msgid "Unsupported passkey algorithm."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:525
+#: passkeys/public/js/passkey_login.bundle.js:521
 msgid "Use a passkey"
 msgstr ""
 
@@ -2327,12 +2327,12 @@ msgstr ""
 msgid "Use a passkey as the second factor after password login; requires Two Factor Authentication to be enabled in System Settings"
 msgstr ""
 
+#: passkeys/public/js/passkey_login.bundle.js:469
 #: passkeys/public/js/passkey_login.bundle.js:473
-#: passkeys/public/js/passkey_login.bundle.js:477
 msgid "Use a verification code"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:526
+#: passkeys/public/js/passkey_login.bundle.js:522
 msgid "Use a verification code instead"
 msgstr ""
 
@@ -2344,7 +2344,7 @@ msgstr ""
 msgid "Use your passkey to confirm — password re-authentication is disabled for this account."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:523
+#: passkeys/public/js/passkey_login.bundle.js:519
 msgid "Use your passkey to finish signing in."
 msgstr ""
 
@@ -2376,7 +2376,7 @@ msgstr ""
 msgid "Users outside the scope: a dismissible enrollment prompt (capped below), or nothing."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:712
+#: passkeys/public/js/passkey_login.bundle.js:708
 msgid "Verifying took too long. Try again."
 msgstr ""
 
@@ -2384,8 +2384,8 @@ msgstr ""
 msgid "Verifying your signature…"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:437
-#: passkeys/public/js/passkey_login.bundle.js:696
+#: passkeys/public/js/passkey_login.bundle.js:433
+#: passkeys/public/js/passkey_login.bundle.js:692
 msgid "Verifying…"
 msgstr ""
 
@@ -2401,8 +2401,8 @@ msgstr ""
 msgid "Waiting for your device…"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:549
-#: passkeys/public/js/passkey_login.bundle.js:555
+#: passkeys/public/js/passkey_login.bundle.js:545
+#: passkeys/public/js/passkey_login.bundle.js:551
 msgid "Waiting for your passkey."
 msgstr ""
 
@@ -2499,7 +2499,7 @@ msgstr ""
 msgid "You're in — taking you through…"
 msgstr ""
 
-#: passkeys/request_security.py:34 passkeys/state.py:216
+#: passkeys/request_security.py:58 passkeys/state.py:216
 msgid "You've hit the rate limit. Please try again shortly."
 msgstr ""
 
@@ -2671,7 +2671,7 @@ msgstr ""
 msgid "{0} is required to register a passkey to keep signing in, but reports that their device cannot create one. Consider granting this user an exemption from the Passkeys section of their User form, resetting their grace budget, or issuing a hardware security key."
 msgstr ""
 
-#: passkeys/request_security.py:61
+#: passkeys/request_security.py:79
 #, python-brace-format
 msgid "{0} must be true or false."
 msgstr ""

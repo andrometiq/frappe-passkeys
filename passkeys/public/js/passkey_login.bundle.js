@@ -48,7 +48,13 @@
 		if (BOOTED) return;
 		BOOTED = true;
 		try { if (window.localStorage) localStorage.removeItem(UPSELL_FLAG_KEY); } catch (e) { /* ignore */ }
+		// The /login render carries the mode flags: no rate-limited call stands between a password
+		// submit and the second-factor interceptor.
+		var config = window.frappe.boot && window.frappe.boot.passkeys_login;
+		if (!config || !config.enabled || !config.modes) { removeSelf(); return; }
+		state.modes = config.modes;
 		C.ensureLiveRegion(document);
+		if (state.modes.second_factor) installSecondFactorInterception();
 		// Web pages on v15/v16 ship no app strings: merge the catalog first.
 		C.loadAppTranslations().then(start);
 	}
@@ -74,31 +80,21 @@
 
 	// ------------------------------------------------------------- main start
 	function start() {
+		if (!state.modes.first_factor) return;
 		detect().then(function (caps) {
+			if (!caps.supported) return;
 			beginLogin().then(function (cfg) {
-				if (!cfg || !cfg.enabled) {
-					removeSelf();
-					return;
+				// 429/5xx/network: only the first-factor UI stays out; the password form is untouched.
+				if (!cfg || !cfg.state_id || !cfg.options) return;
+				state.login.adopt(cfg.state_id, cfg.options, Date.now());
+				state.immediateGet = caps.immediateGet === true;
+				ensureStatusEl();
+				// Conditional UI first, unless explicitly unavailable.
+				state.conditionalEnabled = caps.conditionalMediation !== false;
+				if (state.conditionalEnabled) {
+					startConditional();
 				}
-				state.modes = cfg.modes || state.modes;
-
-				if (state.modes.second_factor) {
-					installSecondFactorInterception();
-				}
-
-				if (state.modes.first_factor && caps.supported) {
-					if (cfg.state_id && cfg.options) {
-						state.login.adopt(cfg.state_id, cfg.options, Date.now());
-					}
-					state.immediateGet = caps.immediateGet === true;
-					ensureStatusEl();
-					// Conditional UI first, unless explicitly unavailable.
-					state.conditionalEnabled = caps.conditionalMediation !== false;
-					if (state.conditionalEnabled) {
-						startConditional();
-					}
-					mountButton(caps);
-				}
+				mountButton(caps);
 			}, noop);
 		}, noop);
 	}
@@ -109,8 +105,8 @@
 		});
 	}
 
-	// The silent config channel: {enabled, modes, state_id?, options?}, or null on any
-	// failure (429/5xx/network degrade like enabled:false).
+	// First-factor options: {enabled, modes, state_id?, options?}, or null on any failure
+	// (429/5xx/network).
 	function beginLogin() {
 		return C.post(API.begin_login, {}).then(function (res) {
 			return res.ok ? C.unwrapMessage(res.body) : null;

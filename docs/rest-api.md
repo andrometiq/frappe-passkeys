@@ -61,8 +61,9 @@ the client → `verify_login`.
 
 ### `passkeys.passkey.begin_login`
 
-Mint assertion options + a single-use ceremony and set the binder cookie. This is also the
-client's config channel. `state_id`/`options` require `login_with_passkey` and an operational RP.
+Mint assertion options + a single-use ceremony and set the binder cookie. The app's login page
+gets the mode flags with the page and calls this only for first-factor options; other clients read
+the flags here. `state_id`/`options` require `login_with_passkey` and an operational RP.
 Source: `passkeys/passkey.py:begin_login`. Rate limit: **30 / 60 s / IP**. Guest.
 
 - **Args**: none.
