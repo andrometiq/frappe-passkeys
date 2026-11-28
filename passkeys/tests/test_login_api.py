@@ -29,6 +29,7 @@ from passkeys.errors import (
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
 	REQUEST_HOST_URL_CONF,
+	SPOOFED_BASE_URL,
 	SPOOFED_HOST,
 	SPOOFED_HOST_HEADERS,
 	IntegrationTestCase,
@@ -122,21 +123,25 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 	# -- request harness (binder cookie + rate-limit isolation) -------------
 
-	def _request(self, path, binder=None, headers=()):
+	def _request(self, path, binder=None, headers=(), base_url=None):
 		cookie = [("Cookie", f"{state.BINDER_COOKIE}={binder}")] if binder else []
-		set_request(method="POST", path=path, headers=[*headers, *cookie] or None)
+		set_request(method="POST", path=path, headers=[*headers, *cookie] or None, base_url=base_url)
 		frappe.local.cookie_manager = CookieManager()
 		frappe.local.request_ip = self._ip
 		frappe.local.form_dict = frappe._dict()
 
-	def _begin(self, binder=None, headers=()):
-		self._request("/api/method/passkeys.passkey.begin_login", binder=binder, headers=headers)
+	def _begin(self, binder=None, headers=(), base_url=None):
+		self._request(
+			"/api/method/passkeys.passkey.begin_login", binder=binder, headers=headers, base_url=base_url
+		)
 		result = passkey.begin_login()
 		set_binder = frappe.local.cookie_manager.cookies.get(state.BINDER_COOKIE)
 		return result, (set_binder["value"] if set_binder else None)
 
-	def _verify(self, state_id, credential, binder, headers=()):
-		self._request("/api/method/passkeys.passkey.verify_login", binder=binder, headers=headers)
+	def _verify(self, state_id, credential, binder, headers=(), base_url=None):
+		self._request(
+			"/api/method/passkeys.passkey.verify_login", binder=binder, headers=headers, base_url=base_url
+		)
 		return passkey.verify_login(state_id, credential)
 
 	# ======================================================================
@@ -706,13 +711,19 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 					frappe.set_user("Guest")
 					frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", rp_setting)
 					flush_settings_cache()
-					begun, binder = self._begin(headers=SPOOFED_HOST_HEADERS)
+					begun, binder = self._begin(headers=SPOOFED_HOST_HEADERS, base_url=SPOOFED_BASE_URL)
 					self.assertEqual(begun.get("options", {}).get("rpId"), RP_ID)
 					credential = auth.assertion(
 						challenge_b64=begun["options"]["challenge"], rp_id=rp_id, origin=origin
 					)
 					with self.assertRaisesRegex(frappe.AuthenticationError, "could not be verified"):
-						self._verify(begun["state_id"], credential, binder, headers=SPOOFED_HOST_HEADERS)
+						self._verify(
+							begun["state_id"],
+							credential,
+							binder,
+							headers=SPOOFED_HOST_HEADERS,
+							base_url=SPOOFED_BASE_URL,
+						)
 					self.assertEqual(frappe.session.user, "Guest")
 
 	def test_lower_sign_count_is_flagged_or_refused_by_setting_and_a_replay_is_refused(self):

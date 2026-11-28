@@ -17,6 +17,7 @@ except ImportError:  # v15
 
 __all__ = [
 	"REQUEST_HOST_URL_CONF",
+	"SPOOFED_BASE_URL",
 	"SPOOFED_HOST",
 	"SPOOFED_HOST_HEADERS",
 	"IntegrationTestCase",
@@ -36,6 +37,9 @@ __all__ = [
 
 # A sibling subdomain inside the test RP ID: the RP-scope filter alone cannot refuse it.
 SPOOFED_HOST = "evil.example.com"
+# The spoofed request's own scheme and host: werkzeug defaults to http, and a regression that
+# read the site origin off the request would then be refused on the scheme alone.
+SPOOFED_BASE_URL = f"https://{SPOOFED_HOST}"
 SPOOFED_HOST_HEADERS = (
 	("Host", SPOOFED_HOST),
 	("X-Forwarded-Host", SPOOFED_HOST),

@@ -29,6 +29,7 @@ from passkeys.errors import CeremonyExpired, PasskeyConfirmationRequired
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
 	REQUEST_HOST_URL_CONF,
+	SPOOFED_BASE_URL,
 	SPOOFED_HOST,
 	SPOOFED_HOST_HEADERS,
 	IntegrationTestCase,
@@ -182,9 +183,9 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 	# -- request harness ----------------------------------------------------
 
-	def _request(self, path, *, binder=None, usr=None, pwd=None, headers=()):
+	def _request(self, path, *, binder=None, usr=None, pwd=None, headers=(), base_url=None):
 		cookie = [("Cookie", f"{state.BINDER_COOKIE}={binder}")] if binder else []
-		set_request(method="POST", path=path, headers=[*headers, *cookie] or None)
+		set_request(method="POST", path=path, headers=[*headers, *cookie] or None, base_url=base_url)
 		frappe.local.cookie_manager = CookieManager()
 		frappe.local.request_ip = self._ip
 		frappe.local.form_dict = frappe._dict()
@@ -194,21 +195,27 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 			frappe.local.form_dict["usr"] = usr
 			frappe.local.form_dict["pwd"] = pwd
 
-	def _leg1(self, usr, pwd, binder=None, headers=()):
+	def _leg1(self, usr, pwd, binder=None, headers=(), base_url=None):
 		self._request(
 			"/api/method/passkeys.passkey.login_with_password",
 			binder=binder,
 			usr=usr,
 			pwd=pwd,
 			headers=headers,
+			base_url=base_url,
 		)
 		passkey.login_with_password(usr, pwd)
 		resp = frappe.local.response
 		set_binder = frappe.local.cookie_manager.cookies.get(state.BINDER_COOKIE)
 		return resp, (set_binder["value"] if set_binder else None)
 
-	def _leg2(self, state_id, credential, binder, headers=()):
-		self._request("/api/method/passkeys.passkey.verify_second_factor", binder=binder, headers=headers)
+	def _leg2(self, state_id, credential, binder, headers=(), base_url=None):
+		self._request(
+			"/api/method/passkeys.passkey.verify_second_factor",
+			binder=binder,
+			headers=headers,
+			base_url=base_url,
+		)
 		return passkey.verify_second_factor(state_id, credential)
 
 	# ======================================================================
@@ -341,14 +348,22 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 				with self.subTest(rp_id=rp_id, origin=origin):
 					frappe.cache.delete_keys("rl:")
 					frappe.set_user("Guest")
-					resp, binder = self._leg1(user, PWD, headers=SPOOFED_HOST_HEADERS)
+					resp, binder = self._leg1(
+						user, PWD, headers=SPOOFED_HOST_HEADERS, base_url=SPOOFED_BASE_URL
+					)
 					options = resp["verification"]["options"]
 					self.assertEqual(options["rpId"], RP_ID)
 					credential = auth.assertion(
 						challenge_b64=options["challenge"], rp_id=rp_id, origin=origin
 					)
 					with self.assertRaises(frappe.AuthenticationError):
-						self._leg2(resp["tmp_id"], credential, binder, headers=SPOOFED_HOST_HEADERS)
+						self._leg2(
+							resp["tmp_id"],
+							credential,
+							binder,
+							headers=SPOOFED_HOST_HEADERS,
+							base_url=SPOOFED_BASE_URL,
+						)
 					self.assertEqual(frappe.session.user, "Guest")
 
 	def test_cross_ceremony_membership_miss_is_refused(self):

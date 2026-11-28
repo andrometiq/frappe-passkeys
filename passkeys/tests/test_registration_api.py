@@ -22,6 +22,7 @@ from passkeys.errors import (
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
 	REQUEST_HOST_URL_CONF,
+	SPOOFED_BASE_URL,
 	SPOOFED_HOST,
 	SPOOFED_HOST_HEADERS,
 	IntegrationTestCase,
@@ -262,7 +263,9 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 		with patch.dict(frappe.conf, REQUEST_HOST_URL_CONF):
 			for rp_id, origin in ((RP_ID, f"https://{SPOOFED_HOST}"), (SPOOFED_HOST, ORIGIN)):
 				with self.subTest(rp_id=rp_id, origin=origin):
-					set_request(method="POST", path="/", headers=SPOOFED_HOST_HEADERS)
+					set_request(
+						method="POST", path="/", headers=SPOOFED_HOST_HEADERS, base_url=SPOOFED_BASE_URL
+					)
 					sign_in(user)
 					self._seed_sudo(user)
 					begun = registration.begin_registration(flow="explicit")
@@ -273,7 +276,9 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 						origin=origin,
 						credprops_rk=True,
 					)
-					set_request(method="POST", path="/", headers=SPOOFED_HOST_HEADERS)
+					set_request(
+						method="POST", path="/", headers=SPOOFED_HOST_HEADERS, base_url=SPOOFED_BASE_URL
+					)
 					with self.assertRaises(CeremonyFailed):
 						registration.verify_registration(begun["state_id"], credential)
 					self.assertFalse(frappe.db.exists("WebAuthn Credential", {"user": user}))

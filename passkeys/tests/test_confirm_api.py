@@ -31,6 +31,7 @@ from passkeys.errors import (
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
 	REQUEST_HOST_URL_CONF,
+	SPOOFED_BASE_URL,
 	SPOOFED_HOST,
 	SPOOFED_HOST_HEADERS,
 	IntegrationTestCase,
@@ -116,20 +117,20 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 	# -- request harness ----------------------------------------------------
 
-	def _request(self, path, *, grant_header=None, headers=()):
+	def _request(self, path, *, grant_header=None, headers=(), base_url=None):
 		grant = [("X-Passkey-Grant", grant_header)] if grant_header else []
-		set_request(method="POST", path=path, headers=[*headers, *grant] or None)
+		set_request(method="POST", path=path, headers=[*headers, *grant] or None, base_url=base_url)
 		frappe.local.cookie_manager = CookieManager()
 		frappe.local.request_ip = self._ip
 		frappe.local.form_dict = frappe._dict()
 		frappe.local.response = frappe._dict()
 
-	def _begin(self, action, *, params=None, payload_hash=None, headers=()):
-		self._request("/api/method/passkeys.confirm.begin_confirmation", headers=headers)
+	def _begin(self, action, *, params=None, payload_hash=None, headers=(), base_url=None):
+		self._request("/api/method/passkeys.confirm.begin_confirmation", headers=headers, base_url=base_url)
 		return confirm.begin_confirmation(action, params=params, payload_hash=payload_hash)
 
-	def _verify(self, state_id, credential, *, headers=()):
-		self._request("/api/method/passkeys.confirm.verify_confirmation", headers=headers)
+	def _verify(self, state_id, credential, *, headers=(), base_url=None):
+		self._request("/api/method/passkeys.confirm.verify_confirmation", headers=headers, base_url=base_url)
 		return confirm.verify_confirmation(state_id, credential)
 
 	def _attach_grant(self, token):
@@ -219,13 +220,20 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		):
 			for rp_id, origin in ((RP_ID, f"https://{SPOOFED_HOST}"), (SPOOFED_HOST, ORIGIN)):
 				with self.subTest(rp_id=rp_id, origin=origin):
-					begun = self._begin("myapp.act", params={"x": 1}, headers=SPOOFED_HOST_HEADERS)
+					begun = self._begin(
+						"myapp.act", params={"x": 1}, headers=SPOOFED_HOST_HEADERS, base_url=SPOOFED_BASE_URL
+					)
 					self.assertEqual(begun["options"]["rpId"], RP_ID)
 					credential = auth.assertion(
 						challenge_b64=begun["options"]["challenge"], rp_id=rp_id, origin=origin
 					)
 					with self.assertRaises(CeremonyFailed):
-						self._verify(begun["state_id"], credential, headers=SPOOFED_HOST_HEADERS)
+						self._verify(
+							begun["state_id"],
+							credential,
+							headers=SPOOFED_HOST_HEADERS,
+							base_url=SPOOFED_BASE_URL,
+						)
 		mint.assert_not_called()
 
 	def test_lower_sign_count_is_flagged_or_refused_by_setting_and_a_replay_is_refused(self):
