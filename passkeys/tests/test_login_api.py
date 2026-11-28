@@ -276,6 +276,28 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		self._verify(begun2["state_id"], signed2, binder=binder2)
 		self.assertEqual(frappe.session.user, user)
 
+	def test_uv_setup_completion_requires_the_binder_bound_at_begin(self):
+		"""Login-CSRF defence on the uv-setup step: an attacker's own setup record and
+		correct password cannot finish the sign-in in a browser that didn't begin it."""
+		user = self._user()
+		auth, _ = self._enroll(user, uv=False)
+		begun, binder = self._begin()
+		with self.assertRaises(UVSetupRequired):
+			self._verify(begun["state_id"], self._assert(auth, begun["options"], uv=True), binder)
+		setup_id = frappe.local.response["setup_id"]
+		for wrong in (None, frappe.generate_hash()):
+			with self.subTest(binder=wrong):
+				frappe.cache.delete_keys("rl:")
+				self._request("/api/method/passkeys.passkey.complete_uv_setup", binder=wrong)
+				with self.assertRaisesRegex(frappe.AuthenticationError, "could not be verified"):
+					passkey.complete_uv_setup(setup_id, PWD)
+				self.assertEqual(frappe.session.user, "Guest")
+		# the binder was the only reason: the same setup completes with it
+		frappe.cache.delete_keys("rl:")
+		self._request("/api/method/passkeys.passkey.complete_uv_setup", binder=binder)
+		passkey.complete_uv_setup(setup_id, PWD)
+		self.assertEqual(frappe.session.user, user)
+
 	# ======================================================================
 	# discoverable user resolution
 	# ======================================================================

@@ -787,6 +787,27 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		passkey.fallback_to_otp(fresh_sid)
 		self.assertTrue(frappe.local.response.get("tmp_id"))
 
+	def test_otp_fallback_requires_the_binder_bound_at_the_password_step(self):
+		"""Login-CSRF defence on the OTP hand-off: a password step begun in another
+		browser never starts core's OTP sign-in in this one."""
+		from passkeys import notifications
+
+		self._set_passkey_setting("passkey_2fa_allow_otp_fallback", 1)
+		user = self._user(otp_capable=True)
+		self._enroll(user)
+		for wrong in (None, frappe.generate_hash()):
+			with self.subTest(binder=wrong):
+				# fallback_to_otp allows 5 per 300 s; on v15 leg 1 spends the same counter
+				frappe.cache.delete_keys("rl:")
+				resp, _binder = self._leg1(user, PWD)
+				self.assertTrue(resp["verification"]["fallback"]["otp"])
+				self._request("/api/method/passkeys.passkey.fallback_to_otp", binder=wrong)
+				with self.assertRaisesRegex(frappe.AuthenticationError, "could not be verified"):
+					passkey.fallback_to_otp(resp["tmp_id"])
+				self.assertIsNone(frappe.local.response.get("tmp_id"))  # core's OTP never started
+		contents = set(frappe.get_all("Activity Log", filters={"user": user}, pluck="content"))
+		self.assertNotIn(f"passkeys:{notifications.RISK_FALLBACK_USED}", contents)
+
 	# ======================================================================
 	# compose with core OTP — dispatch, never stack
 	# ======================================================================

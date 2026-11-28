@@ -57,6 +57,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Maintenance
 
+- Server tests now check that the passkey-setup step and the OTP fallback refuse a request
+  without the sign-in's binder cookie, so a page on another site can't finish either one.
 - Server tests now check what Hard-fail on Sign Count Regression does at passkey sign-in, the second
   factor and confirmation, and that an equal non-zero counter is refused whatever the setting.
 - Server tests now check, at every passkey sign-in, confirmation and registration, that an
