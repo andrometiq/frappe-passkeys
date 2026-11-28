@@ -305,6 +305,32 @@ class TestCredentialExportImport(PinnedSiteRp, IntegrationTestCase):
 			cint(frappe.db.get_value("WebAuthn User Handle", {"user": user}, "passkey_only_login")), 1
 		)
 
+	def test_a_failed_import_restores_none_of_its_rows(self):
+		"""A handle row that fails after its credential went in leaves nothing behind, so the
+		operator repairs the cause and runs the import again with no manual rollback."""
+		user = self._make_user()
+		make_credential(user)
+		make_handle(user)
+		path = install.export_credentials(self._export_path())
+		frappe.db.delete("WebAuthn Credential", {"user": user})
+		frappe.db.delete("WebAuthn User Handle", {"user": user})
+		restore_row = install._restore_row
+
+		def fail_on_handle(doctype, row):
+			if doctype == "WebAuthn User Handle":
+				frappe.throw("handle refused", frappe.ValidationError)
+			restore_row(doctype, row)
+
+		with (
+			patch("passkeys.install._restore_row", side_effect=fail_on_handle),
+			self.assertRaises(frappe.ValidationError),
+		):
+			install.import_credentials(path, allow_existing=True)
+		self.assertFalse(frappe.db.exists("WebAuthn Credential", {"user": user}))
+
+		summary = install.import_credentials(path, allow_existing=True)
+		self.assertEqual((summary["credentials_created"], summary["handles_created"]), (1, 1))
+
 	def test_default_path_lands_in_private_files(self):
 		user = self._make_user()
 		make_credential(user)

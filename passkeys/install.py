@@ -31,6 +31,7 @@ USER_FORM_ANCHOR = "redirect_url"
 CREDENTIAL_EXPORT_SCHEMA = "frappe-passkeys/credential-export"
 CREDENTIAL_EXPORT_VERSION = 2
 CREDENTIAL_EXPORT_SIGNATURE_ALG = "HMAC-SHA256"
+IMPORT_SAVEPOINT = "passkeys_import_credentials"
 
 
 # Oldest Frappe per major line with the fix for GHSA-3w78-3cj3-p949. Bench only warns
@@ -345,46 +346,51 @@ def import_credentials(path: str, *, allow_existing: bool = False) -> dict:
 		if other and other != user:
 			mismatched_users.add(user)
 
-	for row in credential_rows:
-		user = row.get("user")
-		if not _user_enabled(user):
-			_reject("credentials", user, "no such enabled User")
-			continue
-		if user in mismatched_users:
-			_reject("credentials", user, "user handle mismatch")
-			continue
-		if user not in handle_users and not frappe.db.exists("WebAuthn User Handle", {"user": user}):
-			_reject("credentials", user, "no matching WebAuthn User Handle")
-			continue
-		existing_name = frappe.db.get_value(
-			"WebAuthn Credential", {"credential_id_sha256": row.get("credential_id_sha256")}, "name"
-		)
-		if existing_name:
-			if _existing_row_matches("WebAuthn Credential", existing_name, row):
-				summary["credentials_skipped"] += 1
-			else:
-				_reject("credentials", user, "existing credential conflicts with export")
-			continue
-		_restore_row("WebAuthn Credential", row)
-		summary["credentials_created"] += 1
+	frappe.db.savepoint(IMPORT_SAVEPOINT)
+	try:
+		for row in credential_rows:
+			user = row.get("user")
+			if not _user_enabled(user):
+				_reject("credentials", user, "no such enabled User")
+				continue
+			if user in mismatched_users:
+				_reject("credentials", user, "user handle mismatch")
+				continue
+			if user not in handle_users and not frappe.db.exists("WebAuthn User Handle", {"user": user}):
+				_reject("credentials", user, "no matching WebAuthn User Handle")
+				continue
+			existing_name = frappe.db.get_value(
+				"WebAuthn Credential", {"credential_id_sha256": row.get("credential_id_sha256")}, "name"
+			)
+			if existing_name:
+				if _existing_row_matches("WebAuthn Credential", existing_name, row):
+					summary["credentials_skipped"] += 1
+				else:
+					_reject("credentials", user, "existing credential conflicts with export")
+				continue
+			_restore_row("WebAuthn Credential", row)
+			summary["credentials_created"] += 1
 
-	for row in handle_rows:
-		user = row.get("user")
-		if not _user_enabled(user):
-			_reject("handles", user, "no such enabled User")
-			continue
-		if user in mismatched_users:
-			_reject("handles", user, "user handle mismatch")
-			continue
-		existing_name = frappe.db.get_value("WebAuthn User Handle", {"user": user}, "name")
-		if existing_name:
-			if _existing_row_matches("WebAuthn User Handle", existing_name, row):
-				summary["handles_skipped"] += 1
-			else:
-				_reject("handles", user, "existing user handle conflicts with export")
-			continue
-		_restore_row("WebAuthn User Handle", row)
-		summary["handles_created"] += 1
+		for row in handle_rows:
+			user = row.get("user")
+			if not _user_enabled(user):
+				_reject("handles", user, "no such enabled User")
+				continue
+			if user in mismatched_users:
+				_reject("handles", user, "user handle mismatch")
+				continue
+			existing_name = frappe.db.get_value("WebAuthn User Handle", {"user": user}, "name")
+			if existing_name:
+				if _existing_row_matches("WebAuthn User Handle", existing_name, row):
+					summary["handles_skipped"] += 1
+				else:
+					_reject("handles", user, "existing user handle conflicts with export")
+				continue
+			_restore_row("WebAuthn User Handle", row)
+			summary["handles_created"] += 1
+	except Exception:
+		frappe.db.rollback(save_point=IMPORT_SAVEPOINT)
+		raise
 
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit
 
