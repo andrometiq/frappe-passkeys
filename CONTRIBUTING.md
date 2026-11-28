@@ -87,6 +87,10 @@ invariants keep it safe:
 - **It relaxes only the enable-time HTTPS validator** (an `http://*.localhost` origin is accepted for
   a local bench); the ceremony-time `expected_origin` check the verifier enforces is fully intact.
 
+**Only on a local or CI bench.** With `developer_mode` and `allow_tests` both on, any guest can call
+`clear_all_test_sessions` and sign every user out, and a passkey enrolled through
+`fake_webauthn.enroll` uses a key anyone can derive from this repo's seeds.
+
 ## Branches
 
 The code is a single feature-detecting codebase; the branches mirror `frappe/frappe` so users
