@@ -239,14 +239,16 @@ class DormantHooksTest(PinnedSiteRp, IntegrationTestCase):
 		frappe.db.set_single_value("Passkey Settings", "login_with_passkey", 1)
 		flush_settings_cache()
 		# control: with a mode on, the shim appends the login bundle on /login
-		ctrl = frappe._dict(path="login")
+		ctrl = frappe._dict(path="login", boot=frappe._dict())
 		login_page.website_context(ctrl)
 		self.assertTrue(any("passkey_login" in a for a in ctrl.get("web_include_js", [])))
+		self.assertIn("passkeys_login", ctrl.boot)
 		# dormant: nothing appended (the /login page ships zero passkey bytes)
-		context = frappe._dict(path="login")
+		context = frappe._dict(path="login", boot=frappe._dict())
 		with _core_native():
 			login_page.website_context(context)
 		self.assertNotIn("web_include_js", context)
+		self.assertNotIn("passkeys_login", context.boot)
 
 	def test_portal_nudge_context_appends_nothing(self):
 		orig = cint(frappe.db.get_single_value("Passkey Settings", "login_with_passkey"))

@@ -358,6 +358,19 @@ def get_site_rp_id(settings=None) -> str | None:
 	return rp_id if rp_id and (valid_web_origins(settings, rp_id) or valid_app_origins(settings)) else None
 
 
+def get_login_modes(settings) -> dict:
+	"""The login page's mode flags, for the ``/login`` render and ``begin_login``: both off while
+	the site has no operational RP."""
+	if get_site_rp_id(settings) is None:
+		return {"enabled": False, "modes": {"first_factor": False, "second_factor": False}}
+	first_factor = bool(cint(settings.login_with_passkey))
+	second_factor = bool(cint(settings.passkey_as_second_factor))
+	return {
+		"enabled": first_factor or second_factor,
+		"modes": {"first_factor": first_factor, "second_factor": second_factor},
+	}
+
+
 def read_rp_settings() -> dict:
 	settings = frappe.db.get_singles_dict("Passkey Settings")
 	return {field: settings.get(field) for field in RP_SETTINGS_FIELDS}

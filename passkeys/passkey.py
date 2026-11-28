@@ -68,19 +68,12 @@ def rename_user_artifacts(doc, method=None, old=None, new=None, merge=False):
 def begin_login():
 	"""Mint discoverable-credential assertion options + a single-use ceremony and set the
 	guest binder cookie. No identifier is taken (no credential-broadcast or enumeration
-	oracle). Always answers with the mode flags, the bundle's only config channel;
-	``state_id`` + ``options`` + the cookie only when ``login_with_passkey`` is on."""
+	oracle). Always answers with the mode flags; the app's login page gets them from its
+	render. ``state_id`` + ``options`` + the cookie only when ``login_with_passkey`` is on."""
 	refuse_if_core_native()
 	settings = frappe.get_cached_doc("Passkey Settings")
-	if policy.get_site_rp_id(settings) is None:
-		return {"enabled": False, "modes": {"first_factor": False, "second_factor": False}}
-	first_factor = bool(cint(settings.login_with_passkey))
-	second_factor = bool(cint(settings.passkey_as_second_factor))
-	response = {
-		"enabled": first_factor or second_factor,
-		"modes": {"first_factor": first_factor, "second_factor": second_factor},
-	}
-	if not first_factor:
+	response = policy.get_login_modes(settings)
+	if not response["modes"]["first_factor"]:
 		return response
 
 	from passkeys import engine

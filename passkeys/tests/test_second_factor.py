@@ -945,6 +945,25 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		log.assert_not_called()
 		self.assertNotIn(state.BINDER_COOKIE, frappe.local.cookie_manager.cookies)
 
+	def test_login_page_render_carries_the_mode_flags_begin_login_answers(self):
+		"""The /login render carries begin_login's mode flags, so the second-factor prompt never
+		waits on a rate-limited guest call; without an operational RP the page ships no bundle."""
+		from passkeys.shims import login_page
+
+		context = frappe._dict(path="login", boot=frappe._dict())
+		login_page.website_context(context)
+		expected = {"enabled": True, "modes": {"first_factor": False, "second_factor": True}}
+		self.assertEqual(context.boot.get("passkeys_login"), expected)
+		self.assertIn("passkey_login.bundle.js", context.web_include_js)
+		self._request("/api/method/passkeys.passkey.begin_login")
+		self.assertEqual(passkey.begin_login(), expected)
+
+		context = frappe._dict(path="login", boot=frappe._dict())
+		with patch("passkeys.policy.get_site_rp_id", return_value=None):
+			login_page.website_context(context)
+		self.assertNotIn("passkeys_login", context.boot)
+		self.assertNotIn("web_include_js", context)
+
 	def test_second_factor_rechecks_rp_after_successful_assertion(self):
 		user = self._user()
 		auth = self._enroll(user)

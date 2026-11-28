@@ -5,18 +5,19 @@
 core's login page with **zero template fork**. Appends the
 built asset paths to ``context.web_include_js`` / ``web_include_css`` only on
 the ``/login`` page **and** only when a passkey login mode is enabled, so
-disabled sites ship zero extra bytes and every other page is untouched.
+disabled sites ship zero extra bytes and every other page is untouched. The same
+render carries the mode flags (``frappe.boot.passkeys_login``).
 
 **Hook-path import discipline:** this runs on **every** website render,
 so it MUST NOT import ``webauthn`` (directly or transitively). It imports only
-``frappe`` + the webauthn-free settings read, and is exception-hardened — a
+``frappe`` + webauthn-free app modules, and is exception-hardened — a
 failure here degrades to a passkey-less login page, never a broken one.
 """
 
 import frappe
 from frappe.utils import cint
 
-from passkeys import install
+from passkeys import install, policy
 from passkeys.www.passkeys import add_page_assets
 
 # Referenced by BARE bundle name (no /assets prefix) so core's bundled_asset()
@@ -34,15 +35,18 @@ LOGIN_CSS = ("passkey_login.bundle.css",)
 
 
 def website_context(context) -> None:
-	"""Append the passkey login assets on the login page when any mode is on."""
+	"""Append the passkey login assets and the mode flags on the login page when any mode is on
+	with an operational RP."""
 	try:
 		if install.dormant():
 			return  # dormant-shell: append no login bundle — the /login page ships
 			# zero passkey bytes, so there is nothing client-side to self-remove
 		if context.get("path") != "login":
 			return
-		if not _any_login_mode_enabled():
+		config = policy.get_login_modes(frappe.get_cached_doc("Passkey Settings"))
+		if not config["enabled"] or not isinstance(context.get("boot"), dict):
 			return
+		context.boot["passkeys_login"] = config  # site-wide flags; core renders /login no_cache
 		add_page_assets(context, LOGIN_JS, LOGIN_CSS)
 	except Exception:
 		frappe.log_error(title="passkeys: login-page website_context failed", defer_insert=True)

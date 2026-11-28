@@ -12,6 +12,9 @@ non-passkey behavior.
 ## Checklist
 
 - [ ] Add a server-authoritative enablement/config channel without leaking account existence.
+      The app renders `{enabled, modes}` into the page (`frappe.boot.passkeys_login`); a native
+      page should carry the flags in its render too, so the second-factor prompt never waits on a
+      guest call.
 - [ ] Render an accessible passkey control in the current login component/template.
 - [ ] Load the native bundle only when appropriate and support no-WebAuthn degradation.
 - [ ] Arm conditional mediation at the current documented lifecycle point.
