@@ -868,6 +868,27 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		with self.assertRaisesRegex(PasskeyConfirmationRequired, "Confirm it's you to continue."):
 			ship(order="ORD-9")
 
+	def test_failed_protected_action_still_spends_its_grant(self):
+		"""One gesture is one attempt: the grant is consumed before the protected function
+		runs, so an action that raises cannot be retried on the same grant."""
+		user = self._user()
+		sign_in(user)
+		action = "myapp.ship-fails"
+		calls = []
+
+		@confirm.passkey_protected(action=action, bind_params=["order"])
+		def ship(order):
+			calls.append(order)
+			raise frappe.ValidationError("Carrier unavailable")
+
+		token = self._grant_for(user, action, {"order": "ORD-1"})
+		with self.assertRaisesRegex(frappe.ValidationError, "Carrier unavailable"):
+			ship(order="ORD-1")
+		self._request(f"/api/method/{action}", grant_header=token)
+		with self.assertRaises(PasskeyConfirmationRequired):
+			ship(order="ORD-1")
+		self.assertEqual(calls, ["ORD-1"])
+
 	def test_a_grant_sent_as_a_form_value_is_not_accepted(self):
 		"""The grant is a bearer token read from the X-Passkey-Grant header only: as a form or
 		query value it would reach a protected method's arguments and access logs."""
