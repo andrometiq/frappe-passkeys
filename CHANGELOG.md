@@ -50,6 +50,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   had restored in the open console transaction.
 - The security posture names the actual reason passkeys are off on a site with no RP ID or no
   origin inside it.
+- On a site with passkey second factor, a password that starts or ends with a space now signs in.
+  Before, the app trimmed it, so the check failed.
 
 ### Documentation
 

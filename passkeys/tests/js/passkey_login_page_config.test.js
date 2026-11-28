@@ -81,3 +81,27 @@ test("the page's flags install the second-factor step at once, and a rate-limite
 	assert.strictEqual(mod.state.login.stateId, null);
 	assert.deepStrictEqual(actions.children, [], "no passkey button without a ceremony");
 });
+
+test("second factor: the password goes to the server exactly as typed, spaces included", () => {
+	const fields = { "#login_email": { value: " user@example.com " }, "#login_password": { value: " pass " } };
+	const calls = [];
+	const savedQuerySelector = global.document.querySelector;
+	global.document.querySelector = (selector) => fields[selector] || null;
+	window.frappe.call = (opts) => { calls.push(opts); return Promise.resolve(); };
+	try {
+		const form = {};
+		let prevented = false;
+		mod.state.sfInterceptor({
+			target: { closest: (selector) => (selector === ".form-login" ? form : null) },
+			preventDefault() { prevented = true; },
+			stopImmediatePropagation() {},
+		});
+		assert.ok(prevented, "the passkey step took the submit");
+		assert.strictEqual(calls.length, 1);
+		assert.strictEqual(calls[0].method, "passkeys.passkey.login_with_password");
+		assert.deepStrictEqual(calls[0].args, { usr: "user@example.com", pwd: " pass " }, "as core sends them: the login trimmed, the password not");
+	} finally {
+		global.document.querySelector = savedQuerySelector;
+		delete window.frappe.call;
+	}
+});

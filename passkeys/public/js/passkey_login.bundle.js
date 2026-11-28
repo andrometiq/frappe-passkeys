@@ -407,8 +407,8 @@
 			if (!form) return;
 			// Any error removes the listener and lets this submit proceed natively.
 			try {
-				var usr = valueOf("#login_email");
-				var pwd = valueOf("#login_password");
+				var usr = valueOf("#login_email").trim();
+				var pwd = valueOf("#login_password"); // as typed: core never trims it
 				if (!usr || !pwd) return; // core validates empty fields
 				event.preventDefault();
 				event.stopImmediatePropagation();
@@ -905,7 +905,7 @@
 	function announce(msg) { C.announce(document, msg); }
 	function rememberHint() { try { if (window.localStorage) localStorage.setItem(HINT_KEY, "1"); } catch (e) { /* ignore */ } }
 	function removeSelf() { removeSecondFactorInterception(); abortConditional(); clearSlowTimer(); var s = document.getElementById(STATUS_ID); if (s && s.parentNode) s.parentNode.removeChild(s); var b = document.getElementById("passkey-login-btn"); if (b && b.parentNode) b.parentNode.removeChild(b); }
-	function valueOf(sel) { var el = document.querySelector(sel); return el ? (el.value || "").trim() : ""; }
+	function valueOf(sel) { var el = document.querySelector(sel); return el ? el.value || "" : ""; }
 	function noop() {}
 
 	// For the Cypress specs.
