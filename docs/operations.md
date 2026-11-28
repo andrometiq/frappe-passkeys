@@ -197,6 +197,8 @@ Activity Log rows (filter on the `content` field, which is `passkeys:<event>`):
 | `passkeys:external_login_enrollment` | The restricted first-enrollment-on-external-login path was used. |
 | `passkeys:password_login_by_passkey_holder` | A user who holds a usable passkey signed in with their password instead. Recorded only when `passkey_notify_password_login` is on (default off). |
 | `passkeys:sign_out_incomplete` | A passkey was disabled or removed, but some of its owner's sessions may still be signed in (for example, the site cache couldn't be reached). The System Managers are emailed too. Clear the site cache; see [Someone may be using the account right now](recovery.md#someone-may-be-using-the-account-right-now). |
+| `passkeys:enforcement_exemption_granted` / `enforcement_exemption_removed` | A System Manager exempted a user from passkey enrollment enforcement, or removed the exemption; the row's owner is that manager. |
+| `passkeys:enforcement_grace_reset` | A System Manager refilled a user's grace sign-ins. |
 | `passkeys:enforce_incapable_device` | A user in scope for enrollment enforcement reported their device cannot create a passkey (the block-and-notify-admin path); always recorded, even when the admin email is deduped. |
 | `passkeys:grant_issued` / `passkeys:grant_consumed` | A confirmation grant was issued or accepted for an action. A mismatched presentation spends the token without a `grant_consumed` event. |
 

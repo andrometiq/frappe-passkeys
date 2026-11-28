@@ -7,6 +7,12 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ## [Unreleased]
 
+### Security
+
+- Exempting a user from passkey enforcement, removing the exemption, and resetting a user's grace
+  sign-ins now write Activity Log events (`passkeys:enforcement_exemption_granted` / `_removed`,
+  `passkeys:enforcement_grace_reset`).
+
 ### Fixed
 
 - Error Log rows for a refused wrong-host request, and for failures while loading Desk or a page,

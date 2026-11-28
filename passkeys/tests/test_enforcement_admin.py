@@ -11,7 +11,12 @@ from passkeys import boot, enforcement_admin, state
 from passkeys.errors import ImpersonatedSessionRefused
 from passkeys.install import DEFAULTS_PARENT
 from passkeys.tests.committed_state import delete_fixture
-from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, flush_settings_cache
+from passkeys.tests.compat import (
+	IntegrationTestCase,
+	PinnedSiteRp,
+	activity_log_count,
+	flush_settings_cache,
+)
 from passkeys.tests.factories import make_credential, make_user, sign_in
 
 RP_ID = "example.com"
@@ -185,6 +190,21 @@ class EnforcementAdminTest(PinnedSiteRp, IntegrationTestCase):
 				with self.assertRaises(frappe.ValidationError):
 					enforcement_admin.set_user_exemption(user, value)
 				self.assertTrue(boot.is_exempt(user))
+
+	def test_exemption_changes_and_grace_resets_are_audited(self):
+		"""Each exemption, removal and grace reset is an Activity Log event about the target user,
+		owned by the manager who made it."""
+		user = self._user()
+		for call, event in (
+			(lambda: enforcement_admin.set_user_exemption(user, True), "enforcement_exemption_granted"),
+			(lambda: enforcement_admin.set_user_exemption(user, False), "enforcement_exemption_removed"),
+			(lambda: enforcement_admin.reset_enforcement_grace(user), "enforcement_grace_reset"),
+		):
+			with self.subTest(event=event):
+				filters = {"content": f"passkeys:{event}", "user": user, "owner": frappe.session.user}
+				before = activity_log_count(filters)
+				call()
+				self.assertEqual(activity_log_count(filters), before + 1)
 
 	# ---- grace reset ----------------------------------------------------
 

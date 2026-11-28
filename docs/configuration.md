@@ -128,7 +128,8 @@ levers below go from least to most drastic. Pick the narrowest one that fits.
 3. **Give them more grace logins.** In the same section, **Reset grace logins**
    restores the user's full deferral budget (the *Grace sign-ins* count) so the
    interstitial goes back to "Remind me later" instead of blocking. Use it to buy a
-   capable-but-not-right-now user time to enroll.
+   capable-but-not-right-now user time to enroll. Each exemption, removal and grace reset is
+   recorded in the Activity Log ([Operations](operations.md#monitoring-the-risk-events)).
 4. **Adjust scope or roles.** If a whole non-privileged group is caught wrongly,
    set **Require a passkey from** to *Selected roles* and list **Roles**.
    This takes effect on the next login. System Managers stay in scope while

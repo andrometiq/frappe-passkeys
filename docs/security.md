@@ -119,7 +119,8 @@ once a usable credential is explicitly enrolled while Passkey as Second Factor i
 same alternate-path veto applies. Core's site-wide `disable_user_pass_login` also has no
 Administrator exemption. Passkey enrollment enforcement likewise keeps `System Manager` users in
 scope by default. A System Manager handles enrollment recovery on the affected
-**User → Passkeys** section, using a grace reset or temporary per-user exemption.
+**User → Passkeys** section, using a grace reset or a per-user exemption (it lasts until a System
+Manager removes it; each change is an Activity Log event).
 If no manager can sign in, restore one trusted manager before considering site-wide
 changes; see [recovery](recovery.md#no-system-manager-can-sign-in).
 
@@ -334,8 +335,8 @@ All use POST and return their payload under `message`. Settings endpoints live i
 `passkeys.enforcement_admin`. The preview reads do not mutate credentials. Bulk stale removal
 refuses impersonation, serializes with settings saves, keeps flagged rows and uses normal delete
 hooks. See [the endpoint contract](rest-api.md#system-manager--rp-settings-and-stale-removal).
-Per-user exemption and grace reset mutate enrollment authorization state and are limited to
-30/hour.
+Per-user exemption and grace reset mutate enrollment authorization state, are limited to
+30/hour, and each call writes an Activity Log event.
 
 | Read | Payload |
 |---|---|

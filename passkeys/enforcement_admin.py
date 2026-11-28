@@ -10,7 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from passkeys import boot, ceremony, request_security, session, state
+from passkeys import boot, ceremony, notifications, request_security, session, state
 from passkeys.errors import refuse_if_core_native
 
 
@@ -56,7 +56,15 @@ def set_user_exemption(user: str, exempt: object) -> dict:
 	session.refuse_impersonated_session()
 	state.rate_limit_user("set_user_exemption", 30, 3600)
 	user = _require_user(user)
-	boot.set_exempt(user, request_security.parse_boolean(exempt, _("Exempt")))
+	is_exempt = request_security.parse_boolean(exempt, _("Exempt"))
+	boot.set_exempt(user, is_exempt)
+	notifications.record_risk_event(
+		notifications.RISK_ENFORCEMENT_EXEMPTION_GRANTED
+		if is_exempt
+		else notifications.RISK_ENFORCEMENT_EXEMPTION_REMOVED,
+		user,
+		f"Passkey enforcement exemption {'granted' if is_exempt else 'removed'} by {frappe.session.user}",
+	)
 	return admin_enforcement_view(user)
 
 
@@ -69,4 +77,9 @@ def reset_enforcement_grace(user: str) -> dict:
 	state.rate_limit_user("reset_enforcement_grace", 30, 3600)
 	user = _require_user(user)
 	boot.clear_enforcement_state(user)
+	notifications.record_risk_event(
+		notifications.RISK_ENFORCEMENT_GRACE_RESET,
+		user,
+		f"Passkey grace sign-ins reset by {frappe.session.user}",
+	)
 	return admin_enforcement_view(user)

@@ -126,6 +126,9 @@
   ],
   "activity_events": [
     "passkeys:enforce_incapable_device",
+    "passkeys:enforcement_exemption_granted",
+    "passkeys:enforcement_exemption_removed",
+    "passkeys:enforcement_grace_reset",
     "passkeys:external_login_enrollment",
     "passkeys:fallback_used",
     "passkeys:grant_consumed",
