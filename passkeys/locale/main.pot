@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 04:38+0553\n"
-"PO-Revision-Date: 2026-11-29 04:38+0553\n"
+"POT-Creation-Date: 2026-11-29 04:44+0553\n"
+"PO-Revision-Date: 2026-11-29 04:44+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -861,7 +861,7 @@ msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:169
 #: passkeys/public/js/passkey_desk.bundle.js:454
-#: passkeys/public/js/passkey_portal.bundle.js:312
+#: passkeys/public/js/passkey_portal.bundle.js:314
 msgid "Follow your device's prompt to add a passkey…"
 msgstr ""
 
@@ -1295,7 +1295,7 @@ msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:171
 #: passkeys/public/js/passkey_desk.bundle.js:456
-#: passkeys/public/js/passkey_portal.bundle.js:314
+#: passkeys/public/js/passkey_portal.bundle.js:316
 msgid "Passkey added."
 msgstr ""
 
@@ -2083,7 +2083,7 @@ msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:48
 #: passkeys/public/js/passkey_headless.bundle.js:221
-#: passkeys/public/js/passkey_portal.bundle.js:308
+#: passkeys/public/js/passkey_portal.bundle.js:310
 msgid "This browser can't create passkeys."
 msgstr ""
 

@@ -18,6 +18,11 @@ const assert = require("node:assert");
 const C = require("../../public/js/passkey_common.bundle.js");
 const M = require("../../public/js/passkey_manage_common.bundle.js");
 
+// Node 21+ ships a getter-only global `navigator`; define it instead of assigning.
+function installNavigator(value) {
+	Object.defineProperty(globalThis, "navigator", { configurable: true, enumerable: true, value, writable: true });
+}
+
 // Swallow the focus setTimeout buildModal.open() schedules.
 global.setTimeout = function () { return 0; };
 global.clearTimeout = function () {};
@@ -156,6 +161,46 @@ test("portal enforce: the blocking gate's escape is labelled by what it does und
 	contact.click();
 	assert.strictEqual(global.document.body.children.length, 1, "Block + Notify Admin keeps the gate up");
 	assert.ok(findNode(global.document.body, (n) => n.textContent === M.COPY.enforceBlockedNotice), "the admin-notified notice is shown");
+});
+
+// The gate's CTA with frappe.passkeys.headless.register stubbed to settle as `outcome` does.
+function clickGateAdd(outcome) {
+	global.document = makeDoc();
+	installNavigator({ credentials: { create() {} } });
+	frappeObj.passkeys.headless = { register: outcome };
+	mod.showEnforceModal({ enforcement: { incapable_policy: "degrade" } }, { blocking: true, graceRemaining: 0 });
+	const overlay = global.document.body.children[0];
+	findButton(overlay, (b) => b.textContent === M.COPY.nudgeCta).click();
+	return { overlay, line: () => findNode(overlay, (n) => (n.className || "").split(" ").includes("passkey-portal-status")) };
+}
+
+test("the enforcement gate shows its own progress and errors, and stays open", async () => {
+	let fail;
+	const gate = clickGateAdd(() => new Promise((resolve, reject) => { fail = reject; }));
+	try {
+		assert.strictEqual(gate.line().textContent, "Follow your device's prompt to add a passkey…", "progress shows inside the gate");
+		assert.strictEqual(gate.line().getAttribute("role"), "status");
+		fail(Object.assign(new Error("add_failed"), { code: "add_failed", message: M.COPY.addFailed }));
+		await tick();
+		assert.strictEqual(gate.line().textContent, M.COPY.addFailed, "the failure shows inside the gate");
+		assert.strictEqual(gate.line().getAttribute("role"), "alert");
+		assert.strictEqual(gate.overlay.parentNode, global.document.body, "the gate stays open");
+	} finally { delete frappeObj.passkeys.headless; }
+});
+
+test("portal add: a closed device prompt is not reported as a failure; other failures show their reason", async () => {
+	const rejection = (code, message) => () => Promise.reject(Object.assign(new Error(code), { code, message }));
+	try {
+		const cancelled = clickGateAdd(rejection("user_cancelled", "Passkey creation was cancelled."));
+		await tick();
+		assert.strictEqual(cancelled.line().textContent, "", "nothing is reported for a closed prompt");
+		assert.strictEqual(cancelled.line().hidden, true);
+		assert.strictEqual(cancelled.overlay.parentNode, global.document.body, "the gate stays open");
+		const expired = clickGateAdd(rejection("add_expired", C.CEREMONY_EXPIRED_MESSAGE));
+		await tick();
+		assert.strictEqual(expired.line().textContent, C.CEREMONY_EXPIRED_MESSAGE, "the reason, not a generic failure");
+		assert.strictEqual(expired.line().getAttribute("role"), "alert");
+	} finally { delete frappeObj.passkeys.headless; }
 });
 
 test("portal confirm: direct password route opens and Esc rejects instead of hanging", async () => {

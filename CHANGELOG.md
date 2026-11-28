@@ -66,6 +66,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - The sign-in dialogs' close button now reads "Cancel", and "Verifying…" is no longer shown in red.
 - Screen readers now hear a sign-in or confirmation dialog's error once. Before, it was also copied
   to the page's announcement region.
+- The portal's passkey-required prompt now shows progress and errors inside the prompt. Before, a
+  failed add showed nothing there.
+- On the portal, closing your device's prompt while adding a passkey no longer says "Couldn't add a
+  passkey"; other failures now say why.
 
 ### Documentation
 

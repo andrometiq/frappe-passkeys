@@ -301,21 +301,25 @@
 		modal.open();
 	}
 
-	// `onResult(ok)` lets the enforcement gate stay open until enrollment succeeds.
+	// `onResult(ok)` lets the enforcement gate stay open until enrollment succeeds; `status`
+	// paints the progress (the gate's own line).
 	function addPasskey(opts) {
 		var onResult = (opts && opts.onResult) || function () {};
+		var status = (opts && opts.status) || setPortalStatus;
 		if (!navigator.credentials || typeof navigator.credentials.create !== "function") {
-			setPortalStatus(t("This browser can't create passkeys."), "error");
+			status(t("This browser can't create passkeys."), "error");
 			onResult(false);
 			return;
 		}
-		setPortalStatus(t("Follow your device's prompt to add a passkey…"), "pending");
+		status(t("Follow your device's prompt to add a passkey…"), "pending");
 		headless().register({ flow: "explicit" }).then(function () {
-			setPortalStatus(t("Passkey added."), "success");
+			status(t("Passkey added."), "success");
 			if (isPasskeyPage) render();
 			onResult(true);
 		}, function (err) {
-			setPortalStatus(err && err.code === "already_registered" ? t(M.COPY.alreadyRegistered) : t(M.COPY.addFailed), "error");
+			// A closed device prompt is no failure; the headless message is already translated.
+			if (err && err.code === "user_cancelled") status("");
+			else status((err && err.message) || t(M.COPY.addFailed), "error");
 			onResult(false);
 		});
 	}
@@ -368,9 +372,19 @@
 		modal.open();
 	}
 
-	// A cancelled OS sheet must not dismiss a required gate.
+	// A cancelled OS sheet must not dismiss a required gate. The gate covers the page, so its
+	// progress and errors show in its own line; a success closes it, so that goes to the page.
 	function enforceCreate(modal) {
-		addPasskey({ onResult: function (ok) { if (ok) { modal._settled = true; modal.close(); } } });
+		if (!modal.status) {
+			var line = el("div", "passkey-portal-status");
+			line.setAttribute("aria-live", "polite");
+			modal.status = function (msg, kind) {
+				if (kind === "success") return setPortalStatus(msg, kind);
+				if (line.parentNode !== modal.body) modal.body.appendChild(line);
+				paintStatus(line, msg, kind);
+			};
+		}
+		addPasskey({ status: modal.status, onResult: function (ok) { if (ok) { modal._settled = true; modal.close(); } } });
 	}
 
 	// The blocking gate's escape: record it, then apply the incapable-device policy. Degrade
@@ -443,10 +457,14 @@
 			mountRoot.parentNode.insertBefore(statusRoot, mountRoot);
 		}
 		if (!statusRoot) { if (msg) announce(msg); return; }
-		statusRoot.hidden = !msg;
-		statusRoot.className = "passkey-portal-status" + (msg ? " passkey-portal-status--" + (kind || "pending") : "");
-		statusRoot.setAttribute("role", kind === "error" ? "alert" : "status");
-		statusRoot.textContent = msg;
+		paintStatus(statusRoot, msg, kind);
+	}
+
+	function paintStatus(node, msg, kind) {
+		node.hidden = !msg;
+		node.className = "passkey-portal-status" + (msg ? " passkey-portal-status--" + (kind || "pending") : "");
+		node.setAttribute("role", kind === "error" ? "alert" : "status");
+		node.textContent = msg;
 	}
 
 	// --------------------------------------------------------------- boot
