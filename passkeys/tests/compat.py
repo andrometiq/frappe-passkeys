@@ -4,6 +4,9 @@
 """Test base-class shim: `IntegrationTestCase` on v16+/develop,
 `FrappeTestCase` on v15 — without it the v15 CI leg fails at import."""
 
+import json
+from contextlib import contextmanager
+
 import frappe
 from frappe.utils import cint
 
@@ -25,6 +28,7 @@ __all__ = [
 	"arrange_saveable_system_settings",
 	"arrange_site_rp",
 	"bust_system_settings_cache",
+	"deferred_error_logs",
 	"flush_settings_cache",
 	"is_signed_out_by_frappe",
 	"present_grant",
@@ -203,6 +207,27 @@ def activity_log_count(filters: dict) -> int:
 	Activity Log is a virtual DocType backed by a separate log store, so there is no
 	``tabActivity Log`` for ``frappe.db`` to count."""
 	return len(frappe.get_all("Activity Log", filters=filters, pluck="name"))
+
+
+@contextmanager
+def deferred_error_logs(title: str):
+	"""Run the block as a request core rolls back, and collect the Error Log records titled
+	``title`` that wait in core's deferred-insert queue. Takes every record the block queued
+	out of the queue, so none lands later in the suite."""
+	from frappe.deferred_insert import queue_prefix
+
+	queue = f"{queue_prefix}Error Log"
+	before = set(frappe.cache.lrange(queue, 0, -1))
+	records = []
+	frappe.db.savepoint("request")
+	try:
+		yield records
+	finally:
+		frappe.db.rollback(save_point="request")  # what app.py does to a request that raised
+		queued = [raw for raw in frappe.cache.lrange(queue, 0, -1) if raw not in before]
+		for raw in queued:
+			frappe.cache.lrem(frappe.cache.make_key(queue), 1, raw)
+		records.extend(record for record in map(json.loads, queued) if record.get("method") == title)
 
 
 def arrange_site_rp(testcase):

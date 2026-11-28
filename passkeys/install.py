@@ -139,6 +139,7 @@ def _advise_dormant_once() -> None:
 				"PasskeyServedByCore and every hook is a no-op. The app is now safe to "
 				"uninstall (bench --site <site> uninstall-app passkeys)."
 			),
+			defer_insert=True,
 		)
 	except Exception:
 		pass

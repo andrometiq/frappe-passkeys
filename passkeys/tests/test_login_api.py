@@ -9,7 +9,6 @@ login-CSRF; the UV outcome policy gates passwordless vs uv-setup; the sign
 counter advances; the rate-limit path fires; the guest translations endpoint
 serves app strings."""
 
-import json
 from unittest.mock import patch
 
 import frappe
@@ -35,6 +34,7 @@ from passkeys.tests.compat import (
 	IntegrationTestCase,
 	WebAuthnAssertMixin,
 	arrange_clean_login_policy,
+	deferred_error_logs,
 	flush_settings_cache,
 )
 from passkeys.tests.factories import make_user, sign_in
@@ -669,11 +669,6 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 	def test_host_mismatch_diagnostic_survives_the_refusal_rollback(self):
 		"""The host-mismatch Error Log row outlives the rollback core gives a POST that raised:
 		it waits in core's deferred-insert queue and lands from there."""
-		from frappe.deferred_insert import queue_prefix
-
-		title = "passkeys: request host not in configured origins"
-		queue = f"{queue_prefix}Error Log"
-		before = set(frappe.cache.lrange(queue, 0, -1))
 		# reset the request after us so the foreign Origin never leaks into a later
 		# test's _enroll (which begins a registration without re-setting the request).
 		self.addCleanup(set_request, method="POST", path="/api/method/passkeys.passkey.begin_login")
@@ -685,14 +680,9 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		frappe.local.cookie_manager = CookieManager()
 		frappe.local.request_ip = frappe.generate_hash(length=12)
 		frappe.local.form_dict = frappe._dict()
-		frappe.db.savepoint("request")
-		with self.assertRaises(frappe.AuthenticationError):
-			passkey.begin_login()
-		frappe.db.rollback(save_point="request")  # what app.py does to a POST that raised
-		queued = [raw for raw in frappe.cache.lrange(queue, 0, -1) if raw not in before]
-		for raw in queued:
-			frappe.cache.lrem(frappe.cache.make_key(queue), 1, raw)
-		records = [record for record in map(json.loads, queued) if record.get("method") == title]
+		with deferred_error_logs("passkeys: request host not in configured origins") as records:
+			with self.assertRaises(frappe.AuthenticationError):
+				passkey.begin_login()
 		self.assertEqual(len(records), 1)
 		# what core's deferred-insert job does with it
 		row = frappe.get_doc({**records[0], "doctype": "Error Log"}).insert(ignore_permissions=True)

@@ -22,7 +22,13 @@ from passkeys.api import credentials, registration
 from passkeys.errors import PasskeyServedByCore
 from passkeys.shims import login_page, portal_nudge
 from passkeys.tests.committed_state import delete_fixture
-from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, arrange_mode_floor, flush_settings_cache
+from passkeys.tests.compat import (
+	IntegrationTestCase,
+	PinnedSiteRp,
+	arrange_mode_floor,
+	deferred_error_logs,
+	flush_settings_cache,
+)
 from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 
 
@@ -334,6 +340,14 @@ class DormantAdvisoryTest(IntegrationTestCase):
 			call for call in mock_log.call_args_list if "dormant" in str(call.kwargs.get("title", "")).lower()
 		]
 		self.assertEqual(len(advisory), 1)
+
+	def test_advisory_survives_the_rollback_of_the_refusal_that_fired_it(self):
+		"""The once-only key is set before the row is written, so a rolled-back row is never
+		written again: it waits in core's deferred-insert queue instead."""
+		with deferred_error_logs("passkeys: dormant — core serves passkeys natively") as records:
+			with _core_native(), self.assertRaises(PasskeyServedByCore):
+				passkey.begin_login()
+		self.assertEqual(len(records), 1)
 
 	def test_advisory_never_fires_when_core_is_not_native(self):
 		# on a normal (non-native) bench dormant() is False and logs nothing
