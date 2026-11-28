@@ -82,6 +82,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 - The incident-response guide now says that with Hard-fail on Sign Count Regression on, a lower
   counter is refused without flagging the passkey or emailing its owner.
+- The configuration guide now says that Frappe's website page cache can serve a cached page to a
+  signed-in user without the enrollment nudge or the passkey-required prompt, and which pages still
+  show them.
 
 ### Maintenance
 

@@ -68,6 +68,13 @@ outside the scope take **Everyone else**. A blank **Starting on** means immediat
 that date, in-scope users are nudged instead of required. A per-user exemption beats
 every scope rule, including System Managers.
 
+Frappe's website page cache can hide the nudge and the passkey-required prompt. On Frappe v15
+and v16 it serves a cached website page before any app code runs, so a page first rendered for a
+guest (a public Web Page, say) reaches a signed-in user without them. Pages Frappe never caches
+still show them: `/me`, `/passkeys`, portal list pages, web forms and Desk. The app keeps
+signed-in renders out of that cache, because the prompt's data is per user. Enforcement is
+unaffected: the prompt is a post-login interstitial, not the boundary.
+
 | Field | Default | What it does / consequence of changing it |
 |---|---|---|
 | **Require a passkey from** (`passkey_enforce_scope`) | No one | *No one*, *Selected roles*, or *All users*. In-scope users must enroll after signing in, after grace sign-ins. |
