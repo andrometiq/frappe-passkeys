@@ -75,6 +75,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - The passkey list no longer stays on "Loading your passkeys…" when the server can't be reached,
   and renaming a passkey in Desk now says when it failed, with the server's reason.
 - Portal pages now publish `frappe.ui.passkey.confirm` and `.call`, as Custom UI documents.
+- Passkey Settings no longer says an empty "Selected roles" list applies to nobody while "Always
+  require a passkey from System Managers" is on; System Managers are still required.
 
 ### Documentation
 

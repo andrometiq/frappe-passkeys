@@ -450,9 +450,8 @@
 		if (enforcing) {
 			if (scope === "Selected roles" && !privileged) {
 				banners.push({ level: "warning", key: COPY.enforcePrivilegedOutside });
-			}
-			if (scope === "Selected roles" && !roleNames(doc.passkey_enforce_roles).length) {
-				banners.push({ level: "warning", key: COPY.enforceEmptyRoles });
+				// An empty list requires nobody only while System Managers are out of scope too.
+				if (!roleNames(doc.passkey_enforce_roles).length) banners.push({ level: "warning", key: COPY.enforceEmptyRoles });
 			}
 			if (doc.passkey_enforce_incapable === "Block + Notify Admin") {
 				banners.push({ level: "warning", key: COPY.enforceBlockIncapable });

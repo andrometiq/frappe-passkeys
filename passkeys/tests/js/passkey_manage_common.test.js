@@ -573,17 +573,18 @@ test("settingsBanners: privileged-always opt-out warns only for Selected roles",
 	assert.ok(!M.settingsBanners(doc, {}).some((x) => x.key === M.COPY.enforcePrivilegedOutside));
 });
 
-test("settingsBanners: Selected roles with no roles enforces nobody (warning)", () => {
-	const b = M.settingsBanners(
+test("settingsBanners: the empty-roles warning shows only while privileged users are out of scope too", () => {
+	const banners = (privileged) => M.settingsBanners(
 		{
 			login_with_passkey: 1,
 			passkey_enforce_scope: "Selected roles",
 			passkey_enforce_roles: [],
-			passkey_enforce_privileged_always: 1,
+			passkey_enforce_privileged_always: privileged,
 		},
 		{}
 	);
-	assert.ok(b.some((x) => x.key === M.COPY.enforceEmptyRoles && x.level === "warning"));
+	assert.ok(banners(0).some((x) => x.key === M.COPY.enforceEmptyRoles && x.level === "warning"), "nobody is required");
+	assert.ok(!banners(1).some((x) => x.key === M.COPY.enforceEmptyRoles), "System Managers are still required");
 });
 
 test("settingsBanners: Block+Notify incapable policy warns; report-only preview count", () => {

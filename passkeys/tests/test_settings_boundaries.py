@@ -541,6 +541,18 @@ class EnrollmentPolicyValidatorTest(PinnedSiteRp, IntegrationTestCase):
 			messages,
 		)
 
+	def test_empty_selected_roles_warns_only_while_system_managers_are_out_of_scope(self):
+		empty_roles = "'Require a passkey from' is 'Selected roles' but no roles are listed, so it applies to nobody. Add the roles you want to require, or switch to 'All users'."
+		for privileged, warns in ((0, True), (1, False)):
+			with patch("frappe.msgprint") as msgprint:
+				self._save(
+					passkey_enforce_scope="Selected roles",
+					passkey_enforce_privileged_always=privileged,
+					passkey_enforce_roles=[],
+				)
+			messages = [call.args[0] for call in msgprint.call_args_list]
+			self.assertEqual(empty_roles in messages, warns, f"privileged={privileged}")
+
 	def test_privileged_opt_out_is_silent_outside_selected_roles(self):
 		with patch("frappe.msgprint") as msgprint:
 			self._save(passkey_enforce_scope="No one", passkey_enforce_privileged_always=0)
