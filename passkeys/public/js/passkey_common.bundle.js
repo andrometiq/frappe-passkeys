@@ -821,6 +821,11 @@
 			return Promise.reject(new ConfirmError(code, tr(msg || code)));
 		}
 
+		// A transport failure is the fixed `network` code, never a raw TypeError (docs/custom-ui.md).
+		function send(method, body, headers) {
+			return post(method, body, headers).catch(function () { return reject(CONFIRM_CODES.NETWORK, N_("Couldn't reach the server — try again.")); });
+		}
+
 		function ui() {
 			return typeof makeUI === "function" ? makeUI() : makeUI;
 		}
@@ -838,7 +843,7 @@
 				? { action: action, payload_hash: input.payloadFingerprint }
 				: { action: action, params: input.params || {} };
 
-			return post(CONFIRM_METHODS.begin, beginBody, {}).then(function (res) {
+			return send(CONFIRM_METHODS.begin, beginBody, {}).then(function (res) {
 				if (!res || !res.ok) {
 					var parsed = res && parseConfirmationRequired(res.body);
 					if (res && res.status === 417) return reject(CONFIRM_CODES.NOT_SUPPORTED, N_("Passkey confirmation isn't available here."));
@@ -905,8 +910,6 @@
 						controller.done(false);
 						throw err;
 					});
-			}, function () {
-				return reject(CONFIRM_CODES.NETWORK, N_("Couldn't reach the confirmation service — try again."));
 			});
 		}
 
@@ -960,7 +963,7 @@
 				.catch(function (err) { throw mapGestureError(err); })
 				.then(function (assertion) {
 					stop.check();
-					return post(CONFIRM_METHODS.verify, { state_id: stateId, credential: assertion }, {});
+					return send(CONFIRM_METHODS.verify, { state_id: stateId, credential: assertion }, {});
 				})
 				.then(function (res) {
 					stop.check();
@@ -987,7 +990,7 @@
 					tries += 1;
 					var body = { pwd: pwd, action: action };
 					if (fingerprint) body.payload_fingerprint = fingerprint;
-					return post(CONFIRM_METHODS.reauth, body, {}).then(function (res) {
+					return send(CONFIRM_METHODS.reauth, body, {}).then(function (res) {
 						if (res && res.ok) {
 							var grant = extractGrant(res.body);
 							if (grant) return grant;
@@ -1034,7 +1037,7 @@
 		// On the 401 contract: confirm, then retry once with the grant header.
 		function call(method, args) {
 			args = args || {};
-			return post(method, args, {}).then(function (res) {
+			return send(method, args, {}).then(function (res) {
 				if (res && res.ok) return succeeded(res.body);
 				var req = res && res.status === 401 && parseConfirmationRequired(res.body);
 				if (!req) throw httpError(res);
@@ -1045,7 +1048,7 @@
 					actionLabel: req.actionLabel,
 					parameterSummary: req.parameterSummary,
 				}).then(function (grant) {
-					return post(method, args, buildGrantHeaders(grant)).then(function (res2) {
+					return send(method, args, buildGrantHeaders(grant)).then(function (res2) {
 						if (res2 && res2.ok) return succeeded(res2.body);
 						// e.g. the last-passkey guard, which runs after the sudo gate.
 						throw new ConfirmError(CONFIRM_CODES.CONFIRMATION_FAILED,
@@ -1053,8 +1056,6 @@
 								tr("We confirmed it's you, but the action still didn't go through — please try again."));
 					});
 				});
-			}, function () {
-				throw new ConfirmError(CONFIRM_CODES.NETWORK, tr("Couldn't reach the server — try again."));
 			});
 		}
 

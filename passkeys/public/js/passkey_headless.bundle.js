@@ -92,6 +92,10 @@
 			e.message = tr(msg || code);
 			return e;
 		}
+		// A transport failure rejects the method's documented code, never a raw TypeError.
+		function send(method, body, code, msg) {
+			return post(method, body, {}).catch(function () { throw err(code, msg); });
+		}
 
 		// ------------------------------------------------------------- login
 		// {enabled, modes, stateId, options}; stateId/options only when the first factor is
@@ -183,7 +187,7 @@
 							credential: typeof attestation === "string" ? attestation : JSON.stringify(attestation),
 						};
 						if (opts.label) body.label = opts.label;
-						return post(MM.verifyRegistration, body, {}).then(function (res) {
+						return send(MM.verifyRegistration, body, "add_failed", N_("Couldn't add a passkey — please try again.")).then(function (res) {
 							if (!res || !res.ok) throw mapVerifyError(res);
 							var data = unwrap(res.body) || {};
 							try { signalCredentialState(data); } catch (e) { /* best effort */ }
@@ -194,7 +198,7 @@
 		}
 
 		function beginRegistration(flow, retried) {
-			return post(MM.beginRegistration, { flow: flow }, {}).then(function (res) {
+			return send(MM.beginRegistration, { flow: flow }, "add_failed", N_("Couldn't add a passkey — please try again.")).then(function (res) {
 				if (res && res.ok) return unwrap(res.body);
 				var req = res && res.status === 401 && C.parseConfirmationRequired(res.body);
 				if (req && !retried) {
@@ -225,14 +229,14 @@
 
 		// -------------------------------------------------------- management
 		function listCredentials() {
-			return post(MM.list, {}, {}).then(function (res) {
+			return send(MM.list, {}, "list_failed", N_("Couldn't load your passkeys.")).then(function (res) {
 				if (!res || !res.ok) throw err("list_failed", N_("Couldn't load your passkeys."));
 				return unwrap(res.body) || { credentials: [], passkey_only_login: 0 };
 			});
 		}
 
 		function renameCredential(name, label) {
-			return post(MM.rename, { name: name, label: label }, {}).then(function (res) {
+			return send(MM.rename, { name: name, label: label }, "rename_failed", N_("Couldn't rename the passkey.")).then(function (res) {
 				if (!res || !res.ok) throw err("rename_failed", C.serverMessages(res && res.body) || N_("Couldn't rename the passkey."));
 				return unwrap(res.body) || {};
 			});

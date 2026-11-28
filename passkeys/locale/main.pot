@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 03:22+0553\n"
-"PO-Revision-Date: 2026-11-29 03:22+0553\n"
+"POT-Creation-Date: 2026-11-29 04:21+0553\n"
+"PO-Revision-Date: 2026-11-29 04:21+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -98,7 +98,7 @@ msgstr ""
 msgid "A WebAuthn user handle is immutable."
 msgstr ""
 
-#: passkeys/confirm.py:478
+#: passkeys/confirm.py:479
 msgid "A confirmation action is required."
 msgstr ""
 
@@ -420,12 +420,12 @@ msgstr ""
 msgid "Cannot save: this would leave no passkey-capable login mode enabled while these users allow passkey login only: {0}. Keep a passkey login mode enabled, or clear 'Passkey Only Login' on their WebAuthn User Handle records first."
 msgstr ""
 
-#: passkeys/install.py:166
+#: passkeys/install.py:167
 #, python-brace-format
 msgid "Cannot uninstall passkeys: these users allow passkey login only and would be locked out: {0}. Clear 'Passkey Only Login' on their WebAuthn User Handle records first (WebAuthn User Handle list in Desk, or bench console)."
 msgstr ""
 
-#: passkeys/install.py:157
+#: passkeys/install.py:158
 msgid "Cannot uninstall passkeys: username/password login is disabled and no other login method (Social Login, LDAP, Login with Email Link) is enabled. Enable one in System Settings first."
 msgstr ""
 
@@ -448,7 +448,7 @@ msgstr ""
 msgid "Change the RP ID?"
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:264
+#: passkeys/public/js/passkey_headless.bundle.js:268
 msgid "Changing passwordless login needs a confirmation engine. See docs/custom-ui.md."
 msgstr ""
 
@@ -555,15 +555,15 @@ msgstr ""
 msgid "Confirm {0} with your passkey."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:977
+#: passkeys/public/js/passkey_common.bundle.js:980
 msgid "Confirmation didn't complete."
 msgstr ""
 
-#: passkeys/confirm.py:488 passkeys/confirm.py:490
+#: passkeys/confirm.py:489 passkeys/confirm.py:491
 msgid "Confirmation parameters must be an object."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:916
+#: passkeys/public/js/passkey_common.bundle.js:919
 #: passkeys/public/js/passkey_confirm.bundle.js:68
 #: passkeys/public/js/passkey_portal.bundle.js:112
 msgid "Confirmation was cancelled."
@@ -580,8 +580,10 @@ msgstr ""
 msgid "Contact administrator"
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:218
-#: passkeys/public/js/passkey_headless.bundle.js:223
+#: passkeys/public/js/passkey_headless.bundle.js:190
+#: passkeys/public/js/passkey_headless.bundle.js:201
+#: passkeys/public/js/passkey_headless.bundle.js:222
+#: passkeys/public/js/passkey_headless.bundle.js:227
 #: passkeys/public/js/passkey_manage_common.bundle.js:85
 msgid "Couldn't add a passkey — please try again."
 msgstr ""
@@ -605,7 +607,8 @@ msgid "Couldn't complete passkey sign-in."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:79
-#: passkeys/public/js/passkey_headless.bundle.js:229
+#: passkeys/public/js/passkey_headless.bundle.js:232
+#: passkeys/public/js/passkey_headless.bundle.js:233
 #: passkeys/public/js/passkey_portal.bundle.js:223
 msgid "Couldn't load your passkeys."
 msgstr ""
@@ -614,8 +617,7 @@ msgstr ""
 msgid "Couldn't open verification-code sign-in. Return to sign in or contact your administrator."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:849
-#: passkeys/public/js/passkey_common.bundle.js:909
+#: passkeys/public/js/passkey_common.bundle.js:854
 msgid "Couldn't reach the confirmation service — try again."
 msgstr ""
 
@@ -623,7 +625,7 @@ msgstr ""
 msgid "Couldn't reach the passkey service — try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:1055
+#: passkeys/public/js/passkey_common.bundle.js:826
 msgid "Couldn't reach the server — try again."
 msgstr ""
 
@@ -637,7 +639,8 @@ msgid "Couldn't remove the passkey."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:113
-#: passkeys/public/js/passkey_headless.bundle.js:236
+#: passkeys/public/js/passkey_headless.bundle.js:239
+#: passkeys/public/js/passkey_headless.bundle.js:240
 #: passkeys/public/js/passkey_portal.bundle.js:278
 msgid "Couldn't rename the passkey."
 msgstr ""
@@ -646,7 +649,7 @@ msgstr ""
 msgid "Couldn't save your choice — please try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:845
+#: passkeys/public/js/passkey_common.bundle.js:850
 msgid "Couldn't start confirmation."
 msgstr ""
 
@@ -1075,7 +1078,7 @@ msgstr ""
 msgid "Minimum days between those prompts. Applies wherever Maximum prompts per user applies."
 msgstr ""
 
-#: passkeys/confirm.py:458
+#: passkeys/confirm.py:459
 msgid "Missing confirmation payload."
 msgstr ""
 
@@ -1123,8 +1126,8 @@ msgstr ""
 msgid "No change needed — this is the intended second-factor floor."
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:274
-#: passkeys/public/js/passkey_headless.bundle.js:282
+#: passkeys/public/js/passkey_headless.bundle.js:278
+#: passkeys/public/js/passkey_headless.bundle.js:286
 msgid "No confirmation engine is configured. See docs/custom-ui.md."
 msgstr ""
 
@@ -1337,7 +1340,7 @@ msgstr ""
 msgid "Passkey confirmation could not be completed. Re-authenticate and begin again."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:844
+#: passkeys/public/js/passkey_common.bundle.js:849
 msgid "Passkey confirmation isn't available here."
 msgstr ""
 
@@ -1359,7 +1362,7 @@ msgstr ""
 msgid "Passkey could not be verified. Please sign in again."
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:216
+#: passkeys/public/js/passkey_headless.bundle.js:220
 msgid "Passkey creation was cancelled."
 msgstr ""
 
@@ -1688,7 +1691,7 @@ msgstr ""
 msgid "Recounting in the background…"
 msgstr ""
 
-#: passkeys/install.py:310
+#: passkeys/install.py:311
 msgid "Refusing to merge a credential export into live passkey data. Import into an empty installation, or pass allow_existing=True after reviewing conflicts."
 msgstr ""
 
@@ -1752,7 +1755,7 @@ msgstr ""
 msgid "Removed {0} passkey(s)."
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:247
+#: passkeys/public/js/passkey_headless.bundle.js:251
 msgid "Removing a passkey needs a confirmation engine. See docs/custom-ui.md."
 msgstr ""
 
@@ -1937,7 +1940,7 @@ msgstr ""
 msgid "That didn't work — check your password and try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:969
+#: passkeys/public/js/passkey_common.bundle.js:972
 msgid "That didn't work — please try again."
 msgstr ""
 
@@ -1953,7 +1956,7 @@ msgstr ""
 msgid "That passkey couldn't be verified — try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:972
+#: passkeys/public/js/passkey_common.bundle.js:975
 msgid "That passkey didn't confirm it's you. Try again, or use your password."
 msgstr ""
 
@@ -1965,11 +1968,11 @@ msgstr ""
 msgid "That passkey didn't work — please try again."
 msgstr ""
 
-#: passkeys/confirm.py:449 passkeys/passkey.py:236
+#: passkeys/confirm.py:450 passkeys/passkey.py:236
 msgid "That password didn't match — try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:999
+#: passkeys/public/js/passkey_common.bundle.js:1004
 msgid "That password wasn't right. Try again."
 msgstr ""
 
@@ -1998,7 +2001,7 @@ msgstr ""
 msgid "The RP ID this passkey was made for. It works only while the site's RP ID is exactly this value."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:1063
+#: passkeys/public/js/passkey_common.bundle.js:1066
 msgid "The action couldn't be confirmed — please try again."
 msgstr ""
 
@@ -2076,7 +2079,7 @@ msgstr ""
 msgid "This account signs in with a passkey. Please use your passkey to continue."
 msgstr ""
 
-#: passkeys/confirm.py:456
+#: passkeys/confirm.py:457
 msgid "This action requires a passkey — a password can't confirm it."
 msgstr ""
 
@@ -2086,7 +2089,7 @@ msgid "This action requires a signed-in browser session."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:48
-#: passkeys/public/js/passkey_headless.bundle.js:217
+#: passkeys/public/js/passkey_headless.bundle.js:221
 #: passkeys/public/js/passkey_portal.bundle.js:309
 msgid "This browser can't create passkeys."
 msgstr ""
@@ -2096,7 +2099,7 @@ msgstr ""
 msgid "This change would leave {0} passwordless-only user(s) with no way to sign in. Clear their passwordless-only flag first."
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:215
+#: passkeys/public/js/passkey_headless.bundle.js:219
 #: passkeys/public/js/passkey_manage_common.bundle.js:83
 msgid "This device already has a passkey for this account."
 msgstr ""
@@ -2109,7 +2112,7 @@ msgstr ""
 msgid "This device only"
 msgstr ""
 
-#: passkeys/install.py:421
+#: passkeys/install.py:422
 #, python-brace-format
 msgid "This export restores passkey-only user(s) ({0}), but no passkey login mode is enabled on this site. Enable 'Login with Passkey' in Passkey Settings before importing, or those users would be locked out."
 msgstr ""
@@ -2130,11 +2133,11 @@ msgstr ""
 msgid "This is your only passkey and passwordless login is on for your account — add another passkey (or turn off passkey-only login) before removing it."
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:204
+#: passkeys/public/js/passkey_headless.bundle.js:208
 msgid "This needs a fresh confirmation, but no confirmation engine is configured. See docs/custom-ui.md."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:874
+#: passkeys/public/js/passkey_common.bundle.js:879
 msgid "This needs you to confirm it's you, but this sign-in can't be confirmed with a passkey or password. Sign in again with your password or a passkey, then try again."
 msgstr ""
 
@@ -2160,7 +2163,7 @@ msgstr ""
 msgid "This sign-in hasn't been strongly verified recently. To manage your passkeys, confirm it's you below."
 msgstr ""
 
-#: passkeys/install.py:438
+#: passkeys/install.py:439
 msgid "This site has no encryption_key; a credential export cannot be authenticated."
 msgstr ""
 
@@ -2188,14 +2191,15 @@ msgstr ""
 msgid "This user has no passkeys."
 msgstr ""
 
-#: passkeys/confirm.py:445 passkeys/passkey.py:231
+#: passkeys/confirm.py:446 passkeys/passkey.py:231
 msgid "Too many attempts. Please try again later."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:997
+#: passkeys/public/js/passkey_common.bundle.js:1000
 msgid "Too many attempts. Try again later."
 msgstr ""
 
+#: passkeys/public/js/passkey_common.bundle.js:1003
 #: passkeys/public/js/passkey_login.bundle.js:392
 #: passkeys/public/js/passkey_login.bundle.js:580
 msgid "Too many attempts. Wait a moment, then try again."
@@ -2406,11 +2410,11 @@ msgstr ""
 msgid "Waiting for your passkey."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:958
+#: passkeys/public/js/passkey_common.bundle.js:961
 msgid "Waiting for your passkey…"
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:1051
+#: passkeys/public/js/passkey_common.bundle.js:1056
 msgid "We confirmed it's you, but the action still didn't go through — please try again."
 msgstr ""
 
@@ -2631,32 +2635,32 @@ msgstr ""
 msgid "the dependency check timed out after {0} seconds"
 msgstr ""
 
-#: passkeys/install.py:448
+#: passkeys/install.py:449
 #, python-brace-format
 msgid "{0} belongs to a different site."
 msgstr ""
 
-#: passkeys/install.py:453
+#: passkeys/install.py:454
 #, python-brace-format
 msgid "{0} failed credential-export integrity verification."
 msgstr ""
 
-#: passkeys/install.py:458
+#: passkeys/install.py:459
 #, python-brace-format
 msgid "{0} has an invalid credential-export structure."
 msgstr ""
 
-#: passkeys/install.py:460
+#: passkeys/install.py:461
 #, python-brace-format
 msgid "{0} has inconsistent credential-export counts."
 msgstr ""
 
-#: passkeys/install.py:451
+#: passkeys/install.py:452
 #, python-brace-format
 msgid "{0} has no supported export signature."
 msgstr ""
 
-#: passkeys/install.py:444
+#: passkeys/install.py:445
 #, python-brace-format
 msgid "{0} is not a passkeys credential export."
 msgstr ""
@@ -2696,7 +2700,7 @@ msgstr ""
 msgid "{0} passkey(s) of {1} user(s) will stop working on this site."
 msgstr ""
 
-#: passkeys/install.py:446
+#: passkeys/install.py:447
 #, python-brace-format
 msgid "{0} uses an unsupported passkeys export version."
 msgstr ""

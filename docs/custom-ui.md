@@ -69,10 +69,11 @@ transport failure; they resolve one of:
 want to reuse it. **All failure copy is deliberately generic** — the server never
 reveals whether an account or credential exists, and neither should your UI.
 
-**Registration / management errors** — `register`, `renameCredential`,
+**Registration / management errors** — `register`, `listCredentials`, `renameCredential`,
 `removeCredential` **reject** an `Error` whose `.code` is one of
 `already_registered`, `user_cancelled`, `add_expired`, `add_failed`,
-`not_supported`, `confirmation_unavailable`, `list_failed`, `rename_failed`. `.message`
+`not_supported`, `confirmation_unavailable`, `list_failed`, `rename_failed` (also when the
+server can't be reached). `.message`
 is a human-readable string (the server's own message when it sent one — e.g. the
 last-passkey delete guard — surfaced verbatim).
 

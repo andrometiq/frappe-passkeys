@@ -325,6 +325,18 @@ test("register(): verify ceremony_expired -> add_expired", async () => {
 	await assert.rejects(h.register(), (e) => e.code === "add_expired");
 });
 
+test("register, listCredentials and renameCredential reject with their documented code when the server can't be reached", async () => {
+	const ADD_FAILED = (e) => e.code === "add_failed" && e.message === "Couldn't add a passkey — please try again.";
+	// No queued answer: makePost rejects as a dropped fetch does.
+	await assert.rejects(H.createHeadless(base({ post: makePost({}), createCredential: () => Promise.resolve(ATTESTATION) })).register(), ADD_FAILED);
+	const atVerify = makePost({ [MM.beginRegistration]: [{ ok: true, status: 200, body: { message: { state_id: "r", options: CREATE_OPTIONS } } }] });
+	await assert.rejects(H.createHeadless(base({ post: atVerify, createCredential: () => Promise.resolve(ATTESTATION) })).register(), ADD_FAILED);
+	assert.deepStrictEqual(atVerify.calls.map((c) => c.method), [MM.beginRegistration, MM.verifyRegistration]);
+	const h = H.createHeadless(base({ post: makePost({}) }));
+	await assert.rejects(h.listCredentials(), (e) => e.code === "list_failed" && e.message === "Couldn't load your passkeys.");
+	await assert.rejects(h.renameCredential("a", "New"), (e) => e.code === "rename_failed" && e.message === "Couldn't rename the passkey.");
+});
+
 // ------------------------------------------------------- management tests
 
 test("listCredentials(): unwraps the server payload", async () => {

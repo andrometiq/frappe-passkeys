@@ -770,6 +770,30 @@ test("call(): transport failure (fetch rejects) -> network", async () => {
 	await assert.rejects(engine.call("myapp.api.x", {}), (e) => e.code === C.CONFIRM_CODES.NETWORK);
 });
 
+test("every confirmation rejection carries a documented code: a request dropped at verify, at the password check, or at the retry with the grant is network", async () => {
+	const BEGIN = { ok: true, status: 200, body: { message: { state_id: "s", options: REQ_OPTIONS, payload_fingerprint: "fp", methods: ["passkey", "password"] } } };
+	const NETWORK = (e) => e.code === C.CONFIRM_CODES.NETWORK && e.message === "Couldn't reach the server — try again.";
+	// No queued answer: makePost rejects as a dropped fetch does.
+	const atVerify = C.createConfirmEngine({
+		post: makePost({ "passkeys.confirm.begin_confirmation": [BEGIN] }),
+		runGesture: () => Promise.resolve(ASSERTION), ui: makeUI({ method: "passkey" }),
+	});
+	await assert.rejects(atVerify.confirm("myapp.pay", {}), NETWORK);
+	const atPassword = C.createConfirmEngine({
+		post: makePost({ "passkeys.confirm.begin_confirmation": [BEGIN] }),
+		runGesture: () => Promise.reject(new Error("no gesture")), ui: makeUI({ method: "password" }),
+	});
+	await assert.rejects(atPassword.confirm("myapp.pay", {}), NETWORK);
+	const retry = makePost({
+		"myapp.api.x": [{ ok: false, status: 401, body: { exc_type: "PasskeyConfirmationRequired", action: "myapp.x", payload_fingerprint: "fp", methods: ["passkey"] } }],
+		"passkeys.confirm.begin_confirmation": [BEGIN],
+		"passkeys.confirm.verify_confirmation": [{ ok: true, status: 200, body: { message: { grant: "G" } } }],
+	});
+	const atRetry = C.createConfirmEngine({ post: retry, runGesture: () => Promise.resolve(ASSERTION), ui: makeUI({ method: "passkey" }) });
+	await assert.rejects(atRetry.call("myapp.api.x", {}), NETWORK);
+	assert.strictEqual(retry.calls.filter((c) => c.method === "myapp.api.x").length, 2, "the retry was sent once");
+});
+
 test("call(): reached server returns a non-contract HTTP error -> confirmation_failed (not network)", async () => {
 	const post = makePost({ "myapp.api.x": [{ ok: false, status: 500, body: { some: "error" } }] });
 	const engine = C.createConfirmEngine({ post, runGesture: () => Promise.resolve(ASSERTION), ui: makeUI() });
