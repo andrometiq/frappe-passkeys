@@ -10,8 +10,8 @@ from passkeys import boot
 from passkeys.patches.v15_0 import map_old_enrollment_policy as policy_patch
 from passkeys.patches.v15_0 import rename_first_enrollment_setting as rename_patch
 from passkeys.patches.v15_0 import store_defaults_for_zero_limits as zero_limits_patch
-from passkeys.tests.committed_state import delete_fixture
-from passkeys.tests.compat import IntegrationTestCase
+from passkeys.tests.committed_state import SETTINGS_SCOPES, delete_fixture, restore_rows
+from passkeys.tests.compat import IntegrationTestCase, flush_settings_cache
 from passkeys.tests.factories import make_user
 
 
@@ -211,3 +211,14 @@ class TestStoreDefaultsForZeroLimits(IntegrationTestCase):
 		)
 		zero_limits_patch.execute()
 		self.assertEqual(self._stored(), {"passkey_max_per_user": 3, "passkey_reauth_window": 1})
+
+	def test_a_site_with_no_stored_settings_keeps_the_declared_defaults(self):
+		"""With no row at all, every field reads its declared default; one stored row would end that."""
+		doctype, scope = SETTINGS_SCOPES["Passkey Settings"]
+		self.addCleanup(flush_settings_cache)
+		rows = frappe.db.get_values(doctype, scope, "*", as_dict=True, order_by="field")
+		self.addCleanup(restore_rows, doctype, scope, rows)
+		frappe.db.delete(doctype, scope)
+		zero_limits_patch.execute()
+		flush_settings_cache()
+		self.assertEqual(frappe.get_doc("Passkey Settings").passkey_notify_on_change, 1)
