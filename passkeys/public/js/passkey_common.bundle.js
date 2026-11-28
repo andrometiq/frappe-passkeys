@@ -833,6 +833,10 @@
 		function mapGestureError(err) {
 			if (err && err.code && CODE_SET[err.code]) return err;
 			var mapped = mapDomException(err);
+			if (mapped.code === CONFIRM_CODES.USER_CANCELLED) return new ConfirmError(mapped.code, tr("Confirmation was cancelled."));
+			if (mapped.code === CONFIRM_CODES.NETWORK || (err && err.name === "UnknownError")) {
+				return new ConfirmError(CONFIRM_CODES.CONFIRMATION_FAILED, tr("Confirmation didn't complete."));
+			}
 			return new ConfirmError(mapped.code, tr(mapped.messageKey));
 		}
 

@@ -295,6 +295,27 @@ test("gesture DOMException maps through the taxonomy (NotAllowedError -> user_ca
 	await assert.rejects(engine.confirm("myapp.x", {}), (e) => e.code === C.CONFIRM_CODES.USER_CANCELLED);
 });
 
+test("a confirmation's cancelled or failed passkey prompt never uses sign-in wording, and a non-DOM error is confirmation_failed", async () => {
+	const cases = [
+		["NotAllowedError", C.CONFIRM_CODES.USER_CANCELLED, "Confirmation was cancelled."],
+		["AbortError", C.CONFIRM_CODES.USER_CANCELLED, "Confirmation was cancelled."],
+		["UnknownError", C.CONFIRM_CODES.CONFIRMATION_FAILED, "Confirmation didn't complete."],
+		["TypeError", C.CONFIRM_CODES.CONFIRMATION_FAILED, "Confirmation didn't complete."],
+		["NotSupportedError", C.CONFIRM_CODES.NOT_SUPPORTED, "Passkeys aren't supported on this device."],
+	];
+	for (const [name, code, message] of cases) {
+		const post = makePost({
+			"passkeys.confirm.begin_confirmation": [{ ok: true, status: 200, body: { message: { state_id: "s", options: REQ_OPTIONS, methods: ["passkey"] } } }],
+		});
+		const err = name === "TypeError" ? new TypeError("custom runGesture bug") : Object.assign(new Error(name), { name });
+		const engine = C.createConfirmEngine({ post, runGesture: () => Promise.reject(err), ui: makeUI({ method: "passkey" }) });
+		await assert.rejects(engine.confirm("myapp.pay", {}), (e) => {
+			assert.deepStrictEqual([e.code, e.message], [code, message], name);
+			return true;
+		});
+	}
+});
+
 test("begin 417 (served-by-core) -> not_supported", async () => {
 	const post = makePost({
 		"passkeys.confirm.begin_confirmation": [{ ok: false, status: 417, body: { exc_type: "PasskeyServedByCore" } }],
