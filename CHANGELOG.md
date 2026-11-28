@@ -47,6 +47,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Maintenance
 
+- A server test now covers the deterministic-cookie hook on production sites, where it must do
+  nothing.
 - A browser test now walks the Quickstart on Frappe 15 and 16 on every CI run: on shipped
   defaults it turns on Login with Passkey, adds a passkey from the Desk prompt, logs out and signs
   in with it, so the guide and the screens can't drift apart.
