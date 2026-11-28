@@ -86,11 +86,7 @@ def classify_posture(ctx: dict) -> dict:
 	if problem and problem["status"] == "off":
 		rows.extend([_site_not_covered_row(problem), _custom_apps_row()])
 		return {
-			"verdict": _verdict(
-				_("Passkeys are off on this site: its address isn't covered by the RP ID."),
-				"high",
-				degraded=config_read_failed,
-			),
+			"verdict": _verdict(_site_off_text(problem["reason"])[0], "high", degraded=config_read_failed),
 			"rows": rows,
 		}
 
@@ -376,17 +372,34 @@ def _degraded_row() -> dict:
 	)
 
 
-def _site_not_covered_row(problem):
-	why = _(
-		"This site's address isn't covered by the RP ID {0}, so no passkey can sign in here and passkey requirements are paused."
+def _site_off_text(reason) -> tuple[str, str]:
+	"""(verdict headline, row reason) for a site whose RP config leaves passkeys off."""
+	if reason == "no_rp_id":
+		return (
+			_("Passkeys are off on this site: no RP ID resolves."),
+			_(
+				"No RP ID resolves for this site, so no passkey can sign in here and passkey requirements are paused."
+			),
+		)
+	if reason == "no_valid_origins":
+		return (
+			_("Passkeys are off on this site: none of its origins is inside the RP ID."),
+			_("None of this site's origins is inside the RP ID {0}, so passkey requirements are paused."),
+		)
+	return (
+		_("Passkeys are off on this site: its address isn't covered by the RP ID."),
+		_(
+			"This site's address isn't covered by the RP ID {0}, so no passkey can sign in here and passkey requirements are paused."
+		),
 	)
-	if problem["reason"] == "no_valid_origins":
-		why = _("None of this site's origins is inside the RP ID {0}, so passkey requirements are paused.")
+
+
+def _site_not_covered_row(problem):
 	return _row(
 		"site_not_covered",
 		"high",
 		_("Passkeys are off on this site."),
-		why.format(problem["rp_id"] or ""),
+		_site_off_text(problem["reason"])[1].format(problem["rp_id"]),
 		_(
 			"Set the Passkey RP ID to cover this site's address, or set host_name back. Passkeys made for another RP ID stay unusable."
 		),

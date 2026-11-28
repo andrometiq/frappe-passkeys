@@ -61,25 +61,39 @@ class ClassifyPostureTest(IntegrationTestCase):
 		self.assertFalse(result["verdict"]["can_bypass"])
 		self.assertEqual(_codes(result), ["no_mode", "custom_apps"])
 
-	def test_off_site_has_a_high_verdict_before_bypass_classification(self):
-		for reason in ("host_outside_rp", "no_valid_origins", "no_rp_id"):
+	def test_site_off_verdict_and_row_name_the_reason(self):
+		"""The off-site verdict (high, before bypass classification) and its row name the real
+		reason; no RP ID leaves no blank where the RP ID would go."""
+		cases = (
+			(
+				"host_outside_rp",
+				"example.com",
+				"Passkeys are off on this site: its address isn't covered by the RP ID.",
+				"This site's address isn't covered by the RP ID example.com, so no passkey can sign in here and passkey requirements are paused.",
+			),
+			(
+				"no_valid_origins",
+				"example.com",
+				"Passkeys are off on this site: none of its origins is inside the RP ID.",
+				"None of this site's origins is inside the RP ID example.com, so passkey requirements are paused.",
+			),
+			(
+				"no_rp_id",
+				None,
+				"Passkeys are off on this site: no RP ID resolves.",
+				"No RP ID resolves for this site, so no passkey can sign in here and passkey requirements are paused.",
+			),
+		)
+		for reason, rp_id, headline, why in cases:
 			with self.subTest(reason=reason):
-				problem = {"status": "off", "reason": reason, "rp_id": "example.com"}
+				problem = {"status": "off", "reason": reason, "rp_id": rp_id}
 				result = posture.classify_posture(_ctx(rp_scope_problem=problem, password_login_enabled=True))
 				self.assertEqual(result["verdict"]["tone"], "high")
-				self.assertEqual(
-					result["verdict"]["headline"],
-					"Passkeys are off on this site: its address isn't covered by the RP ID.",
-				)
+				self.assertEqual(result["verdict"]["headline"], headline)
 				self.assertEqual(_codes(result), ["site_not_covered", "custom_apps"])
 				row = result["rows"][0]
 				self.assertEqual(row["severity"], "high")
-				self.assertIn("passkey requirements are paused", row["why"])
-				if reason == "no_valid_origins":
-					self.assertEqual(
-						row["why"],
-						"None of this site's origins is inside the RP ID example.com, so passkey requirements are paused.",
-					)
+				self.assertEqual(row["why"], why)
 
 	def test_operational_app_or_web_path_does_not_report_site_off(self):
 		for status in ("app_only", "web_works"):

@@ -26,6 +26,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   documented boolean forms and refuses anything else.
 - A credential import that fails part-way now restores nothing; it used to leave the passkeys it
   had restored in the open console transaction.
+- The security posture names the actual reason passkeys are off on a site with no RP ID or no
+  origin inside it.
 
 ### Maintenance
 

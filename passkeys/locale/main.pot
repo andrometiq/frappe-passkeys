@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 01:27+0553\n"
-"PO-Revision-Date: 2026-11-29 01:27+0553\n"
+"POT-Creation-Date: 2026-11-29 01:38+0553\n"
+"PO-Revision-Date: 2026-11-29 01:38+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -41,7 +41,7 @@ msgstr ""
 msgid "(empty)"
 msgstr ""
 
-#: passkeys/notifications.py:263
+#: passkeys/notifications.py:266
 #, python-brace-format
 msgid "(from IP {0})"
 msgstr ""
@@ -102,7 +102,7 @@ msgstr ""
 msgid "A confirmation action is required."
 msgstr ""
 
-#: passkeys/posture.py:361
+#: passkeys/posture.py:357
 msgid "A custom app can register its own auth hooks or login endpoints, which cannot be detected deterministically."
 msgstr ""
 
@@ -110,7 +110,7 @@ msgstr ""
 msgid "A method is required."
 msgstr ""
 
-#: passkeys/notifications.py:51
+#: passkeys/notifications.py:54
 #, python-brace-format
 msgid "A new passkey “{0}” was just added to your account on {1}{2}. If this wasn't you, remove it on your My Passkeys page{3} and change your password immediately."
 msgstr ""
@@ -123,44 +123,44 @@ msgstr ""
 msgid "A passkey name cannot be empty."
 msgstr ""
 
-#: passkeys/notifications.py:180
+#: passkeys/notifications.py:183
 #, python-brace-format
 msgid "A passkey of {0} was disabled or removed on {1}, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {2}."
 msgstr ""
 
-#: passkeys/notifications.py:91
+#: passkeys/notifications.py:94
 msgid "A passkey on your account was disabled"
 msgstr ""
 
-#: passkeys/notifications.py:104
+#: passkeys/notifications.py:107
 msgid "A passkey on your account was flagged"
 msgstr ""
 
-#: passkeys/notifications.py:58
+#: passkeys/notifications.py:61
 msgid "A passkey was added to your account"
 msgstr ""
 
-#: passkeys/notifications.py:81
+#: passkeys/notifications.py:84
 msgid "A passkey was removed from your account"
 msgstr ""
 
-#: passkeys/posture.py:269
+#: passkeys/posture.py:265
 msgid "A sign-count regression (a possible cloned passkey) is flagged and the owner notified, but the sign-in still succeeds."
 msgstr ""
 
-#: passkeys/posture.py:214
+#: passkeys/posture.py:210
 msgid "A user can sign in through an emailed link without a passkey."
 msgstr ""
 
-#: passkeys/posture.py:136
+#: passkeys/posture.py:132
 msgid "A user can sign in through these identity providers without a passkey."
 msgstr ""
 
-#: passkeys/posture.py:161
+#: passkeys/posture.py:157
 msgid "A user can sign in with their LDAP / Active Directory password instead of a passkey."
 msgstr ""
 
-#: passkeys/notifications.py:153
+#: passkeys/notifications.py:156
 msgid "A user cannot satisfy passkey enrollment enforcement"
 msgstr ""
 
@@ -228,7 +228,7 @@ msgstr ""
 msgid "Adds System Managers and Administrator to the scope above, whatever it is."
 msgstr ""
 
-#: passkeys/posture.py:284
+#: passkeys/posture.py:280
 msgid "Administrator can still sign in with only a password."
 msgstr ""
 
@@ -266,12 +266,12 @@ msgstr ""
 msgid "An action is required."
 msgstr ""
 
-#: passkeys/notifications.py:74
+#: passkeys/notifications.py:77
 #, python-brace-format
 msgid "An administrator removed the passkey “{0}” from your account on {1}. It no longer works there.{2} If your phone, computer or password manager still lists it, delete it there too. If you didn't expect this, contact your administrator."
 msgstr ""
 
-#: passkeys/posture.py:120
+#: passkeys/posture.py:116
 msgid "An enrolled user can finish password sign-in with a verification code instead of a passkey."
 msgstr ""
 
@@ -298,11 +298,11 @@ msgstr ""
 msgid "Android fingerprint on line {0} is not a SHA-256 certificate fingerprint (64 hex characters, colons optional)."
 msgstr ""
 
-#: passkeys/posture.py:103
+#: passkeys/posture.py:99
 msgid "Any user can sign in with a username and password instead of a passkey."
 msgstr ""
 
-#: passkeys/posture.py:241
+#: passkeys/posture.py:237
 msgid "Anyone who controls a user's email can reset the password and then sign in without a passkey."
 msgstr ""
 
@@ -420,12 +420,12 @@ msgstr ""
 msgid "Cannot save: this would leave no passkey-capable login mode enabled while these users allow passkey login only: {0}. Keep a passkey login mode enabled, or clear 'Passkey Only Login' on their WebAuthn User Handle records first."
 msgstr ""
 
-#: passkeys/install.py:165
+#: passkeys/install.py:166
 #, python-brace-format
 msgid "Cannot uninstall passkeys: these users allow passkey login only and would be locked out: {0}. Clear 'Passkey Only Login' on their WebAuthn User Handle records first (WebAuthn User Handle list in Desk, or bench console)."
 msgstr ""
 
-#: passkeys/install.py:156
+#: passkeys/install.py:157
 msgid "Cannot uninstall passkeys: username/password login is disabled and no other login method (Social Login, LDAP, Login with Email Link) is enabled. Enable one in System Settings first."
 msgstr ""
 
@@ -476,7 +476,7 @@ msgstr ""
 msgid "Client Data JSON"
 msgstr ""
 
-#: passkeys/posture.py:267
+#: passkeys/posture.py:263
 msgid "Cloned-authenticator hard-fail is off."
 msgstr ""
 
@@ -688,7 +688,7 @@ msgstr ""
 msgid "Cross-origin passkey ceremonies are not allowed."
 msgstr ""
 
-#: passkeys/posture.py:359
+#: passkeys/posture.py:355
 msgid "Custom apps may add their own login methods."
 msgstr ""
 
@@ -719,7 +719,7 @@ msgstr ""
 msgid "Device passkey"
 msgstr ""
 
-#: passkeys/posture.py:162
+#: passkeys/posture.py:158
 msgid "Disable LDAP in LDAP Settings, or accept that LDAP logins can bypass passkeys."
 msgstr ""
 
@@ -729,7 +729,7 @@ msgstr ""
 msgid "Disable password login for this user; requires at least one enabled passkey"
 msgstr ""
 
-#: passkeys/posture.py:137
+#: passkeys/posture.py:133
 msgid "Disable these Social Login Keys, or accept that these providers can bypass passkeys."
 msgstr ""
 
@@ -785,15 +785,15 @@ msgstr ""
 msgid "Enabling passkey-only login needs at least two passkeys that work on this site, so a lost device never locks you out."
 msgstr ""
 
-#: passkeys/posture.py:172
+#: passkeys/posture.py:168
 msgid "Enrolled users cannot finish LDAP login without this app's passkey leg."
 msgstr ""
 
-#: passkeys/posture.py:225
+#: passkeys/posture.py:221
 msgid "Enrolled users cannot finish email-link login without this app's passkey leg."
 msgstr ""
 
-#: passkeys/posture.py:147
+#: passkeys/posture.py:143
 msgid "Enrolled users cannot finish these login paths without this app's passkey leg."
 msgstr ""
 
@@ -802,7 +802,7 @@ msgstr ""
 msgid "Enrollment"
 msgstr ""
 
-#: passkeys/posture.py:347
+#: passkeys/posture.py:343
 msgid "Enrollment is enforcing — once users enroll, set 'Passwordless login only' for the users you want to fully cover."
 msgstr ""
 
@@ -817,7 +817,7 @@ msgstr ""
 msgid "Everyone else"
 msgstr ""
 
-#: passkeys/posture.py:256
+#: passkeys/posture.py:252
 msgid "Everyone else can still fall back to a password, so passkeys are optional for them."
 msgstr ""
 
@@ -959,23 +959,23 @@ msgstr ""
 msgid "JSON list stored verbatim, unknown values kept"
 msgstr ""
 
-#: passkeys/posture.py:174
+#: passkeys/posture.py:170
 msgid "Keep 'Login with Passkey' on for enrolled LDAP-only accounts, or ensure they can start the app's password-to-passkey flow."
 msgstr ""
 
-#: passkeys/posture.py:149
+#: passkeys/posture.py:145
 msgid "Keep 'Login with Passkey' on for enrolled accounts that rely on social login, or ensure they can start the app's password-to-passkey flow."
 msgstr ""
 
-#: passkeys/posture.py:227
+#: passkeys/posture.py:223
 msgid "Keep 'Login with Passkey' on for enrolled email-link-only accounts, or ensure they can start the app's password-to-passkey flow."
 msgstr ""
 
-#: passkeys/posture.py:163
+#: passkeys/posture.py:159
 msgid "LDAP sign-in"
 msgstr ""
 
-#: passkeys/posture.py:160 passkeys/posture.py:171
+#: passkeys/posture.py:156 passkeys/posture.py:167
 msgid "LDAP sign-in is enabled."
 msgstr ""
 
@@ -1025,11 +1025,11 @@ msgstr ""
 msgid "Login with Passkey"
 msgstr ""
 
-#: passkeys/posture.py:213 passkeys/posture.py:224
+#: passkeys/posture.py:209 passkeys/posture.py:220
 msgid "Login with email link is enabled."
 msgstr ""
 
-#: passkeys/posture.py:306
+#: passkeys/posture.py:302
 msgid "Lower 'Re-authentication Window (Seconds)' if management should re-verify sooner."
 msgstr ""
 
@@ -1110,12 +1110,16 @@ msgstr ""
 msgid "No"
 msgstr ""
 
+#: passkeys/posture.py:381
+msgid "No RP ID resolves for this site, so no passkey can sign in here and passkey requirements are paused."
+msgstr ""
+
 #: passkeys/public/js/passkey_manage_common.bundle.js:136
 #, python-brace-format
 msgid "No Relying Party ID can be resolved, so passkeys cannot be enabled and sign-in will fail. Fix it one of two ways: set host_name in the site config (site_config.json) to this site's domain, or enter a bare host name like {0} in Passkey RP ID on the Relying Party tab. If you just set host_name, wait a minute and save again."
 msgstr ""
 
-#: passkeys/posture.py:204
+#: passkeys/posture.py:200
 msgid "No change needed — this is the intended second-factor floor."
 msgstr ""
 
@@ -1146,7 +1150,7 @@ msgstr ""
 msgid "No role has Two Factor Authentication enabled, so the two-factor backstop covers nobody. Consider enabling it for role 'All' in the Role list."
 msgstr ""
 
-#: passkeys/posture.py:325
+#: passkeys/posture.py:321
 msgid "No stock bypass paths detected — passkeys are the only stock way to sign in."
 msgstr ""
 
@@ -1159,7 +1163,7 @@ msgstr ""
 msgid "No usable passkey was found."
 msgstr ""
 
-#: passkeys/posture.py:384
+#: passkeys/posture.py:387
 #, python-brace-format
 msgid "None of this site's origins is inside the RP ID {0}, so passkey requirements are paused."
 msgstr ""
@@ -1208,11 +1212,11 @@ msgstr ""
 msgid "Nudge"
 msgstr ""
 
-#: passkeys/posture.py:126
+#: passkeys/posture.py:122
 msgid "OTP fallback"
 msgstr ""
 
-#: passkeys/posture.py:118
+#: passkeys/posture.py:114
 msgid "OTP fallback is enabled for passkey second factor."
 msgstr ""
 
@@ -1230,7 +1234,7 @@ msgstr ""
 msgid "One more step to finish setting up this passkey."
 msgstr ""
 
-#: passkeys/posture.py:374
+#: passkeys/posture.py:370
 msgid "One or more stock authentication settings could not be read."
 msgstr ""
 
@@ -1294,7 +1298,7 @@ msgstr ""
 msgid "Passkey added."
 msgstr ""
 
-#: passkeys/notifications.py:57
+#: passkeys/notifications.py:60
 #, python-brace-format
 msgid "Passkey added: {0}"
 msgstr ""
@@ -1317,7 +1321,7 @@ msgstr ""
 msgid "Passkey as Second Factor requires Two Factor Authentication to be enabled in System Settings — it is the backstop for password logins that bypass the passkey UI."
 msgstr ""
 
-#: passkeys/posture.py:189
+#: passkeys/posture.py:185
 msgid "Passkey as Second Factor requires core Two Factor Authentication as a defence-in-depth floor. The final login veto still blocks enrolled users, but this configuration is unsupported."
 msgstr ""
 
@@ -1363,7 +1367,7 @@ msgstr ""
 msgid "Passkey credential id is too long."
 msgstr ""
 
-#: passkeys/notifications.py:90
+#: passkeys/notifications.py:93
 #, python-brace-format
 msgid "Passkey disabled: {0}"
 msgstr ""
@@ -1372,7 +1376,7 @@ msgstr ""
 msgid "Passkey enrollment enforcement"
 msgstr ""
 
-#: passkeys/notifications.py:103
+#: passkeys/notifications.py:106
 #, python-brace-format
 msgid "Passkey flagged: {0} ({1})"
 msgstr ""
@@ -1381,7 +1385,7 @@ msgstr ""
 msgid "Passkey management requires a signed-in browser session."
 msgstr ""
 
-#: passkeys/posture.py:305
+#: passkeys/posture.py:301
 msgid "Passkey management stays authorized for this long after a sign-in or re-auth."
 msgstr ""
 
@@ -1409,7 +1413,7 @@ msgstr ""
 msgid "Passkey removed."
 msgstr ""
 
-#: passkeys/notifications.py:80
+#: passkeys/notifications.py:83
 #, python-brace-format
 msgid "Passkey removed: {0}"
 msgstr ""
@@ -1484,17 +1488,21 @@ msgstr ""
 msgid "Passkeys are off on this site, so every passkey would look stale. Fix the RP ID first."
 msgstr ""
 
-#: passkeys/posture.py:388
+#: passkeys/posture.py:401
 msgid "Passkeys are off on this site."
 msgstr ""
 
-#: passkeys/posture.py:90
+#: passkeys/posture.py:390
 msgid "Passkeys are off on this site: its address isn't covered by the RP ID."
 msgstr ""
 
 #: passkeys/public/js/passkey_site_alert.bundle.js:20
 #, python-brace-format
 msgid "Passkeys are off on this site: its address {0} isn't covered by the RP ID {1}. Passkey requirements are paused until this is fixed."
+msgstr ""
+
+#: passkeys/posture.py:379
+msgid "Passkeys are off on this site: no RP ID resolves."
 msgstr ""
 
 #: passkeys/public/js/passkey_site_alert.bundle.js:13
@@ -1504,6 +1512,10 @@ msgstr ""
 #: passkeys/public/js/passkey_site_alert.bundle.js:16
 #, python-brace-format
 msgid "Passkeys are off on this site: none of its origins is inside the RP ID {0}. Passkey requirements are paused until this is fixed."
+msgstr ""
+
+#: passkeys/posture.py:386
+msgid "Passkeys are off on this site: none of its origins is inside the RP ID."
 msgstr ""
 
 #: passkeys/public/js/passkey_manage_common.bundle.js:155
@@ -1574,7 +1586,7 @@ msgstr ""
 msgid "Password is required."
 msgstr ""
 
-#: passkeys/posture.py:286
+#: passkeys/posture.py:282
 msgid "Password login is allowed, Passkey as Second Factor is on, and Administrator has no enabled passkey. The per-user passwordless flag does not apply to Administrator."
 msgstr ""
 
@@ -1587,11 +1599,11 @@ msgstr ""
 msgid "Password login will be allowed for your account again."
 msgstr ""
 
-#: passkeys/posture.py:239
+#: passkeys/posture.py:235
 msgid "Password reset by email is available."
 msgstr ""
 
-#: passkeys/posture.py:102
+#: passkeys/posture.py:98
 msgid "Password sign-in is enabled."
 msgstr ""
 
@@ -1652,7 +1664,7 @@ msgstr ""
 msgid "RP ID"
 msgstr ""
 
-#: passkeys/posture.py:304
+#: passkeys/posture.py:300
 #, python-brace-format
 msgid "Re-auth window is {0} seconds."
 msgstr ""
@@ -1676,7 +1688,7 @@ msgstr ""
 msgid "Recounting in the background…"
 msgstr ""
 
-#: passkeys/install.py:309
+#: passkeys/install.py:310
 msgid "Refusing to merge a credential export into live passkey data. Import into an empty installation, or pass allow_existing=True after reviewing conflicts."
 msgstr ""
 
@@ -1764,7 +1776,7 @@ msgstr ""
 msgid "Require a passkey from"
 msgstr ""
 
-#: passkeys/posture.py:351
+#: passkeys/posture.py:347
 msgid "Require a passkey from the users you want covered, then set 'Passwordless login only' for them."
 msgstr ""
 
@@ -1781,11 +1793,11 @@ msgstr ""
 msgid "Resolves to"
 msgstr ""
 
-#: passkeys/posture.py:375
+#: passkeys/posture.py:371
 msgid "Retry the check and inspect the failed System Settings, Social Login, or LDAP configuration."
 msgstr ""
 
-#: passkeys/posture.py:364
+#: passkeys/posture.py:360
 msgid "Review any custom login code separately — this checklist covers stock Frappe only."
 msgstr ""
 
@@ -1831,7 +1843,7 @@ msgstr ""
 msgid "Security posture"
 msgstr ""
 
-#: passkeys/posture.py:341 passkeys/posture.py:373
+#: passkeys/posture.py:337 passkeys/posture.py:369
 msgid "Security posture could not be fully determined."
 msgstr ""
 
@@ -1845,7 +1857,7 @@ msgstr ""
 msgid "Send either params or a payload fingerprint, not both."
 msgstr ""
 
-#: passkeys/posture.py:391
+#: passkeys/posture.py:404
 msgid "Set the Passkey RP ID to cover this site's address, or set host_name back. Passkeys made for another RP ID stay unusable."
 msgstr ""
 
@@ -1877,7 +1889,7 @@ msgstr ""
 msgid "Silently upgrade password users to a passkey where the browser supports conditional create"
 msgstr ""
 
-#: passkeys/posture.py:135 passkeys/posture.py:146
+#: passkeys/posture.py:131 passkeys/posture.py:142
 #, python-brace-format
 msgid "Social login is enabled: {0}."
 msgstr ""
@@ -1887,11 +1899,11 @@ msgstr ""
 msgid "Soft-disable without delete (admin revocation keeps the row for forensics)"
 msgstr ""
 
-#: passkeys/notifications.py:178
+#: passkeys/notifications.py:181
 msgid "Some sessions may still be signed in after a passkey was revoked"
 msgstr ""
 
-#: passkeys/notifications.py:191
+#: passkeys/notifications.py:194
 msgid "Someone may be using the account right now"
 msgstr ""
 
@@ -2008,17 +2020,17 @@ msgstr ""
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {1}."
 msgstr ""
 
-#: passkeys/notifications.py:93
+#: passkeys/notifications.py:96
 #, python-brace-format
 msgid "The passkey “{0}” on your account was disabled by an administrator on {1}. You can no longer sign in with it.{2} Contact your administrator if this was unexpected."
 msgstr ""
 
-#: passkeys/notifications.py:68
+#: passkeys/notifications.py:71
 #, python-brace-format
 msgid "The passkey “{0}” was removed from your account on {1} and no longer works there. If your phone, computer or password manager still lists it, delete it there too. If you didn't expect this, contact your administrator."
 msgstr ""
 
-#: passkeys/install.py:48
+#: passkeys/install.py:49
 #, python-brace-format
 msgid "The passkeys app needs Frappe {0} or later on this line; this site runs {1}."
 msgstr ""
@@ -2052,7 +2064,7 @@ msgstr ""
 msgid "The user of a WebAuthn User Handle can never change."
 msgstr ""
 
-#: passkeys/install.py:61
+#: passkeys/install.py:62
 msgid "This Frappe installation serves passkeys natively (frappe.passkey). The passkeys app is an upgrade vehicle for sites that predate the native implementation — it cannot be freshly installed on top of it."
 msgstr ""
 
@@ -2097,16 +2109,16 @@ msgstr ""
 msgid "This device only"
 msgstr ""
 
-#: passkeys/install.py:415
+#: passkeys/install.py:421
 #, python-brace-format
 msgid "This export restores passkey-only user(s) ({0}), but no passkey login mode is enabled on this site. Enable 'Login with Passkey' in Passkey Settings before importing, or those users would be locked out."
 msgstr ""
 
-#: passkeys/posture.py:244
+#: passkeys/posture.py:240
 msgid "This is inherent to password sign-in — disable password sign-in to remove it."
 msgstr ""
 
-#: passkeys/posture.py:203
+#: passkeys/posture.py:199
 msgid "This is the required core floor behind the app's final-login veto."
 msgstr ""
 
@@ -2148,7 +2160,7 @@ msgstr ""
 msgid "This sign-in hasn't been strongly verified recently. To manage your passkeys, confirm it's you below."
 msgstr ""
 
-#: passkeys/install.py:432
+#: passkeys/install.py:438
 msgid "This site has no encryption_key; a credential export cannot be authenticated."
 msgstr ""
 
@@ -2156,7 +2168,7 @@ msgstr ""
 msgid "This site serves passkeys natively."
 msgstr ""
 
-#: passkeys/posture.py:381
+#: passkeys/posture.py:392
 #, python-brace-format
 msgid "This site's address isn't covered by the RP ID {0}, so no passkey can sign in here and passkey requirements are paused."
 msgstr ""
@@ -2204,11 +2216,11 @@ msgstr ""
 msgid "Try passkey setup again"
 msgstr ""
 
-#: passkeys/posture.py:123
+#: passkeys/posture.py:119
 msgid "Turn off 'Allow OTP Fallback for Passkey Second Factor' to require the passkey leg for enrolled users."
 msgstr ""
 
-#: passkeys/posture.py:215
+#: passkeys/posture.py:211
 msgid "Turn off 'Login with email link' in System Settings."
 msgstr ""
 
@@ -2226,15 +2238,15 @@ msgstr ""
 msgid "Turn off passwordless login?"
 msgstr ""
 
-#: passkeys/posture.py:105
+#: passkeys/posture.py:101
 msgid "Turn on 'Disable Username/Password Login' in System Settings to remove it site-wide, or set 'Passwordless login only' on a user who is not Administrator (needs 2+ passkeys). That per-user flag does not cover Administrator."
 msgstr ""
 
-#: passkeys/posture.py:193
+#: passkeys/posture.py:189
 msgid "Turn on 'Enable Two Factor Auth' in System Settings."
 msgstr ""
 
-#: passkeys/posture.py:273
+#: passkeys/posture.py:269
 msgid "Turn on 'Hard-fail on Sign Count Regression' to reject a suspected clone (may lock out authenticators with buggy counters)."
 msgstr ""
 
@@ -2261,11 +2273,11 @@ msgstr ""
 msgid "Turning on passwordless login means you will not be able to log in with a password — only a passkey. Keep at least two passkeys so a lost device never locks you out."
 msgstr ""
 
-#: passkeys/posture.py:187
+#: passkeys/posture.py:183
 msgid "Two Factor Authentication is off."
 msgstr ""
 
-#: passkeys/posture.py:202
+#: passkeys/posture.py:198
 #, python-brace-format
 msgid "Two Factor Authentication is on ({0})."
 msgstr ""
@@ -2324,7 +2336,7 @@ msgstr ""
 msgid "Use a verification code instead"
 msgstr ""
 
-#: passkeys/posture.py:290
+#: passkeys/posture.py:286
 msgid "Use named System Manager accounts day to day. Enrol a passkey for Administrator with 'Passkey as Second Factor' on. Restrict Administrator by IP (User → Restrict IP). Set notify_admin_access_to_system_manager in site config to be emailed when Administrator logs in. Keep a strong, vaulted password."
 msgstr ""
 
@@ -2353,7 +2365,7 @@ msgstr ""
 msgid "User-renamable nickname; defaults to the authenticator provider name"
 msgstr ""
 
-#: passkeys/posture.py:316
+#: passkeys/posture.py:312
 #, python-brace-format
 msgid "Users can still sign in without a passkey via: {0}."
 msgstr ""
@@ -2470,11 +2482,11 @@ msgstr ""
 msgid "You just signed in from another device. Add a passkey here to sign in directly next time."
 msgstr ""
 
-#: passkeys/notifications.py:267
+#: passkeys/notifications.py:270
 msgid "You may need to sign in again."
 msgstr ""
 
-#: passkeys/notifications.py:126
+#: passkeys/notifications.py:129
 msgid "You signed in with a one-time code instead of your passkey"
 msgstr ""
 
@@ -2491,12 +2503,12 @@ msgstr ""
 msgid "You've hit the rate limit. Please try again shortly."
 msgstr ""
 
-#: passkeys/notifications.py:128
+#: passkeys/notifications.py:131
 #, python-brace-format
 msgid "Your account has a passkey, but a recent sign-in on {0} used a one-time code (OTP) instead. If this wasn't you, review your account security."
 msgstr ""
 
-#: passkeys/notifications.py:45
+#: passkeys/notifications.py:48
 #, python-brace-format
 msgid "Your browser saved a passkey “{0}” for your account on {1}{2} after you signed in with your password. Next time you can sign in with it. If you didn't just sign in, remove it on your My Passkeys page{3} and change your password."
 msgstr ""
@@ -2509,7 +2521,7 @@ msgstr ""
 msgid "Your other devices will be signed out. This one stays signed in."
 msgstr ""
 
-#: passkeys/notifications.py:106
+#: passkeys/notifications.py:109
 #, python-brace-format
 msgid "Your passkey “{0}” was flagged after a sign-in on {1}: it may have been copied. If you don't recognize a recent sign-in, remove this passkey on your My Passkeys page{2} and contact your administrator."
 msgstr ""
@@ -2518,7 +2530,7 @@ msgstr ""
 msgid "Your passkeys were made for another address and don't work on this site."
 msgstr ""
 
-#: passkeys/posture.py:197
+#: passkeys/posture.py:193
 msgid "a verification code"
 msgstr ""
 
@@ -2553,7 +2565,7 @@ msgstr ""
 msgid "cross-platform"
 msgstr ""
 
-#: passkeys/posture.py:216
+#: passkeys/posture.py:212
 msgid "email-link sign-in"
 msgstr ""
 
@@ -2586,7 +2598,7 @@ msgstr ""
 msgid "passkey-endpoints is not configured."
 msgstr ""
 
-#: passkeys/posture.py:109
+#: passkeys/posture.py:105
 msgid "password sign-in"
 msgstr ""
 
@@ -2596,11 +2608,11 @@ msgstr ""
 msgid "platform"
 msgstr ""
 
-#: passkeys/posture.py:138
+#: passkeys/posture.py:134
 msgid "social login"
 msgstr ""
 
-#: passkeys/posture.py:295
+#: passkeys/posture.py:291
 msgid "the Administrator password"
 msgstr ""
 
@@ -2619,32 +2631,32 @@ msgstr ""
 msgid "the dependency check timed out after {0} seconds"
 msgstr ""
 
-#: passkeys/install.py:442
+#: passkeys/install.py:448
 #, python-brace-format
 msgid "{0} belongs to a different site."
 msgstr ""
 
-#: passkeys/install.py:447
+#: passkeys/install.py:453
 #, python-brace-format
 msgid "{0} failed credential-export integrity verification."
 msgstr ""
 
-#: passkeys/install.py:452
+#: passkeys/install.py:458
 #, python-brace-format
 msgid "{0} has an invalid credential-export structure."
 msgstr ""
 
-#: passkeys/install.py:454
+#: passkeys/install.py:460
 #, python-brace-format
 msgid "{0} has inconsistent credential-export counts."
 msgstr ""
 
-#: passkeys/install.py:445
+#: passkeys/install.py:451
 #, python-brace-format
 msgid "{0} has no supported export signature."
 msgstr ""
 
-#: passkeys/install.py:438
+#: passkeys/install.py:444
 #, python-brace-format
 msgid "{0} is not a passkeys credential export."
 msgstr ""
@@ -2654,7 +2666,7 @@ msgstr ""
 msgid "{0} is now exempt from passkey enforcement."
 msgstr ""
 
-#: passkeys/notifications.py:155
+#: passkeys/notifications.py:158
 #, python-brace-format
 msgid "{0} is required to register a passkey to keep signing in, but reports that their device cannot create one. Consider granting this user an exemption from the Passkeys section of their User form, resetting their grace budget, or issuing a hardware security key."
 msgstr ""
@@ -2664,7 +2676,7 @@ msgstr ""
 msgid "{0} must be true or false."
 msgstr ""
 
-#: passkeys/posture.py:253
+#: passkeys/posture.py:249
 #, python-brace-format
 msgid "{0} of {1} users use passwordless-only login."
 msgstr ""
@@ -2684,7 +2696,7 @@ msgstr ""
 msgid "{0} passkey(s) of {1} user(s) will stop working on this site."
 msgstr ""
 
-#: passkeys/install.py:440
+#: passkeys/install.py:446
 #, python-brace-format
 msgid "{0} uses an unsupported passkeys export version."
 msgstr ""
