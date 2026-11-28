@@ -198,7 +198,7 @@ Activity Log rows (filter on the `content` field, which is `passkeys:<event>`):
 | `passkeys:external_login_enrollment` | The restricted first-enrollment-on-external-login path was used. |
 | `passkeys:password_login_by_passkey_holder` | A user who holds a usable passkey signed in with their password instead. Recorded only when `passkey_notify_password_login` is on (default off). |
 | `passkeys:sign_out_incomplete` | A passkey was disabled or removed, but some of its owner's sessions may still be signed in (for example, the site cache couldn't be reached). The System Managers are emailed too. Clear the site cache; see [Someone may be using the account right now](recovery.md#someone-may-be-using-the-account-right-now). |
-| `passkeys:enforcement_exemption_granted` / `enforcement_exemption_removed` | A System Manager exempted a user from passkey enrollment enforcement, or removed the exemption; the row's owner is that manager. |
+| `passkeys:enforcement_exemption_granted` / `passkeys:enforcement_exemption_removed` | A System Manager exempted a user from passkey enrollment enforcement, or removed the exemption; the row's owner is that manager. |
 | `passkeys:enforcement_grace_reset` | A System Manager refilled a user's grace sign-ins. |
 | `passkeys:enforce_incapable_device` | A user in scope for enrollment enforcement reported their device cannot create a passkey (the block-and-notify-admin path); always recorded, even when the admin email is deduped. |
 | `passkeys:grant_issued` / `passkeys:grant_consumed` | A confirmation grant was issued or accepted for an action. A mismatched presentation spends the token without a `grant_consumed` event. |
@@ -208,7 +208,8 @@ Changes to **Passkey Settings** (who, when, old and new value) are in the form's
 (`frappe.db.set_single_value`, `db_set`), as in the recovery one-liners, leaves no Version row.
 
 Structured errors are in **Error Log**; filter its `method` (title) field for `passkeys:`. Rows
-logged by a refused request, Desk boot or a page render can take up to 15 minutes to appear.
+logged by a refused request, Desk boot or a page render appear after up to 15 minutes, once the
+scheduler runs.
 Grant audit lines are also written at INFO to the `passkeys` logger, outside the Activity Log
 transaction. Frappe's default log level drops INFO, so treat the Activity Log as the record
 unless you have raised that logger's level. Entries worth alerting on:

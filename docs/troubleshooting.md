@@ -40,8 +40,8 @@ Update the browser or use another device, and open the site at its usual address
 
 The sign-in page couldn't start a passkey sign-in.
 
-Sign in with your password and tell your administrator. Administrators: look in **Error Log** (rows
-can take up to 15 minutes to appear) for titles starting `passkeys:`.
+Sign in with your password and tell your administrator. Administrators: look in **Error Log** for
+titles starting `passkeys:`; rows appear after up to 15 minutes, once the scheduler runs.
 `passkeys: request host not in configured origins` means the site was opened at an address
 passkeys don't cover (see [Passkey Settings](#passkey-settings) below).
 

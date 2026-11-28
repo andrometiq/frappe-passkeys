@@ -11,7 +11,7 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 - A confirmation grant is read only from the `X-Passkey-Grant` header. Server tests that set
   `frappe.local.form_dict["_passkey_grant"]` must send the header instead (see
-  `test_confirm_api.py`).
+  `test_confirm_api.py`). `passkeys.session.GRANT_KWARG`, that form key's name, was removed.
 - **Maximum Passkeys per User** and **Re-authentication Window** no longer accept 0, which
   silently meant 10 passkeys and 600 seconds. The upgrade stores 10 and 600 where 0 was saved, so
   nothing changes at runtime.
@@ -38,7 +38,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   step and leave an enrolled user's password refused.
 - Error Log rows for a refused wrong-host request, for failures while loading Desk or a page, and
   the one-time note that the app has gone dormant are now kept; the request's rollback used to
-  discard them. They appear within 15 minutes, like Frappe's own error snapshots.
+  discard them. They appear after up to 15 minutes, once the scheduler runs, like Frappe's own
+  error snapshots.
 - Behind a proxy that forwards the client address with a port (`1.2.3.4:5678`), passkey sign-in no
   longer fails with a server error.
 - A failed passkey confirmation or registration now always answers `CeremonyFailed`; some failures
