@@ -287,7 +287,7 @@ def complete_uv_setup(setup_id: str, pwd: str):
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
-@rate_limit(limit=10, seconds=60)
+@rate_limit(limit=60, seconds=60, identifier_limit=10)
 def login_with_password(usr: str, pwd: str):
 	"""Leg 1: verify the password with core's ``authenticate``; an enrolled user gets the
 	passkey challenge in core's ``verification``/``tmp_id`` envelope, a passkey-less 2FA
@@ -379,7 +379,7 @@ def _dispatch_passkey_second_factor(user, pwd, credentials, settings, run_2fa):
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep: guest-whitelisted-method
-@rate_limit(limit=10, seconds=60)
+@rate_limit(limit=60, seconds=60)
 def verify_second_factor(state_id: str, credential: object):
 	"""Leg 2: verify the assertion against the leg-1 ceremony, re-authenticate like core's
 	leg 2 (a password change or user disable mid-ceremony mints nothing), then mint.

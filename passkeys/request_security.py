@@ -3,6 +3,7 @@
 
 """Request limits and argument normalization; no crypto imports."""
 
+import hashlib
 from functools import wraps
 from ipaddress import ip_address, ip_network
 
@@ -13,31 +14,48 @@ from frappe.rate_limiter import rate_limit as core_rate_limit
 from passkeys import state
 
 
-def rate_limit(*, limit: int, seconds: int):
-	"""Keep core's IPv4 limit and add an endpoint-scoped IPv6 /64 counter."""
+def rate_limit(*, limit: int, seconds: int, identifier_limit: int | None = None):
+	"""Keep core's per-address limit and add an endpoint-scoped IPv6 /64 counter. With
+	``identifier_limit``, each ``usr`` is also counted per address: one account's retries stop at
+	``identifier_limit`` without spending the address's ``limit``, which still caps a user-name spray."""
 
 	def decorate(function):
 		limited = core_rate_limit(limit=limit, seconds=seconds)(function)
+		counter = f"{state.RATE_LIMIT_PREFIX}{function.__module__}.{function.__name__}"
 
 		@wraps(function)
 		def wrapper(*args, **kwargs):
 			address = getattr(frappe.local, "request_ip", None)
-			if getattr(frappe.local, "request", None) and address and ":" in address:
-				try:
-					address = ip_address(address)
-				except ValueError:  # "IP:port" or a crafted value: core's limit below still counts it
-					return limited(*args, **kwargs)
-				bucket = str(address.ipv4_mapped or ip_network(f"{address}/64", strict=False))
-				key = f"{state.RATE_LIMIT_PREFIX}{function.__module__}.{function.__name__}:{bucket}"
-				if state.bump_counter(key, seconds) > limit:
-					raise frappe.RateLimitExceededError(
-						_("You've hit the rate limit. Please try again shortly.")
-					)
+			if getattr(frappe.local, "request", None) and address:
+				bucket = _ipv6_bucket(address)
+				if identifier_limit:
+					identifier = str(frappe.form_dict.get("usr") or "").strip().casefold()
+					digest = hashlib.sha256(identifier.encode(errors="surrogatepass")).hexdigest()
+					_spend(f"{counter}:{bucket or address}:{digest}", identifier_limit, seconds)
+				if bucket:
+					_spend(f"{counter}:{bucket}", limit, seconds)
 			return limited(*args, **kwargs)
 
 		return wrapper
 
 	return decorate
+
+
+def _ipv6_bucket(address: str) -> str | None:
+	"""The /64 (or mapped IPv4) an IPv6 client counts under; ``None`` for IPv4 or an unparseable
+	``IP:port`` value, which core's per-address limit still counts."""
+	if ":" not in address:
+		return None
+	try:
+		parsed = ip_address(address)
+	except ValueError:
+		return None
+	return str(parsed.ipv4_mapped or ip_network(f"{parsed}/64", strict=False))
+
+
+def _spend(key: str, limit: int, seconds: int) -> None:
+	if state.bump_counter(key, seconds) > limit:
+		raise frappe.RateLimitExceededError(_("You've hit the rate limit. Please try again shortly."))
 
 
 def normalize_login_identifier(identifier: str) -> str:

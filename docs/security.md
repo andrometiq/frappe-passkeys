@@ -290,11 +290,15 @@ password attempt.
 | `begin_login` | 30 / 60 s |
 | `verify_login` | 10 / 60 s |
 | `complete_uv_setup` | 5 / 300 s |
-| `login_with_password` | 10 / 60 s |
-| `verify_second_factor` | 10 / 60 s |
+| `login_with_password` | 60 / 60 s per address, and 10 / 60 s per login name at one address |
+| `verify_second_factor` | 60 / 60 s |
 | `fallback_to_otp` | 5 / 300 s |
 | `get_app_translations` | 30 / 60 s |
 | `assetlinks` / `apple_app_site_association` / `passkey_endpoints` | 120 / 60 s |
+
+The second-factor password step counts each login name separately under the address limit, so an
+office behind one address isn't refused at peak, and a spray of names from one address still meets
+the address limit.
 
 *Authenticated endpoints — per-user app counter, keyed on the session user:*
 

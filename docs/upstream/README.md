@@ -97,4 +97,6 @@ without a current maintainer decision.
 
 Core adoption must preserve the app's IPv6 /64 guest limits, email-only lowercase normalization,
 OAuth password-grant token insertion guard, and integer settings bounds documented in
-[`configuration.md`](../configuration.md#request-hardening-and-numeric-limits).
+[`configuration.md`](../configuration.md#request-hardening-and-numeric-limits), and the
+per-login-name count under the address limit on the second-factor password leg
+([`security.md`](../security.md#hardening-administrator)).

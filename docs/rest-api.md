@@ -138,7 +138,8 @@ controls OTP for passkey-less users and whether OTP fallback can be offered to e
 Leg 1: verify the password via core `authenticate`, then return a passkey assertion
 challenge inside core's `verification` / `tmp_id` envelope (or transparently fall back
 to core OTP / plain login for users without usable passkeys, including stale-only users). Source:
-`passkeys/passkey.py:login_with_password`. Rate limit: **10 / 60 s / IP**. Guest.
+`passkeys/passkey.py:login_with_password`. Rate limit: **60 / 60 s / IP**, and **10 / 60 s** per
+login name at one IP. Guest.
 
 - **Args**: `usr` (string), `pwd` (string).
 - **Success** `200`: sets `verification` + `tmp_id` at the top level (core's 2FA
@@ -152,7 +153,7 @@ to core OTP / plain login for users without usable passkeys, including stale-onl
 ### `passkeys.passkey.verify_second_factor`
 
 Leg 2: verify the step-up assertion, re-authenticate, mint the session. Source:
-`passkeys/passkey.py:verify_second_factor`. Rate limit: **10 / 60 s / IP**. Guest.
+`passkeys/passkey.py:verify_second_factor`. Rate limit: **60 / 60 s / IP**. Guest.
 
 - **Args**: `state_id` (the leg-1 `tmp_id`), `credential` (assertion JSON).
 - **Success** `200`: the core login envelope (session minted).
