@@ -108,6 +108,12 @@ const mod = require("../../public/js/passkey_portal.bundle.js");
 assert.strictEqual(typeof mod.showEnforceModal, "function", "node test seam must export showEnforceModal");
 assert.strictEqual(typeof mod.makeConfirmUI, "function", "node test seam must export makeConfirmUI");
 
+test("portal pages publish the documented frappe.ui.passkey.confirm and .call", () => {
+	assert.strictEqual(typeof frappeObj.passkeys.confirm, "function");
+	assert.strictEqual(frappeObj.ui.passkey.confirm, frappeObj.passkeys.confirm);
+	assert.strictEqual(frappeObj.ui.passkey.call, frappeObj.passkeys.call);
+});
+
 test("portal enforce: Esc on a non-blocking gate records exactly one defer", () => {
 	fetchLog.length = 0;
 	global.document = makeDoc(); // the bundle reads `document` as a bare global at call time

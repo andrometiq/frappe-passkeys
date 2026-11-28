@@ -210,6 +210,10 @@
 	window.frappe.passkeys = window.frappe.passkeys || {};
 	if (!window.frappe.passkeys.confirm) window.frappe.passkeys.confirm = engine.confirm;
 	if (!window.frappe.passkeys.call) window.frappe.passkeys.call = engine.call;
+	window.frappe.ui = window.frappe.ui || {};
+	window.frappe.ui.passkey = window.frappe.ui.passkey || {};
+	if (!window.frappe.ui.passkey.confirm) window.frappe.ui.passkey.confirm = window.frappe.passkeys.confirm;
+	if (!window.frappe.ui.passkey.call) window.frappe.ui.passkey.call = window.frappe.passkeys.call;
 
 	// ---------------------------------------------------------- card rendering
 	function render() {
