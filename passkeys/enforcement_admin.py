@@ -10,23 +10,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from passkeys import boot, ceremony, session, state
+from passkeys import boot, ceremony, request_security, session, state
 from passkeys.errors import refuse_if_core_native
-
-
-def _coerce_bool(value) -> bool:
-	"""Accept JSON booleans and documented boolean form values only."""
-	if isinstance(value, bool):
-		return value
-	if type(value) is int and value in (0, 1):
-		return bool(value)
-	if isinstance(value, str):
-		normalized = value.strip().lower()
-		if normalized in ("1", "true", "yes", "on"):
-			return True
-		if normalized in ("0", "false", "no", "off"):
-			return False
-	frappe.throw(_("Exempt must be true or false."), frappe.ValidationError)
 
 
 def _require_user(user: str) -> str:
@@ -71,7 +56,7 @@ def set_user_exemption(user: str, exempt: object) -> dict:
 	session.refuse_impersonated_session()
 	state.rate_limit_user("set_user_exemption", 30, 3600)
 	user = _require_user(user)
-	boot.set_exempt(user, _coerce_bool(exempt))
+	boot.set_exempt(user, request_security.parse_boolean(exempt, _("Exempt")))
 	return admin_enforcement_view(user)
 
 

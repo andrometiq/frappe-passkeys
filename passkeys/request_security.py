@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Frappe Passkeys Contributors
 # License: MIT. See LICENSE
 
-"""Guest request limits and identifier normalization; no crypto imports."""
+"""Request limits and argument normalization; no crypto imports."""
 
 from functools import wraps
 from ipaddress import ip_address, ip_network
@@ -44,3 +44,18 @@ def normalize_login_identifier(identifier: str) -> str:
 	"""Email IDs are lowercase; preserve core's case-sensitive username aliases."""
 	identifier = identifier.strip()
 	return identifier.lower() if "@" in identifier else identifier
+
+
+def parse_boolean(value, label: str) -> bool:
+	"""Accept JSON booleans and the documented boolean form values only."""
+	if isinstance(value, bool):
+		return value
+	if type(value) is int and value in (0, 1):
+		return bool(value)
+	if isinstance(value, str):
+		normalized = value.strip().lower()
+		if normalized in ("1", "true", "yes", "on"):
+			return True
+		if normalized in ("0", "false", "no", "off"):
+			return False
+	frappe.throw(_("{0} must be true or false.").format(label), frappe.ValidationError)

@@ -16,6 +16,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   longer fails with a server error.
 - A failed passkey confirmation or registration now always answers `CeremonyFailed`; some failures
   returned internal error names such as `SignCounterViolation`.
+- `set_passkey_only_login` treated the form value `enabled=true` as off; it now reads the
+  documented boolean forms and refuses anything else.
 
 ### Maintenance
 

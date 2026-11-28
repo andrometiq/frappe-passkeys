@@ -295,11 +295,13 @@ a password/sudo window ("a password must never disable the password-is-not-suffi
 flag"). Enabling additionally needs ≥2 usable passkeys and at least one passkey login mode on.
 Rate limit: **20 / 3600 s / user**.
 
-- **Args**: `enabled` (boolean).
+- **Args**: `enabled` (boolean: JSON `true`/`false`, or the form values `1`/`0`, `true`/`false`,
+  `yes`/`no`, `on`/`off`).
 - **Success** `200`: `{"message": {"passkey_only_login": 1}}`.
 - **Errors**: `401 PasskeyConfirmationRequired` with `methods: ["passkey"]` and a
   `payload_fingerprint` over `{"enabled": <bool>}` — echo it **verbatim** into
-  `begin_confirmation` (below); `ValidationError` (<2 usable passkeys or both login modes off).
+  `begin_confirmation` (below); `ValidationError` (`enabled` is any other value, <2 usable
+  passkeys, or both login modes off).
 
 ---
 

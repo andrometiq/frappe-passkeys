@@ -16,7 +16,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from passkeys import aaguid, policy, session, state
+from passkeys import aaguid, policy, request_security, session, state
 from passkeys.errors import refuse_if_core_native
 from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import (
 	lock_login_floor,
@@ -171,8 +171,8 @@ def set_passkey_only_login(enabled: object):
 	user = session.require_authed_user()
 	session.refuse_impersonated_session()
 	state.rate_limit_user("set_passkey_only_login", 20, 3600)  # 20/hr/user
-	enabled_int = cint(enabled)
-	payload = {"enabled": bool(enabled_int)}
+	is_enabled = request_security.parse_boolean(enabled, _("Passkey-only login"))
+	payload = {"enabled": is_enabled}
 	if not session.consume_passkey_grant(user, session.SET_PASSKEY_ONLY_ACTION, payload):
 		# Passkey-grade re-auth only — no sudo/password fallback offered. The 401 must
 		# carry the server-computed fingerprint of this payload: the client echoes it
@@ -183,7 +183,7 @@ def set_passkey_only_login(enabled: object):
 			payload_fingerprint=session.payload_hash(payload),
 			action_label=_("Change passkey-only login"),
 			parameter_summary=[
-				{"label": _("Passkey-only login"), "value": _("On") if enabled_int else _("Off")}
+				{"label": _("Passkey-only login"), "value": _("On") if is_enabled else _("Off")}
 			],
 		)
 
@@ -191,7 +191,7 @@ def set_passkey_only_login(enabled: object):
 	# A concurrent settings save that disables both modes then either observes this
 	# flag or makes this enable fail after it wakes.
 	mode_enabled = lock_passkey_mode_floor()
-	if enabled_int and not mode_enabled:
+	if is_enabled and not mode_enabled:
 		frappe.throw(
 			_("Enable a passkey login mode before turning on passkey-only login."),
 			frappe.ValidationError,
@@ -202,7 +202,7 @@ def set_passkey_only_login(enabled: object):
 	# transaction's REPEATABLE READ snapshot and the flag flips on while the
 	# last credential disappears — the mirror image of the delete-delete race.
 	enabled_credentials = lock_login_floor(user)[1]
-	if enabled_int and len(enabled_credentials) < 2:
+	if is_enabled and len(enabled_credentials) < 2:
 		frappe.throw(
 			_(
 				"Enabling passkey-only login needs at least two passkeys that work on this site, so a lost device never locks you out."
@@ -211,7 +211,7 @@ def set_passkey_only_login(enabled: object):
 		)
 
 	handle = _get_handle(user)
-	handle.passkey_only_login = enabled_int
+	handle.passkey_only_login = int(is_enabled)
 	handle.save(ignore_permissions=True)  # handle-row validate enforces the ≥1 floor
 	return {"passkey_only_login": cint(handle.passkey_only_login)}
 

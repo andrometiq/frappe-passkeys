@@ -395,6 +395,28 @@ class CredentialManagementTest(PinnedSiteRp, IntegrationTestCase):
 			result = credentials.set_passkey_only_login(enabled)
 			self.assertEqual(result["passkey_only_login"], want)
 
+	def test_passkey_only_switch_reads_form_encoded_booleans(self):
+		"""A form-encoded "true" asks for "On" (cint read it as off); a non-boolean is refused
+		before the grant is spent."""
+		user = self._user()
+		make_credential(user)
+		make_credential(user)
+		make_handle(user)
+		sign_in(user)
+		frappe.local.form_dict = frappe._dict()
+		frappe.local.response = frappe._dict()
+		with self.assertRaises(PasskeyConfirmationRequired):
+			credentials.set_passkey_only_login("true")
+		self.assertEqual(
+			frappe.local.response["payload_fingerprint"], session.payload_hash({"enabled": True})
+		)
+		self.assertEqual(frappe.local.response["parameter_summary"][0]["value"], "On")
+
+		self._seed_grant(user, session.SET_PASSKEY_ONLY_ACTION, {"enabled": True})
+		with self.assertRaisesRegex(frappe.ValidationError, "Passkey-only login must be true or false."):
+			credentials.set_passkey_only_login("maybe")
+		self.assertEqual(credentials.set_passkey_only_login("true")["passkey_only_login"], 1)
+
 	def test_set_passkey_only_rate_limit_raises_429(self):
 		user = self._user()
 		sign_in(user)
