@@ -214,7 +214,7 @@
 			var options = state.login.options;
 			if (!stateId || !options) {
 				state.login.markSpent(stateId);
-				announce(t("Passkeys aren't available right now."));
+				applyLoginStatus("failed");
 				return;
 			}
 			var publicKey;
@@ -222,7 +222,7 @@
 				publicKey = C.parseRequestOptionsFromJSON(options, window.PublicKeyCredential);
 			} catch (e) {
 				state.login.markSpent(stateId);
-				announce(t("Couldn't start passkey sign-in — try again or sign in another way."));
+				applyLoginStatus("failed");
 				return;
 			}
 			state.busyModal = true;
@@ -244,7 +244,7 @@
 		};
 
 		if (state.login.needsPreModalRebegin(Date.now())) {
-			rebegin().then(function (ok) { if (ok) proceed(); else announce(t("Passkeys aren't available right now.")); });
+			rebegin().then(function (ok) { if (ok) proceed(); else applyLoginStatus("failed"); });
 		} else {
 			proceed();
 		}

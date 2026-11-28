@@ -685,6 +685,26 @@ test("uv setup: Not now, Esc and a second Confirm do nothing while the password 
 	}
 });
 
+test("uv setup: an expired password step-up closes the dialog and shows the failure on the page", async () => {
+	mod.state.status = new C.LoginStatus();
+	global.fetch = () => Promise.reject(new Error("no network in test")); // the re-arm's begin_login
+	const calls = [];
+	try {
+		const { overlay, primary } = openUvSetupDialog(calls);
+		assert.strictEqual(mod.state.status.state, "idle", "the dialog took over the page status");
+		announced.length = 0;
+		primary.click();
+		calls[0].opts.statusCode[401]({ responseJSON: { exc_type: "CeremonyExpired" } });
+		calls[0].reject({ status: 401 });
+		await tick(); await tick();
+		assert.strictEqual(overlay.parentNode, null, "the dialog closed");
+		assert.strictEqual(mod.state.status.state, "failed");
+		assert.ok(announced.includes(C.LOGIN_STATES.failed.text), "the failure is announced");
+	} finally {
+		delete global.fetch;
+	}
+});
+
 test("uv setup: a wrong password unlocks the dialog and says so", async () => {
 	let corePainted = 0;
 	global.window.login.login_handlers[401] = () => { corePainted += 1; };

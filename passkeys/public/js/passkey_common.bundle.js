@@ -465,22 +465,6 @@
 		failed: { text: N_("Couldn't use a passkey — sign in another way."), tone: "error", visible: true, terminal: true },
 	};
 
-	// Legal transitions; an out-of-order call stays put, so a late error can never
-	// overwrite "You're in" during the redirect. verifying→waiting serves the
-	// ceremony_expired re-arm.
-	var LOGIN_TRANSITIONS = {
-		idle: ["waiting", "verifying"],
-		waiting: ["verifying", "cancelled", "removed", "stale", "unsupported", "failed", "idle"],
-		verifying: ["verifying_slow", "waiting", "success", "cancelled", "removed", "stale", "unsupported", "failed", "idle"],
-		verifying_slow: ["waiting", "success", "cancelled", "removed", "stale", "unsupported", "failed", "idle"],
-		success: [], // terminal — the page is redirecting
-		cancelled: ["idle", "waiting", "verifying"],
-		removed: ["idle", "waiting", "verifying"],
-		stale: ["idle", "waiting", "verifying"],
-		unsupported: ["idle", "waiting", "verifying"],
-		failed: ["idle", "waiting", "verifying"],
-	};
-
 	function loginStatusView(stateName) {
 		return LOGIN_STATES[stateName] || LOGIN_STATES.idle;
 	}
@@ -488,10 +472,10 @@
 	function LoginStatus(opts) {
 		this.state = opts && LOGIN_STATES[opts.state] ? opts.state : "idle";
 	}
+	// A late error never overwrites "You're in" while the page redirects; only a verify reaches it.
 	LoginStatus.prototype.can = function (next) {
-		if (next === this.state) return true;
-		var allowed = LOGIN_TRANSITIONS[this.state] || [];
-		return allowed.indexOf(next) !== -1;
+		if (this.state === "success") return next === "success";
+		return next !== "success" || this.state === "verifying" || this.state === "verifying_slow";
 	};
 	// Transition and return the view to paint; an illegal or unknown target stays put.
 	LoginStatus.prototype.to = function (next) {

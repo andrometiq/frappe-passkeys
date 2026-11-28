@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 04:25+0553\n"
-"PO-Revision-Date: 2026-11-29 04:25+0553\n"
+"POT-Creation-Date: 2026-11-29 04:30+0553\n"
+"PO-Revision-Date: 2026-11-29 04:30+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -440,7 +440,7 @@ msgid "Cannot {0} the only enabled passkey of {1}: passwordless login is on for 
 msgstr ""
 
 #: passkeys/api/credentials.py:184
-#: passkeys/public/js/passkey_common.bundle.js:702
+#: passkeys/public/js/passkey_common.bundle.js:686
 msgid "Change passkey-only login"
 msgstr ""
 
@@ -504,7 +504,7 @@ msgstr ""
 msgid "Confirm"
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:709
+#: passkeys/public/js/passkey_common.bundle.js:693
 msgid "Confirm action"
 msgstr ""
 
@@ -555,8 +555,8 @@ msgstr ""
 msgid "Confirm {0} with your passkey."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:838
-#: passkeys/public/js/passkey_common.bundle.js:984
+#: passkeys/public/js/passkey_common.bundle.js:822
+#: passkeys/public/js/passkey_common.bundle.js:968
 msgid "Confirmation didn't complete."
 msgstr ""
 
@@ -564,8 +564,8 @@ msgstr ""
 msgid "Confirmation parameters must be an object."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:836
-#: passkeys/public/js/passkey_common.bundle.js:923
+#: passkeys/public/js/passkey_common.bundle.js:820
+#: passkeys/public/js/passkey_common.bundle.js:907
 #: passkeys/public/js/passkey_confirm.bundle.js:68
 #: passkeys/public/js/passkey_portal.bundle.js:112
 msgid "Confirmation was cancelled."
@@ -619,7 +619,7 @@ msgstr ""
 msgid "Couldn't open verification-code sign-in. Return to sign in or contact your administrator."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:858
+#: passkeys/public/js/passkey_common.bundle.js:842
 msgid "Couldn't reach the confirmation service — try again."
 msgstr ""
 
@@ -627,7 +627,7 @@ msgstr ""
 msgid "Couldn't reach the passkey service — try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:826
+#: passkeys/public/js/passkey_common.bundle.js:810
 msgid "Couldn't reach the server — try again."
 msgstr ""
 
@@ -651,12 +651,8 @@ msgstr ""
 msgid "Couldn't save your choice — please try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:854
+#: passkeys/public/js/passkey_common.bundle.js:838
 msgid "Couldn't start confirmation."
-msgstr ""
-
-#: passkeys/public/js/passkey_login.bundle.js:225
-msgid "Couldn't start passkey sign-in — try again or sign in another way."
 msgstr ""
 
 #: passkeys/public/js/passkey_manage_common.bundle.js:124
@@ -1051,7 +1047,7 @@ msgstr ""
 msgid "Manage in the WebAuthn Credential list"
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:701
+#: passkeys/public/js/passkey_common.bundle.js:685
 msgid "Manage passkeys"
 msgstr ""
 
@@ -1342,7 +1338,7 @@ msgstr ""
 msgid "Passkey confirmation could not be completed. Re-authenticate and begin again."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:853
+#: passkeys/public/js/passkey_common.bundle.js:837
 msgid "Passkey confirmation isn't available here."
 msgstr ""
 
@@ -1538,11 +1534,6 @@ msgstr ""
 
 #: passkeys/public/js/passkey_common.bundle.js:317
 msgid "Passkeys aren't available on this page."
-msgstr ""
-
-#: passkeys/public/js/passkey_login.bundle.js:217
-#: passkeys/public/js/passkey_login.bundle.js:247
-msgid "Passkeys aren't available right now."
 msgstr ""
 
 #: passkeys/ceremony.py:51 passkeys/confirm.py:322 passkeys/passkey.py:550
@@ -1942,7 +1933,7 @@ msgstr ""
 msgid "That didn't work — check your password and try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:976
+#: passkeys/public/js/passkey_common.bundle.js:960
 msgid "That didn't work — please try again."
 msgstr ""
 
@@ -1958,7 +1949,7 @@ msgstr ""
 msgid "That passkey couldn't be verified — try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:979
+#: passkeys/public/js/passkey_common.bundle.js:963
 msgid "That passkey didn't confirm it's you. Try again, or use your password."
 msgstr ""
 
@@ -1974,7 +1965,7 @@ msgstr ""
 msgid "That password didn't match — try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:1008
+#: passkeys/public/js/passkey_common.bundle.js:992
 msgid "That password wasn't right. Try again."
 msgstr ""
 
@@ -2003,7 +1994,7 @@ msgstr ""
 msgid "The RP ID this passkey was made for. It works only while the site's RP ID is exactly this value."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:1070
+#: passkeys/public/js/passkey_common.bundle.js:1054
 msgid "The action couldn't be confirmed — please try again."
 msgstr ""
 
@@ -2139,7 +2130,7 @@ msgstr ""
 msgid "This needs a fresh confirmation, but no confirmation engine is configured. See docs/custom-ui.md."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:883
+#: passkeys/public/js/passkey_common.bundle.js:867
 msgid "This needs you to confirm it's you, but this sign-in can't be confirmed with a passkey or password. Sign in again with your password or a passkey, then try again."
 msgstr ""
 
@@ -2197,11 +2188,11 @@ msgstr ""
 msgid "Too many attempts. Please try again later."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:1004
+#: passkeys/public/js/passkey_common.bundle.js:988
 msgid "Too many attempts. Try again later."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:1007
+#: passkeys/public/js/passkey_common.bundle.js:991
 #: passkeys/public/js/passkey_login.bundle.js:392
 #: passkeys/public/js/passkey_login.bundle.js:580
 msgid "Too many attempts. Wait a moment, then try again."
@@ -2412,11 +2403,11 @@ msgstr ""
 msgid "Waiting for your passkey."
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:965
+#: passkeys/public/js/passkey_common.bundle.js:949
 msgid "Waiting for your passkey…"
 msgstr ""
 
-#: passkeys/public/js/passkey_common.bundle.js:1060
+#: passkeys/public/js/passkey_common.bundle.js:1044
 msgid "We confirmed it's you, but the action still didn't go through — please try again."
 msgstr ""
 

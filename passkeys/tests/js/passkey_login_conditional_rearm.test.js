@@ -229,9 +229,12 @@ test("spent-state button click awaits re-begin before arming the WebAuthn gestur
 	assert.strictEqual(gets[0].publicKey.challenge[0], 2, "the gesture uses the fresh options pair");
 });
 
-test("failed click re-begin paints unavailable and the next click retries from scratch", async () => {
+test("a click whose fresh ceremony can't start shows the failure on the page, and the next click retries", async () => {
 	primeConditional();
 	mod.state.login.markSpent("sid-under-test");
+	const status = global.document.getElementById("passkey-login-status");
+	const statusText = fakeEl();
+	status.querySelector = (selector) => (selector === ".passkey-status__text" ? statusText : fakeEl());
 	let fetchCalls = 0;
 	global.fetch = function () {
 		fetchCalls += 1;
@@ -248,10 +251,9 @@ test("failed click re-begin paints unavailable and the next click retries from s
 	await tick();
 	assert.strictEqual(gets.length, 0, "a degraded begin never spends a WebAuthn gesture");
 	assert.strictEqual(mod.state.login.spent, true, "failed begin leaves the held state recoverable");
-	assert.strictEqual(
-		global.document.getElementById(C.LIVE_REGION_ID).textContent,
-		"Passkeys aren't available right now."
-	);
+	assert.strictEqual(statusText.textContent, C.LOGIN_STATES.failed.text, "the page shows the failure");
+	assert.strictEqual(status.className, "passkey-status passkey-status--error");
+	assert.strictEqual(global.document.getElementById(C.LIVE_REGION_ID).textContent, C.LOGIN_STATES.failed.text, "and says it once");
 
 	mod.onButtonClick();
 	await tick();

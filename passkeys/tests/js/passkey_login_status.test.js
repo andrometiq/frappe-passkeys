@@ -78,6 +78,20 @@ test("a visible failure persists until the next attempt (failure → waiting or 
 	assert.strictEqual(m.can("verifying"), true); // conditional retry
 });
 
+test("a failure is shown after the password step-up took over (idle → failed)", () => {
+	const m = new C.LoginStatus({ state: "verifying" });
+	m.to("idle"); // the uv-setup dialog takes over
+	assert.strictEqual(m.to("failed").text, C.loginStatusView("failed").text);
+	assert.strictEqual(m.state, "failed");
+});
+
+test("a new failure replaces an earlier one (cancelled → failed)", () => {
+	const m = new C.LoginStatus({ state: "cancelled" });
+	assert.strictEqual(m.to("failed").text, C.loginStatusView("failed").text);
+	assert.strictEqual(m.state, "failed");
+	assert.strictEqual(m.can("success"), false, "only a verify reaches success");
+});
+
 test("verifying → waiting is allowed (transparent ceremony_expired re-arm on the button)", () => {
 	const m = new C.LoginStatus({ state: "verifying" });
 	assert.strictEqual(m.can("waiting"), true);

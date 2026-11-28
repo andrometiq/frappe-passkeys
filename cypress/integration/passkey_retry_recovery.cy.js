@@ -102,7 +102,7 @@ chromium_only("passkey login retry recovery", () => {
 		});
 	});
 
-	it("shows unavailable after a failed pre-gesture re-begin and recovers on the next click", () => {
+	it("shows the failure after a failed pre-gesture re-begin and recovers on the next click", () => {
 		let beginCalls = 0;
 		cy.intercept("POST", "**/passkeys.passkey.begin_login", (req) => {
 			beginCalls += 1;
@@ -121,7 +121,7 @@ chromium_only("passkey login retry recovery", () => {
 
 		cy.get("#passkey-login-btn").click();
 		cy.wait("@begin").its("response.statusCode").should("eq", 503);
-		cy.get("#passkey-live-region").should("contain", "Passkeys aren't available right now");
+		cy.get("#passkey-login-status").should("be.visible").and("contain", "Couldn't use a passkey — sign in another way.");
 		cy.get("#login_email").should("be.visible");
 
 		cy.get("#passkey-login-btn").click();

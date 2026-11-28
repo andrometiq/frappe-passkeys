@@ -61,6 +61,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - `frappe.passkeys.call`/`confirm` reject with `network`, and
   `headless.register`/`listCredentials`/`renameCredential` with their documented codes, when the
   server can't be reached. Before, some steps rejected with the browser's raw error.
+- On the sign-in page, a passkey sign-in that can't start, or a password step-up that expired, now
+  shows a message. Before, nothing changed on screen.
 
 ### Documentation
 
