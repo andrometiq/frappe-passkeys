@@ -7,11 +7,19 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- A confirmation grant is read only from the `X-Passkey-Grant` header. Server tests that set
+  `frappe.local.form_dict["_passkey_grant"]` must send the header instead (see
+  `test_confirm_api.py`).
+
 ### Security
 
 - Exempting a user from passkey enforcement, removing the exemption, and resetting a user's grace
   sign-ins now write Activity Log events (`passkeys:enforcement_exemption_granted` / `_removed`,
   `passkeys:enforcement_grace_reset`).
+- The confirmation grant is no longer accepted as a form or query value, so it can't reach a
+  protected method's arguments or an access log.
 
 ### Fixed
 

@@ -36,7 +36,12 @@ from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import 
 	lock_passkey_mode_floor,
 )
 from passkeys.tests.committed_state import delete_fixture
-from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, arrange_saveable_system_settings
+from passkeys.tests.compat import (
+	IntegrationTestCase,
+	PinnedSiteRp,
+	arrange_saveable_system_settings,
+	present_grant,
+)
 from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 
 
@@ -346,7 +351,7 @@ class LockingReadTest(_SweptBase):
 				"payload_hash": session.payload_hash({"enabled": enabled}),
 			},
 		)
-		frappe.local.form_dict[session.GRANT_KWARG] = token
+		present_grant(token)
 
 	def test_endpoint_delete_guard_uses_locking_reads(self):
 		user = self._user()

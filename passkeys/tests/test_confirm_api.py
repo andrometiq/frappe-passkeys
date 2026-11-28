@@ -35,6 +35,7 @@ from passkeys.tests.compat import (
 	bust_system_settings_cache,
 	flush_settings_cache,
 	is_signed_out_by_frappe,
+	present_grant,
 )
 from passkeys.tests.factories import make_user, sign_in
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
@@ -129,8 +130,7 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		return confirm.verify_confirmation(state_id, credential)
 
 	def _attach_grant(self, token):
-		"""Present a grant token exactly as the client's retry does (header path)."""
-		frappe.local.form_dict[session.GRANT_KWARG] = token
+		present_grant(token)
 
 	# ======================================================================
 	# full round-trip: begin -> get -> verify -> grant
@@ -806,6 +806,24 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		with self.assertRaisesRegex(PasskeyConfirmationRequired, "Confirm it's you to continue."):
 			ship(order="ORD-9")
 
+	def test_a_grant_sent_as_a_form_value_is_not_accepted(self):
+		"""The grant is a bearer token read from the X-Passkey-Grant header only: as a form or
+		query value it would reach a protected method's arguments and access logs."""
+		user = self._user()
+		auth = self._enroll(user)
+		sign_in(user)
+
+		@confirm.passkey_protected(action="myapp.ship", bind_params=["order"])
+		def ship(order=None):
+			return {"shipped": order}
+
+		begun = self._begin("myapp.ship", params={"order": "ORD-9"})
+		token = self._verify(begun["state_id"], self._assert(auth, begun["options"]))["grant"]
+		self._request("/api/method/myapp.ship")
+		frappe.local.form_dict["_passkey_grant"] = token
+		with self.assertRaises(PasskeyConfirmationRequired):
+			ship(order="ORD-9")
+
 	# ======================================================================
 	# reauth_password reconciliation (improvisation 1)
 	# ======================================================================
@@ -953,7 +971,7 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 			},
 		)
 		self._request("/api/method/x")
-		frappe.local.form_dict[session.GRANT_KWARG] = token
+		present_grant(token)
 		self.assertFalse(
 			session.consume_passkey_grant(user, session.SET_PASSKEY_ONLY_ACTION, {"enabled": True})
 		)

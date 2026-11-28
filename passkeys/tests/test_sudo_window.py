@@ -15,7 +15,13 @@ from frappe.utils import set_request
 from passkeys import session, state
 from passkeys.errors import PasskeyConfirmationRequired
 from passkeys.tests.committed_state import delete_fixture
-from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, activity_log_count, flush_settings_cache
+from passkeys.tests.compat import (
+	IntegrationTestCase,
+	PinnedSiteRp,
+	activity_log_count,
+	flush_settings_cache,
+	present_grant,
+)
 from passkeys.tests.factories import make_credential, make_user, sign_in
 
 
@@ -39,7 +45,6 @@ class SudoWindowTest(PinnedSiteRp, IntegrationTestCase):
 		frappe.local.flags.pop("passkey_login", None)
 		frappe.local.flags.pop("passkeys_password_login", None)
 		frappe.local.form_dict.pop("cmd", None)
-		frappe.local.form_dict.pop(session.GRANT_KWARG, None)
 
 	def _user(self) -> str:
 		user = make_user()
@@ -256,7 +261,7 @@ class SudoWindowTest(PinnedSiteRp, IntegrationTestCase):
 				"payload_hash": session.payload_hash(params),
 			},
 		)
-		frappe.local.form_dict[session.GRANT_KWARG] = token
+		present_grant(token)
 		return token
 
 	def test_passkey_grant_consumed_once(self):

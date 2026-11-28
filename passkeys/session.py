@@ -37,7 +37,6 @@ SET_PASSKEY_ONLY_ACTION = "passkeys.set_passkey_only_login"
 FULL_SUDO_METHODS = ("password", "passkey", "reauth")
 
 GRANT_HEADER = "X-Passkey-Grant"
-GRANT_KWARG = "_passkey_grant"
 
 # Ending a user's sessions: rounds before it stops, pauses between marking tries while the cache
 # can't be reached, and the cache read chunk.
@@ -554,15 +553,8 @@ def _audit_grant(event: str, action: str, user: str, method: str) -> None:
 
 
 def _grant_token() -> str | None:
-	request = getattr(frappe.local, "request", None)
-	if request is not None:
-		headers = getattr(request, "headers", None)
-		if headers is not None:
-			token = headers.get(GRANT_HEADER)
-			if token:
-				return token
-	form = getattr(frappe.local, "form_dict", None)
-	return form.get(GRANT_KWARG) if form is not None else None
+	headers = getattr(getattr(frappe.local, "request", None), "headers", None)
+	return headers.get(GRANT_HEADER) if headers is not None else None
 
 
 def _raise_confirmation_required(

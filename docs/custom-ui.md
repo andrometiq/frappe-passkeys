@@ -434,10 +434,10 @@ loading, not while Desk is still routing its first page.
 For server tests, follow the enrollment, request, confirmation and grant helpers in
 [`test_confirm_api.py`](../passkeys/tests/test_confirm_api.py), using
 [`SoftAuthenticator`](../passkeys/tests/soft_authenticator.py) to produce a UV assertion
-for `begin_confirmation` → `verify_confirmation`. Present the returned grant in
-`X-Passkey-Grant` (or `frappe.local.form_dict["_passkey_grant"]`) in the same browser-session
-fixture before calling your decorated method. Test refusal without a grant and after reuse;
-these helpers run real verification and are test fixtures, not a production bypass.
+for `begin_confirmation` → `verify_confirmation`. Present the returned grant in the
+`X-Passkey-Grant` request header in the same browser-session fixture before calling your
+decorated method. Test refusal without a grant and after reuse; these helpers run real
+verification and are test fixtures, not a production bypass.
 
 ---
 

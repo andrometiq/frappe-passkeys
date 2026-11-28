@@ -24,6 +24,7 @@ __all__ = [
 	"bust_system_settings_cache",
 	"flush_settings_cache",
 	"is_signed_out_by_frappe",
+	"present_grant",
 ]
 
 
@@ -161,6 +162,26 @@ def arrange_saveable_system_settings(testcase):
 
 	testcase.addCleanup(_set, dict.fromkeys(blank))
 	_set({field: fallbacks[field] for field in blank})
+
+
+def present_grant(token: str) -> None:
+	"""Attach a confirmation grant as the client's retry does: the X-Passkey-Grant header,
+	added to this request's method, path and other headers."""
+	from frappe.utils import set_request
+
+	from passkeys.session import GRANT_HEADER
+
+	request = getattr(frappe.local, "request", None)
+	headers = [
+		(name, value)
+		for name, value in (request.headers.items() if request else ())
+		if name.lower() != GRANT_HEADER.lower()
+	]
+	set_request(
+		method=request.method if request else "POST",
+		path=request.path if request else "/",
+		headers=[*headers, (GRANT_HEADER, token)],
+	)
 
 
 def activity_log_count(filters: dict) -> int:

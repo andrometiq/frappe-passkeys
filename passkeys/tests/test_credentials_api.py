@@ -15,7 +15,7 @@ from passkeys import session, state
 from passkeys.api import credentials
 from passkeys.errors import ImpersonatedSessionRefused, PasskeyConfirmationRequired
 from passkeys.tests.committed_state import delete_fixture
-from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, arrange_mode_floor
+from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, arrange_mode_floor, present_grant
 from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 
 
@@ -53,7 +53,7 @@ class CredentialManagementTest(PinnedSiteRp, IntegrationTestCase):
 				"payload_hash": session.payload_hash(params),
 			},
 		)
-		frappe.local.form_dict[session.GRANT_KWARG] = token
+		present_grant(token)
 
 	# ---- list + ownership ------------------------------------
 
@@ -389,7 +389,7 @@ class CredentialManagementTest(PinnedSiteRp, IntegrationTestCase):
 					"payload_hash": fingerprint,
 				},
 			)
-			frappe.local.form_dict[session.GRANT_KWARG] = token
+			present_grant(token)
 
 			# 3) retry with the grant → the toggle persists
 			result = credentials.set_passkey_only_login(enabled)
