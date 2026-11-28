@@ -169,7 +169,7 @@ test("portal confirm: direct password route opens and Esc rejects instead of han
 	await assert.rejects(pending, (err) => err.code === C.CONFIRM_CODES.USER_CANCELLED);
 });
 
-test("portal confirm: password error remains visible on the retry prompt", async () => {
+test("portal confirm: password error remains visible on the retry prompt, spoken once by its own alert", async () => {
 	global.document = makeDoc();
 	const ui = mod.makeConfirmUI();
 	const first = ui.collectPassword({ action: "myapp.pay", actionLabel: "Pay invoice" });
@@ -184,6 +184,9 @@ test("portal confirm: password error remains visible on the retry prompt", async
 	overlay = global.document.body.children[0];
 	const error = findLastNode(overlay, (n) => (n.className || "").includes("passkey-confirm-msg"));
 	assert.strictEqual(error.textContent, "That password wasn't right. Try again.");
+	assert.strictEqual(error.getAttribute("role"), "alert");
+	assert.strictEqual(findNode(global.document.body, (n) => n.id === C.LIVE_REGION_ID), null,
+		"spoken once, by the dialog's own alert: not copied to the page's live region");
 	pressEscape();
 	await assert.rejects(retry, (err) => err.code === C.CONFIRM_CODES.USER_CANCELLED);
 });

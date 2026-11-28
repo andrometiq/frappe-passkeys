@@ -178,7 +178,6 @@
 				passwordMessage = message;
 				var box = modal && modal.body.querySelector(".passkey-confirm-msg");
 				if (box) box.textContent = message;
-				announce(message);
 			},
 			done: function () {
 				pendingReject = null;

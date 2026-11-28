@@ -4,9 +4,9 @@
 // user cancels it, the dialog stays as it was, with no error. Closing the dialog or choosing
 // the code cancels the request, and an autofill request is paused while the dialog is open. Once
 // an assertion is posted, the dialog can't be closed until the verify settles. setDialogError
-// paints the dialog's alert AND announces it, so a failure must reach the live region exactly
-// once (a second announce() made screen readers hear it twice), and a failed verify must release
-// the ceremony so the user can retry.
+// paints the dialog's own role=alert line, which speaks it; the page's live region stays out of
+// it, so screen readers hear a failure once. A failed verify must release the ceremony so the
+// user can retry.
 //
 //   node --test passkeys/tests/js
 
@@ -127,7 +127,12 @@ test("second factor: a refused or cancelled automatic sheet leaves today's dialo
 	}
 });
 
-test("second factor: a verify with no recognised status shows and announces the error once, then allows a retry", async () => {
+// The dialog's error line is its role=alert: the one channel that speaks a dialog error.
+function isSpokenByDialogAlert(root) {
+	return /class="passkey-dialog-error" role="alert"/.test(root.querySelector(".passkey-dialog-body").innerHTML);
+}
+
+test("second factor: a verify with no recognised status shows the error, spoken once by the dialog's own alert, then allows a retry", async () => {
 	let verifyCalls = 0;
 	install({
 		credentialsGet: () => Promise.resolve({ toJSON: () => ({ id: "cred-1" }) }),
@@ -138,7 +143,8 @@ test("second factor: a verify with no recognised status shows and announces the 
 	const { root, primary } = lastDialog();
 	await tick(); await tick(); await tick();
 	assert.strictEqual(root.querySelector(".passkey-dialog-error").textContent, VERIFY_FAILED);
-	assert.strictEqual(announced.filter((m) => m === VERIFY_FAILED).length, 1, "announced exactly once");
+	assert.ok(isSpokenByDialogAlert(root));
+	assert.ok(!announced.includes(VERIFY_FAILED), "not copied to the page's live region");
 
 	primary.click();
 	await tick(); await tick(); await tick();
@@ -164,7 +170,7 @@ test("second factor: a dialog's progress line is not painted as an error, and an
 	buttonLabelled("Cancel").click();
 });
 
-test("second factor: a cancelled passkey prompt after a click is shown and announced once", async () => {
+test("second factor: a cancelled passkey prompt after a click is shown, spoken once by the dialog's own alert", async () => {
 	install({
 		credentialsGet: () => Promise.reject(notAllowed()),
 		call: () => assert.fail("no verify call after a cancelled prompt"),
@@ -178,7 +184,8 @@ test("second factor: a cancelled passkey prompt after a click is shown and annou
 	await tick(); await tick();
 	const message = root.querySelector(".passkey-dialog-error").textContent;
 	assert.ok(message, "the error is painted in the dialog");
-	assert.strictEqual(announced.filter((m) => m === message).length, 1, "announced exactly once");
+	assert.ok(isSpokenByDialogAlert(root));
+	assert.ok(!announced.includes(message), "not copied to the page's live region");
 });
 
 test("second factor: an expired ceremony adopts the server's re-armed state for the retry", async () => {
@@ -583,7 +590,7 @@ test("second factor: a verify with no answer is aborted after 30 seconds, and th
 		clock.advance(1);
 		assert.strictEqual(calls[0].aborted, 1, "the request is aborted at the limit");
 		assert.strictEqual(root.querySelector(".passkey-dialog-error").textContent, TOO_LONG);
-		assert.deepStrictEqual(announced, [TOO_LONG], "announced once");
+		assert.deepStrictEqual(announced, [], "spoken once, by the dialog's own alert");
 		assert.ok(lastDialogButtons().every((b) => b.disabled === false), "the dialog unlocks");
 		await tick(); await tick();
 		assert.strictEqual(root.querySelector(".passkey-dialog-error").textContent, TOO_LONG, "the aborted request's failure doesn't replace it");

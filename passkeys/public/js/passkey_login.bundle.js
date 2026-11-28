@@ -823,7 +823,6 @@
 	function setDialogError(root, msg, isProgress) {
 		var el = root.querySelector(".passkey-dialog-error");
 		if (el) { el.textContent = msg; el.className = "passkey-dialog-error" + (isProgress ? " passkey-dialog-error--progress" : ""); }
-		announce(msg);
 	}
 
 	// ----------------------------------------------------------- error paths / UX

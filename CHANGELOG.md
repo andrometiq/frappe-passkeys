@@ -64,6 +64,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - On the sign-in page, a passkey sign-in that can't start, or a password step-up that expired, now
   shows a message. Before, nothing changed on screen.
 - The sign-in dialogs' close button now reads "Cancel", and "Verifying…" is no longer shown in red.
+- Screen readers now hear a sign-in or confirmation dialog's error once. Before, it was also copied
+  to the page's announcement region.
 
 ### Documentation
 

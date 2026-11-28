@@ -100,7 +100,7 @@
 		function showMessage(msg) {
 			var box = dialog && messageBox();
 			if (box) box.textContent = msg;
-			C.announce(document, msg);
+			else C.announce(document, msg);
 		}
 
 		function primaryBtn() {

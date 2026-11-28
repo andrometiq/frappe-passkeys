@@ -137,7 +137,7 @@ test("C3: collectPassword self-creates the dialog on the straight-to-password ro
 	assert.ok(password.$input.className.includes("passkey-confirm-pw"));
 });
 
-test("a wrong-password message stays in the re-rendered prompt until the next submit", async () => {
+test("a wrong-password message stays in the re-rendered prompt until the next submit, spoken once by its own alert", async () => {
 	const doc = makeDoc();
 	const Dialog = makeDialogClass();
 	global.document = doc;
@@ -156,6 +156,7 @@ test("a wrong-password message stays in the re-rendered prompt until the next su
 	assert.ok(box, "the re-rendered prompt has a message box");
 	assert.strictEqual(box.textContent, message, "the error survives the re-render");
 	assert.strictEqual(box.getAttribute("role"), "alert", "the error box is announced as an alert");
+	assert.notStrictEqual(doc.getElementById(C.LIVE_REGION_ID).textContent, message, "spoken once, by the dialog's own alert");
 
 	Dialog.instances[0].get_primary_btn().handlers.click();
 	assert.strictEqual(await retry, "", "submit resolves the retry");
@@ -168,6 +169,17 @@ test("a wrong-password message stays in the re-rendered prompt until the next su
 	Dialog.instances[0].fields_dict.password.$input.handlers.keydown({ key: "Enter", preventDefault() {} });
 	entered = await viaEnter;
 	assert.strictEqual(entered, "secret", "Enter submits the password field");
+});
+
+test("before its dialog exists, the desk prompt speaks through the page's live region", () => {
+	const doc = makeDoc();
+	global.document = doc;
+	Object.defineProperty(globalThis, "navigator", { configurable: true, value: {}, writable: true }); // Node 21+: getter-only global
+	global.window = { frappe: { passkeys_common: C, ui: { Dialog: makeDialogClass() } } };
+	delete require.cache[require.resolve("../../public/js/passkey_confirm.bundle.js")];
+	const ui = require("../../public/js/passkey_confirm.bundle.js").makeDialogUI();
+	ui.announce("Waiting for your passkey…");
+	assert.strictEqual(doc.getElementById(C.LIVE_REGION_ID).textContent, "Waiting for your passkey…");
 });
 
 test("the desk dialog opens without the fade, so it is on screen when the engine opens the prompt", () => {
