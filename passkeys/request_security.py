@@ -16,7 +16,7 @@ from passkeys import state
 
 def rate_limit(*, limit: int, seconds: int, identifier_limit: int | None = None):
 	"""Keep core's per-address limit and add an endpoint-scoped IPv6 /64 counter. With
-	``identifier_limit``, each ``usr`` is also counted per address: one account's retries stop at
+	``identifier_limit``, each ``usr`` is also counted per address: retries of one login name stop at
 	``identifier_limit`` without spending the address's ``limit``, which still caps a user-name spray."""
 
 	def decorate(function):

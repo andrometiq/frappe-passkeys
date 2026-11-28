@@ -38,7 +38,7 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 - With Passkey as Second Factor on, people who share one internet address, such as an office, are
   no longer turned away at busy times. The password step allowed 10 sign-ins a minute per address;
-  it now allows 60 a minute per address and 10 a minute per account at one address. The login
+  it now allows 60 a minute per address and 10 a minute per login name at one address. The login
   page now gets its passkey settings with the page, so a busy minute can no longer drop the passkey
   step and leave an enrolled user's password refused.
 - Error Log rows for a refused wrong-host request, for failures while loading Desk or a page, and
