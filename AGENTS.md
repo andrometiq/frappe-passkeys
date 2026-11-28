@@ -61,11 +61,18 @@ commit style, the exact test commands, releases). This guide owns the code map a
 - `passkeys/state.py`: the single-use `passkeys:*` ceremony / sudo / grant / uv-setup store. Raw
   `redis.Redis` ops, JSON values, single owner, atomic single-use consume.
 - `passkeys/session.py`, `passkeys/auth_hooks.py`, `passkeys/boot.py`, `passkeys/cookie_determinism.py`:
-  the hook-path modules (sudo-window seed/clear, `passkey_only_login` veto + System Settings guard,
-  boot flag + nudge state, `after_request` sid-reseed strip). All `webauthn`-free by rule.
+  the hook-path modules (sudo-window seed/clear; `passkey_only_login` veto + System Settings guard;
+  boot flag, nudge state, and the enforcement rung, scope and per-user state; `after_request`
+  sid-reseed strip). All `webauthn`-free by rule.
 - `passkeys/posture.py`, `passkeys/enforcement_admin.py`: the admin security-posture verdict (pure
   `classify_posture` + config-reading builder) and the System-Manager-only stuck-user recovery
   endpoints (per-user exemption, grace reset).
+- `passkeys/notifications.py`: credential-change emails, the Activity Log rows and risk events
+  (`passkeys:<event>`, public names) and the incapable-device admin advisory. `webauthn`-free;
+  DocType events call it.
+- `passkeys/request_security.py`, `rp_admin.py`, `aaguid.py`, `recovery.py`: guest rate limits (IPv6
+  /64) and argument normalization; RP-change impact and stale-passkey removal; AAGUID → provider
+  name; console-only lockout recovery.
 - `passkeys/well_known.py`: guest-readable well-known documents (Android `assetlinks.json`, iOS
   `apple-app-site-association`, W3C `passkey-endpoints`).
 - `passkeys/passkeys/doctype/`: persisted domain objects — `passkey_settings` (the single config
