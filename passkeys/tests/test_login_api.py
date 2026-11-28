@@ -697,11 +697,15 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 	def test_spoofed_host_headers_never_widen_the_accepted_origins_or_rp_id(self):
 		"""RP ID and origins come from pinned settings only, never from the request: an
 		assertion made on a sibling subdomain, or for another RP ID, is refused even when
-		Host and X-Forwarded-Host name it. The blank-RP-ID rows pin the host_name fallback."""
+		Host and X-Forwarded-Host name it, or the request's Origin names that subdomain.
+		The blank-RP-ID rows pin the host_name fallback."""
 		self.addCleanup(set_request, method="POST", path="/")
 		user = self._user()
 		auth, _handle = self._enroll(user)
+		origin_headers = (*SPOOFED_HOST_HEADERS, ("Origin", SPOOFED_BASE_URL))
 		for rp_setting, host_name in ((RP_ID, ""), ("", ORIGIN)):
+			frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", rp_setting)
+			flush_settings_cache()
 			for rp_id, origin in ((RP_ID, f"https://{SPOOFED_HOST}"), (SPOOFED_HOST, ORIGIN)):
 				with (
 					self.subTest(rp_setting=rp_setting, rp_id=rp_id, origin=origin),
@@ -709,8 +713,6 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 				):
 					frappe.cache.delete_keys("rl:")
 					frappe.set_user("Guest")
-					frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", rp_setting)
-					flush_settings_cache()
 					begun, binder = self._begin(headers=SPOOFED_HOST_HEADERS, base_url=SPOOFED_BASE_URL)
 					self.assertEqual(begun.get("options", {}).get("rpId"), RP_ID)
 					credential = auth.assertion(
@@ -725,6 +727,26 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 							base_url=SPOOFED_BASE_URL,
 						)
 					self.assertEqual(frappe.session.user, "Guest")
+			with (
+				self.subTest(rp_setting=rp_setting, origin_header=SPOOFED_BASE_URL),
+				patch.dict(frappe.conf, {**REQUEST_HOST_URL_CONF, "host_name": host_name}),
+			):
+				frappe.cache.delete_keys("rl:")
+				frappe.set_user("Guest")
+				# begin's request-host check refuses it; a resolver that trusted it would pass both legs
+				with self.assertRaises(frappe.AuthenticationError):
+					begun, binder = self._begin(headers=origin_headers, base_url=SPOOFED_BASE_URL)
+					credential = auth.assertion(
+						challenge_b64=begun["options"]["challenge"], rp_id=RP_ID, origin=SPOOFED_BASE_URL
+					)
+					self._verify(
+						begun["state_id"],
+						credential,
+						binder,
+						headers=origin_headers,
+						base_url=SPOOFED_BASE_URL,
+					)
+				self.assertEqual(frappe.session.user, "Guest")
 
 	def test_lower_sign_count_is_flagged_or_refused_by_setting_and_a_replay_is_refused(self):
 		"""Hard-fail on Sign Count Regression at passwordless sign-in: off, a lower counter
