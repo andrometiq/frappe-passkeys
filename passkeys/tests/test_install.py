@@ -3,6 +3,7 @@
 
 """Install / uninstall hooks, the native-core handover switch, and credential export / import."""
 
+import base64
 import json
 import os
 import stat
@@ -260,30 +261,50 @@ class TestCredentialExportImport(PinnedSiteRp, IntegrationTestCase):
 		self.assertGreaterEqual(summary["credentials_skipped"], 1)
 		self.assertGreaterEqual(summary["handles_skipped"], 1)
 
-	def test_import_cleans_transports_and_label_as_an_insert(self):
-		"""A signed export is still client data at its source: the import cleans it as an insert."""
+	def test_import_cleans_a_row_as_an_insert(self):
+		"""A signed export is still client data at its source, and one written before the upgrade
+		holds values as they were then sent: the import cleans them as an insert, and a re-run
+		compares the export as the insert cleaned it, so it skips the rows it created."""
+		client_data = base64.urlsafe_b64encode(b'{"type":"webauthn.create"}').rstrip(b"=").decode()
+		cleaned = {
+			"transports": ('["nfc", "<svg onload=alert(1)>"]', '["nfc"]'),
+			"label": ("Key <svg onload=alert(1)//", "Key svg onload=alert(1)//"),
+			"rp_id": (" EXAMPLE.com", "example.com"),
+			"client_data_json": (f"{client_data[:5]}<!>{client_data[5:]}==", client_data),
+		}
+		addresses = {"203.0.113.8:443": "203.0.113.8", "<img src=x>": None}
 		user = self._make_user()
-		cred = make_credential(user)
+		credentials = {make_credential(user).credential_id_sha256: address for address in addresses}
 		make_handle(user)
 		path = install.export_credentials(self._export_path())
 		with open(path) as fh:
 			data = json.load(fh)
-		row = next(r for r in data["credentials"] if r["credential_id_sha256"] == cred.credential_id_sha256)
-		row["transports"] = '["nfc", "<svg onload=alert(1)>"]'
-		row["label"] = "Key <svg onload=alert(1)//"
+		for row in data["credentials"]:
+			if row["credential_id_sha256"] in credentials:
+				row.update({field: values[0] for field, values in cleaned.items()})
+				row["last_used_ip"] = credentials[row["credential_id_sha256"]]
 		self._dump(data, path)
 		frappe.db.delete("WebAuthn Credential", {"user": user})
 
 		summary = install.import_credentials(path, allow_existing=True)
-		self.assertEqual(summary["credentials_created"], 1)
-		restored = frappe.db.get_value(
-			"WebAuthn Credential", {"user": user}, ["transports", "label"], as_dict=True
-		)
-		self.assertEqual((restored.transports, restored.label), ('["nfc"]', "Key svg onload=alert(1)//"))
-		# A re-run compares the export as the insert cleaned it, so it skips the row it created.
+		self.assertEqual(summary["credentials_created"], 2)
+		for sha256, address in credentials.items():
+			restored = frappe.db.get_value(
+				"WebAuthn Credential",
+				{"credential_id_sha256": sha256},
+				[*cleaned, "last_used_ip"],
+				as_dict=True,
+			)
+			self.assertEqual(
+				restored,
+				{
+					**{field: values[1] for field, values in cleaned.items()},
+					"last_used_ip": addresses[address],
+				},
+			)
 		summary = install.import_credentials(path, allow_existing=True)
 		self.assertEqual(summary["credentials_created"], 0)
-		self.assertGreaterEqual(summary["credentials_skipped"], 1)
+		self.assertGreaterEqual(summary["credentials_skipped"], 2)
 		self.assertEqual([line for line in summary["rejected"] if repr(user) in line], [])
 
 	def test_allow_existing_rejects_weaker_existing_credential(self):

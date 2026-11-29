@@ -107,7 +107,7 @@ upgrade keep the name as it was. The address a sign-in records as a passkey's la
 in the "passkey added" email, is kept only as an IP address (Frappe takes it from the first
 `X-Forwarded-For` entry): a forwarded `IP:port` keeps the IP, anything else is left out, and the
 upgrade does the same to stored ones. The client data is stored re-encoded from the bytes that were
-verified.
+verified. An import stores both the same way.
 
 **Assertions must belong to the expected user.** A passwordless login resolves the account from
 the assertion's `userHandle` and requires the credential to belong to it. When the user is known

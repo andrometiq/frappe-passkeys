@@ -1,6 +1,7 @@
 # Copyright (c) 2026, Frappe Passkeys Contributors
 # License: MIT. See LICENSE
 
+import base64
 import re
 
 import frappe
@@ -9,7 +10,7 @@ from frappe.model import display_fieldtypes
 from frappe.model.document import Document
 from frappe.utils import cint, cstr, escape_html, strip_html
 
-from passkeys import policy
+from passkeys import ceremony, policy
 from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import lock_login_floor
 from passkeys.session import ReadOnlyWhileImpersonated, end_sessions
 
@@ -37,13 +38,25 @@ def clean_label(label: str) -> str:
 	return re.sub(r"[<>]", "", strip_html(label)).strip()[:LABEL_MAX_LENGTH]
 
 
+def clean_client_data_json(value: str) -> str:
+	"""A registration's client data as stored: re-encoded from the bytes the WebAuthn library
+	decodes it to (padding added, other characters dropped)."""
+	if not value:
+		return value
+	return base64.urlsafe_b64encode(base64.urlsafe_b64decode(f"{value}===")).rstrip(b"=").decode()
+
+
 def as_inserted(row: dict) -> dict:
-	"""``row`` with the label and transports an insert stores, which come from the browser."""
+	"""``row`` with the values an insert cleans: the RP ID, and those the browser or the request
+	sent."""
 	label = row.get("label")
 	return {
 		**row,
+		"rp_id": policy.normalize_rp_id(row.get("rp_id")),
 		"label": clean_label(label) if label else label,
 		"transports": policy.clean_stored_transports(row.get("transports")),
+		"last_used_ip": ceremony.clean_ip_address(row.get("last_used_ip")),
+		"client_data_json": clean_client_data_json(row.get("client_data_json")),
 	}
 
 
@@ -53,6 +66,8 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 		if self.is_new():
 			self.rp_id = policy.normalize_rp_id(self.rp_id)
 			self.transports = policy.clean_stored_transports(self.transports)
+			self.last_used_ip = ceremony.clean_ip_address(self.last_used_ip)
+			self.client_data_json = clean_client_data_json(self.client_data_json)
 		self._sanitize_label()
 		self._enforce_write_once_invariants()
 		if self._is_disabling():

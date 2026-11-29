@@ -199,7 +199,7 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - A passkey's last-use address, and the address in the "passkey added" email, is kept only as an IP
   address: a forwarded `IP:port` keeps the IP, anything else the first `X-Forwarded-For` entry
   carried is left out, and the upgrade does the same to stored values. A registration's client data
-  is stored re-encoded from the bytes that were verified.
+  is stored re-encoded from the bytes that were verified. An import stores both the same way.
 - With System Settings **Force User to Reset Password** on, the app's own sign-in steps reset an
   expired password only after every factor: a passkey holder gets the reset after the passkey, in
   place of the session, where before it came after the password alone. The reset link now goes out
