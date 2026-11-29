@@ -185,6 +185,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   names (`internal`, `hybrid`, …), at registration and on import, and the upgrade drops anything else
   from stored passkeys. Before, any text the browser sent was stored, where a Desk page could show it
   as markup.
+- With System Settings **Force User to Reset Password** on, the password step of the two-step
+  sign-in no longer hands out a reset link for an expired password before the passkey: a passkey
+  holder gets it after the passkey, in place of the session. Before, it came after the password
+  alone.
 - The credential export that an uninstall writes to the site's private files now has 16 random
   characters in its name after the timestamp, so the name can't be guessed from the uninstall time.
 - A site-cache clear no longer resets the app's rate limits or the password-confirmation lock, and

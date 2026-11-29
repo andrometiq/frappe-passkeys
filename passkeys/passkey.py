@@ -305,14 +305,6 @@ def login_with_password(usr: str, pwd: str):
 	# tracker accounting, uniform failures, Administrator handling — never reimplemented
 	login_manager.authenticate(user=request_security.normalize_login_identifier(usr), pwd=pwd)
 	user = login_manager.user
-	if login_manager.force_user_to_reset_password():
-		reset_doc = frappe.get_doc("User", user)
-		frappe.local.response["redirect_to"] = reset_doc._reset_password(
-			send_email=False, password_expired=True
-		)
-		frappe.local.response["message"] = "Password Reset"
-		return None
-
 	credentials = ceremony.usable_credentials(user)
 	if credentials:
 		_dispatch_passkey_second_factor(user, pwd, credentials, settings, should_run_2fa(user))
@@ -324,6 +316,8 @@ def login_with_password(usr: str, pwd: str):
 	# Plain login. The flag makes seed_sudo_window classify it "password": this path is not
 	# /api/method/login, so the core-path heuristic would otherwise seed "external".
 	frappe.form_dict.pop("pwd", None)
+	if _reset_expired_password(user):
+		return None
 	frappe.local.flags.passkey_login = False
 	frappe.local.flags.passkeys_password_login = True
 	_mint_session(user)
@@ -420,8 +414,22 @@ def verify_second_factor(state_id: str, credential: object):
 	)
 	frappe.local.flags.passkey_login = True
 	ceremony.require_current_rp(record, error=CeremonyExpired)
+	if _reset_expired_password(user):
+		return None
 	_mint_session(user)
 	return None
+
+
+def _reset_expired_password(user: str) -> bool:
+	"""Core's forced reset, run only where a session would be minted, after every factor: no
+	session, and the reset link in the response, as before."""
+	login_manager = _request_login_manager()
+	login_manager.user = user
+	if not login_manager.force_user_to_reset_password():
+		return False
+	link = frappe.get_doc("User", user)._reset_password(send_email=False, password_expired=True)
+	frappe.local.response.update(redirect_to=link, message="Password Reset")
+	return True
 
 
 def _reauthenticate_before_mint(record) -> None:

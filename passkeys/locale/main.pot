@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 23:41+0553\n"
-"PO-Revision-Date: 2026-11-29 23:41+0553\n"
+"POT-Creation-Date: 2026-11-29 23:50+0553\n"
+"PO-Revision-Date: 2026-11-29 23:50+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -160,11 +160,11 @@ msgstr ""
 msgid "A user cannot satisfy passkey enrollment enforcement"
 msgstr ""
 
-#: passkeys/passkey.py:506
+#: passkeys/passkey.py:514
 msgid "A verification code could not be started for this sign-in."
 msgstr ""
 
-#: passkeys/passkey.py:494
+#: passkeys/passkey.py:502
 msgid "A verification code is not available for this sign-in."
 msgstr ""
 
@@ -1386,13 +1386,13 @@ msgstr ""
 #: passkeys/passkey.py:176 passkeys/passkey.py:184 passkeys/passkey.py:186
 #: passkeys/passkey.py:190 passkeys/passkey.py:197 passkeys/passkey.py:221
 #: passkeys/passkey.py:224 passkeys/passkey.py:246 passkeys/passkey.py:255
-#: passkeys/passkey.py:388 passkeys/passkey.py:394 passkeys/passkey.py:397
-#: passkeys/passkey.py:433 passkeys/passkey.py:435 passkeys/passkey.py:486
-#: passkeys/passkey.py:491 passkeys/passkey.py:655 passkeys/passkey.py:658
+#: passkeys/passkey.py:382 passkeys/passkey.py:388 passkeys/passkey.py:391
+#: passkeys/passkey.py:441 passkeys/passkey.py:443 passkeys/passkey.py:494
+#: passkeys/passkey.py:499 passkeys/passkey.py:663 passkeys/passkey.py:666
 msgid "Passkey could not be verified."
 msgstr ""
 
-#: passkeys/passkey.py:449
+#: passkeys/passkey.py:457
 msgid "Passkey could not be verified. Please sign in again."
 msgstr ""
 
@@ -1611,7 +1611,7 @@ msgstr ""
 msgid "Passkeys aren't available on this page."
 msgstr ""
 
-#: passkeys/ceremony.py:51 passkeys/confirm.py:320 passkeys/passkey.py:550
+#: passkeys/ceremony.py:51 passkeys/confirm.py:320 passkeys/passkey.py:558
 msgid "Passkeys aren't set up for this site."
 msgstr ""
 
@@ -1639,7 +1639,7 @@ msgstr ""
 msgid "Passkeys let you sign in with your fingerprint, face, screen lock, or a security key — no password to type."
 msgstr ""
 
-#: passkeys/passkey.py:528
+#: passkeys/passkey.py:536
 msgid "Passkeys require this site's encryption key. Contact your administrator."
 msgstr ""
 
@@ -2041,7 +2041,7 @@ msgstr ""
 msgid "That passkey didn't work here — it may have been removed. Sign in another way on this page, then add a new passkey."
 msgstr ""
 
-#: passkeys/passkey.py:470
+#: passkeys/passkey.py:478
 msgid "That passkey didn't work — please try again."
 msgstr ""
 
@@ -2055,7 +2055,7 @@ msgstr ""
 
 #: passkeys/api/registration.py:93 passkeys/ceremony.py:125
 #: passkeys/confirm.py:376 passkeys/passkey.py:116 passkeys/passkey.py:219
-#: passkeys/passkey.py:242 passkeys/passkey.py:391 passkeys/passkey.py:489
+#: passkeys/passkey.py:242 passkeys/passkey.py:385 passkeys/passkey.py:497
 #: passkeys/public/js/passkey_common.bundle.js:322
 #: passkeys/public/js/passkey_manage_common.bundle.js:86
 msgid "That took too long — please try again."
@@ -2367,7 +2367,7 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: passkeys/passkey.py:619
+#: passkeys/passkey.py:627
 msgid "Unknown enforcement event."
 msgstr ""
 

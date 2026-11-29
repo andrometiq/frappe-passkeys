@@ -126,7 +126,8 @@ password *login*). Source: `passkeys/passkey.py:complete_uv_setup`.
 Rate limit: **5 / 300 s / IP**. Guest.
 
 - **Args**: `setup_id` (from the `UVSetupRequired` body), `pwd` (string).
-- **Success** `200`: the core login envelope (session minted).
+- **Success** `200`: the core login envelope (session minted); for an expired password,
+  `message: "Password Reset"` with `redirect_to` instead, and no session.
 - **Errors**: `CeremonyExpired` (401, including a missing/changed RP in setup state);
   `CredentialNotForThisSite` (401, the passkey was made for another RP; don't Signal it);
   `AuthenticationError` (401, incl. wrong password — throttled at 5 / 900 s / user).
@@ -156,7 +157,9 @@ login name at one IP. Guest.
   assertion request and `verification.fallback.otp` says whether a one-time-code
   fallback is offered; otherwise it is core's OTP/SMS/Email envelope, or a plain
   `"Logged In"` (System Users) or `"No App"` (Website Users), with `home_page`. An expired
-  password returns `message: "Password Reset"` with `redirect_to`.
+  password (System Settings **Force User to Reset Password**) returns `message: "Password Reset"`
+  with `redirect_to` and no session, but only on the plain arm; a passkey holder gets it from
+  `verify_second_factor`, after the passkey.
 - **Errors**: `AuthenticationError` (401, incl. mode-off and bad password — uniform,
   "wrong password ⇒ no challenge"). Under **Disable Username/Password Login** it answers
   `AuthenticationError` ("Password sign-in is turned off for this site.").

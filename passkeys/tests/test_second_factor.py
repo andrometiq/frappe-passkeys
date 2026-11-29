@@ -925,6 +925,48 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		self.assertEqual((window or {}).get("seeded_by"), "password")
 
 	# ======================================================================
+	# core's forced password reset runs only where a session would be minted
+	# ======================================================================
+
+	def _expire_password(self, user):
+		from frappe.utils import add_days, today
+
+		arrange_settings(self, doctype="System Settings", force_user_to_reset_password=1)
+		frappe.db.set_value("User", user, "last_password_reset_date", add_days(today(), -10))
+
+	def _assert_reset_link_and_no_session(self, user):
+		response = frappe.local.response
+		self.assertEqual(response.get("message"), "Password Reset")
+		self.assertIn("/update-password?key=", response.get("redirect_to") or "")
+		self.assertIn("password_expired=true", response["redirect_to"])
+		self.assertTrue(frappe.db.get_value("User", user, "reset_password_key"))
+		self.assertEqual(frappe.session.user, "Guest")
+		self.assertFalse(frappe.db.exists("Sessions", {"user": user}))
+
+	def test_an_expired_password_gets_the_reset_link_only_after_the_passkey(self):
+		"""The password alone never yields a reset link for a passkey holder: the second factor
+		comes first, as in v16's core login, and then the link replaces the session."""
+		user = self._user()
+		auth = self._enroll(user)
+		self._expire_password(user)
+
+		resp, binder = self._leg1(user, PWD)
+		self.assertEqual(resp["verification"]["method"], "Passkey")
+		self.assertNotIn("redirect_to", resp)
+		self.assertNotEqual(resp.get("message"), "Password Reset")
+		self.assertFalse(frappe.db.get_value("User", user, "reset_password_key"))
+
+		credential = self._assert(auth, resp["verification"]["options"], sign_count=7)
+		self._leg2(resp["tmp_id"], credential, binder)
+		self._assert_reset_link_and_no_session(user)
+
+	def test_an_expired_password_on_the_plain_arm_gets_the_reset_link(self):
+		user = self._user()  # no passkey, no 2FA role: the password is the whole sign-in
+		self._expire_password(user)
+		self._leg1(user, PWD)
+		self._assert_reset_link_and_no_session(user)
+
+	# ======================================================================
 	# a failed leg-2 passkey feeds core's LoginAttemptTracker
 	# ======================================================================
 
