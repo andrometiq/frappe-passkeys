@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 13:47+0553\n"
-"PO-Revision-Date: 2026-11-29 13:47+0553\n"
+"POT-Creation-Date: 2026-11-29 14:11+0553\n"
+"PO-Revision-Date: 2026-11-29 14:11+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -102,7 +102,7 @@ msgstr ""
 msgid "A WebAuthn user handle is immutable."
 msgstr ""
 
-#: passkeys/confirm.py:479
+#: passkeys/confirm.py:476
 msgid "A confirmation action is required."
 msgstr ""
 
@@ -110,7 +110,7 @@ msgstr ""
 msgid "A custom app can register its own auth hooks or login endpoints, which cannot be detected deterministically."
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:258
+#: passkeys/public/js/passkey_confirm.bundle.js:263
 msgid "A method is required."
 msgstr ""
 
@@ -244,7 +244,7 @@ msgid "After a password sign-in, let the browser save a passkey automatically, w
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:153
-#: passkeys/public/js/passkey_portal.bundle.js:259
+#: passkeys/public/js/passkey_portal.bundle.js:262
 msgid "After this, only a passkey signs you in to this account; your password and email links won't. Keep at least two passkeys. If you lose all of them, ask your administrator to turn your password back on."
 msgstr ""
 
@@ -284,7 +284,7 @@ msgstr ""
 msgid "Always require a passkey from System Managers"
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:254
+#: passkeys/public/js/passkey_confirm.bundle.js:259
 msgid "An action is required."
 msgstr ""
 
@@ -409,9 +409,9 @@ msgstr ""
 #: passkeys/public/js/passkey_desk.bundle.js:166
 #: passkeys/public/js/passkey_login.bundle.js:760
 #: passkeys/public/js/passkey_portal.bundle.js:122
-#: passkeys/public/js/passkey_portal.bundle.js:271
-#: passkeys/public/js/passkey_portal.bundle.js:294
-#: passkeys/public/js/passkey_portal.bundle.js:314
+#: passkeys/public/js/passkey_portal.bundle.js:274
+#: passkeys/public/js/passkey_portal.bundle.js:297
+#: passkeys/public/js/passkey_portal.bundle.js:317
 msgid "Cancel"
 msgstr ""
 
@@ -501,7 +501,7 @@ msgstr ""
 msgid "Check the RP ID and origins."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:374
+#: passkeys/public/js/passkey_settings.js:377
 msgid "Checking your security posture…"
 msgstr ""
 
@@ -515,7 +515,7 @@ msgstr ""
 msgid "Cloned-authenticator hard-fail is off."
 msgstr ""
 
-#: passkeys/public/js/passkey_portal.bundle.js:213
+#: passkeys/public/js/passkey_portal.bundle.js:216
 msgid "Close"
 msgstr ""
 
@@ -533,9 +533,9 @@ msgstr ""
 msgid "Configure at least one exact passkey origin or set this site's host_name within the RP ID scope."
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:197
+#: passkeys/public/js/passkey_confirm.bundle.js:202
 #: passkeys/public/js/passkey_login.bundle.js:368
-#: passkeys/public/js/passkey_portal.bundle.js:171
+#: passkeys/public/js/passkey_portal.bundle.js:174
 msgid "Confirm"
 msgstr ""
 
@@ -549,11 +549,11 @@ msgstr ""
 msgid "Confirm it's you"
 msgstr ""
 
-#: passkeys/confirm.py:258 passkeys/confirm.py:269
+#: passkeys/confirm.py:257 passkeys/confirm.py:268
 msgid "Confirm it's you to continue."
 msgstr ""
 
-#: passkeys/session.py:578
+#: passkeys/session.py:586
 msgid "Confirm it's you to manage passkeys."
 msgstr ""
 
@@ -580,7 +580,7 @@ msgstr ""
 msgid "Confirmation didn't complete."
 msgstr ""
 
-#: passkeys/confirm.py:489 passkeys/confirm.py:491
+#: passkeys/confirm.py:486 passkeys/confirm.py:488
 msgid "Confirmation parameters must be an object."
 msgstr ""
 
@@ -593,8 +593,8 @@ msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:128
 #: passkeys/public/js/passkey_desk.bundle.js:144
-#: passkeys/public/js/passkey_portal.bundle.js:263
-#: passkeys/public/js/passkey_portal.bundle.js:305
+#: passkeys/public/js/passkey_portal.bundle.js:266
+#: passkeys/public/js/passkey_portal.bundle.js:308
 msgid "Confirming it's you…"
 msgstr ""
 
@@ -619,7 +619,7 @@ msgid "Couldn't change passkey-only sign-in"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:149
-#: passkeys/public/js/passkey_portal.bundle.js:268
+#: passkeys/public/js/passkey_portal.bundle.js:271
 msgid "Couldn't change passkey-only sign-in."
 msgstr ""
 
@@ -630,7 +630,7 @@ msgstr ""
 #: passkeys/public/js/passkey_desk.bundle.js:77
 #: passkeys/public/js/passkey_headless.bundle.js:232
 #: passkeys/public/js/passkey_headless.bundle.js:233
-#: passkeys/public/js/passkey_portal.bundle.js:238
+#: passkeys/public/js/passkey_portal.bundle.js:241
 msgid "Couldn't load your passkeys."
 msgstr ""
 
@@ -655,7 +655,7 @@ msgid "Couldn't remove passkey"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:135
-#: passkeys/public/js/passkey_portal.bundle.js:311
+#: passkeys/public/js/passkey_portal.bundle.js:314
 msgid "Couldn't remove the passkey."
 msgstr ""
 
@@ -666,7 +666,7 @@ msgstr ""
 #: passkeys/public/js/passkey_desk.bundle.js:114
 #: passkeys/public/js/passkey_headless.bundle.js:239
 #: passkeys/public/js/passkey_headless.bundle.js:240
-#: passkeys/public/js/passkey_portal.bundle.js:291
+#: passkeys/public/js/passkey_portal.bundle.js:294
 msgid "Couldn't rename the passkey."
 msgstr ""
 
@@ -885,8 +885,8 @@ msgid "Flagged Reason"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:173
-#: passkeys/public/js/passkey_desk.bundle.js:390
-#: passkeys/public/js/passkey_portal.bundle.js:328
+#: passkeys/public/js/passkey_desk.bundle.js:391
+#: passkeys/public/js/passkey_portal.bundle.js:331
 msgid "Follow your device's prompt to add a passkey…"
 msgstr ""
 
@@ -911,7 +911,7 @@ msgstr ""
 msgid "Hard-fail on Sign Count Regression"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:428
+#: passkeys/public/js/passkey_settings.js:431
 msgid "Hide report"
 msgstr ""
 
@@ -1034,7 +1034,7 @@ msgid "Lets a user with no enabled passkey, who signed in by email link, social 
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:71
-#: passkeys/public/js/passkey_portal.bundle.js:233
+#: passkeys/public/js/passkey_portal.bundle.js:236
 msgid "Loading your passkeys…"
 msgstr ""
 
@@ -1086,7 +1086,7 @@ msgstr ""
 msgid "Maximum prompts per user"
 msgstr ""
 
-#: passkeys/public/js/passkey_portal.bundle.js:206
+#: passkeys/public/js/passkey_portal.bundle.js:209
 msgid "Message"
 msgstr ""
 
@@ -1096,7 +1096,7 @@ msgstr ""
 msgid "Minimum days between those prompts. Applies wherever Maximum prompts per user applies."
 msgstr ""
 
-#: passkeys/confirm.py:459
+#: passkeys/confirm.py:456
 msgid "Missing confirmation payload."
 msgstr ""
 
@@ -1211,7 +1211,7 @@ msgstr ""
 msgid "Not permitted."
 msgstr ""
 
-#: passkeys/confirm.py:293
+#: passkeys/confirm.py:292
 msgid "Not set"
 msgstr ""
 
@@ -1247,7 +1247,7 @@ msgid "OTP fallback is enabled for passkey second factor."
 msgstr ""
 
 #. Option for the 'Everyone else' (Select) field in DocType 'Passkey Settings'
-#: passkeys/api/credentials.py:187 passkeys/confirm.py:291
+#: passkeys/api/credentials.py:187 passkeys/confirm.py:290
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:201
 msgid "Off"
 msgstr ""
@@ -1258,7 +1258,7 @@ msgstr ""
 msgid "Off: the sign-in goes through and the passkey is flagged for review. On: the sign-in is refused. A sign-in counter that goes backwards can mean a passkey was copied."
 msgstr ""
 
-#: passkeys/api/credentials.py:187 passkeys/confirm.py:291
+#: passkeys/api/credentials.py:187 passkeys/confirm.py:290
 msgid "On"
 msgstr ""
 
@@ -1295,7 +1295,7 @@ msgstr ""
 msgid "Origin {0} cannot use RP ID {1}: its host must equal the RP ID or be a subdomain of it. Serving multiple unrelated domains requires Related Origin Requests, which is deferred."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:561
+#: passkeys/public/js/passkey_settings.js:564
 #, python-brace-format
 msgid "Origins: {0}"
 msgstr ""
@@ -1336,8 +1336,8 @@ msgid "Passkey Settings"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:175
-#: passkeys/public/js/passkey_desk.bundle.js:393
-#: passkeys/public/js/passkey_portal.bundle.js:330
+#: passkeys/public/js/passkey_desk.bundle.js:394
+#: passkeys/public/js/passkey_portal.bundle.js:333
 msgid "Passkey added."
 msgstr ""
 
@@ -1372,7 +1372,7 @@ msgstr ""
 msgid "Passkey change notifications are off. They are the compensating control for credential registration hijack — leave them on outside mail-less development sites."
 msgstr ""
 
-#: passkeys/confirm.py:402
+#: passkeys/confirm.py:399
 msgid "Passkey confirmation could not be completed. Re-authenticate and begin again."
 msgstr ""
 
@@ -1382,8 +1382,8 @@ msgstr ""
 
 #: passkeys/ceremony.py:65 passkeys/ceremony.py:121 passkeys/ceremony.py:147
 #: passkeys/ceremony.py:149 passkeys/ceremony.py:152 passkeys/ceremony.py:195
-#: passkeys/ceremony.py:200 passkeys/confirm.py:374 passkeys/confirm.py:381
-#: passkeys/confirm.py:391 passkeys/engine.py:258 passkeys/passkey.py:112
+#: passkeys/ceremony.py:200 passkeys/confirm.py:371 passkeys/confirm.py:378
+#: passkeys/confirm.py:388 passkeys/engine.py:258 passkeys/passkey.py:112
 #: passkeys/passkey.py:119 passkeys/passkey.py:122 passkeys/passkey.py:142
 #: passkeys/passkey.py:176 passkeys/passkey.py:184 passkeys/passkey.py:186
 #: passkeys/passkey.py:190 passkeys/passkey.py:197 passkeys/passkey.py:221
@@ -1447,7 +1447,7 @@ msgstr ""
 msgid "Passkey registration could not be verified."
 msgstr ""
 
-#: passkeys/public/js/passkey_portal.bundle.js:307
+#: passkeys/public/js/passkey_portal.bundle.js:310
 msgid "Passkey removed."
 msgstr ""
 
@@ -1457,7 +1457,7 @@ msgid "Passkey removed: {0}"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:112
-#: passkeys/public/js/passkey_portal.bundle.js:288
+#: passkeys/public/js/passkey_portal.bundle.js:291
 msgid "Passkey renamed."
 msgstr ""
 
@@ -1511,12 +1511,12 @@ msgid "Passkey-only sign-in is off for {0}."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:146
-#: passkeys/public/js/passkey_portal.bundle.js:265
+#: passkeys/public/js/passkey_portal.bundle.js:268
 msgid "Passkey-only sign-in is off."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:146
-#: passkeys/public/js/passkey_portal.bundle.js:265
+#: passkeys/public/js/passkey_portal.bundle.js:268
 msgid "Passkey-only sign-in is on."
 msgstr ""
 
@@ -1533,7 +1533,7 @@ msgstr ""
 msgid "Passkey-only sign-in: On"
 msgstr ""
 
-#: passkeys/public/js/passkey_portal.bundle.js:476
+#: passkeys/public/js/passkey_portal.bundle.js:481
 #: passkeys/public/js/user_passkeys.js:230
 msgid "Passkeys"
 msgstr ""
@@ -1605,7 +1605,7 @@ msgstr ""
 msgid "Passkeys aren't available on this page."
 msgstr ""
 
-#: passkeys/ceremony.py:51 passkeys/confirm.py:322 passkeys/passkey.py:550
+#: passkeys/ceremony.py:51 passkeys/confirm.py:320 passkeys/passkey.py:550
 msgid "Passkeys aren't set up for this site."
 msgstr ""
 
@@ -1701,7 +1701,7 @@ msgstr ""
 msgid "People with any of these roles are covered."
 msgstr ""
 
-#: passkeys/confirm.py:393
+#: passkeys/confirm.py:390
 msgid "Please verify it's you to confirm this action."
 msgstr ""
 
@@ -1735,11 +1735,11 @@ msgstr ""
 msgid "Re-authentication Window (Seconds)"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:527
+#: passkeys/public/js/passkey_settings.js:530
 msgid "Recalculate"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:221
+#: passkeys/public/js/passkey_settings.js:224
 msgid "Recounting in the background…"
 msgstr ""
 
@@ -1766,15 +1766,15 @@ msgstr ""
 msgid "Remove passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:653
+#: passkeys/public/js/passkey_settings.js:656
 msgid "Remove passkeys"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:577
+#: passkeys/public/js/passkey_settings.js:580
 msgid "Remove stale passkeys"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:651
+#: passkeys/public/js/passkey_settings.js:654
 msgid "Remove stale passkeys?"
 msgstr ""
 
@@ -1790,12 +1790,12 @@ msgstr ""
 msgid "Remove this user's passkeys before deleting their WebAuthn User Handle."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:652
+#: passkeys/public/js/passkey_settings.js:655
 #, python-brace-format
 msgid "Remove {0} passkey(s) that don't work with the saved RP ID {1}? Their owners get the usual email that a passkey was removed. Flagged passkeys are kept for review. This can't be undone."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:662
+#: passkeys/public/js/passkey_settings.js:665
 #, python-brace-format
 msgid "Removed {0} passkey(s)."
 msgstr ""
@@ -1805,7 +1805,7 @@ msgid "Removing a passkey needs a confirmation engine. See docs/custom-ui.md."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:104
-#: passkeys/public/js/passkey_portal.bundle.js:276
+#: passkeys/public/js/passkey_portal.bundle.js:279
 msgid "Rename passkey"
 msgstr ""
 
@@ -1814,7 +1814,7 @@ msgstr ""
 msgid "Rename passkey {0}"
 msgstr ""
 
-#: passkeys/public/js/passkey_portal.bundle.js:286
+#: passkeys/public/js/passkey_portal.bundle.js:289
 msgid "Renaming passkey…"
 msgstr ""
 
@@ -1837,7 +1837,7 @@ msgstr ""
 msgid "Resolved Configuration"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:557
+#: passkeys/public/js/passkey_settings.js:560
 msgid "Resolves to"
 msgstr ""
 
@@ -1873,11 +1873,11 @@ msgid "SHA-256 signing-certificate fingerprint(s) for assetlinks.json, one per l
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:109
-#: passkeys/public/js/passkey_portal.bundle.js:284
+#: passkeys/public/js/passkey_portal.bundle.js:287
 msgid "Save"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:582
+#: passkeys/public/js/passkey_settings.js:585
 msgid "Save the RP ID change first."
 msgstr ""
 
@@ -1890,8 +1890,8 @@ msgstr ""
 msgid "Security"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:412
-#: passkeys/public/js/passkey_settings.js:441
+#: passkeys/public/js/passkey_settings.js:415
+#: passkeys/public/js/passkey_settings.js:444
 msgid "Security posture"
 msgstr ""
 
@@ -1905,7 +1905,7 @@ msgstr ""
 msgid "Selected roles"
 msgstr ""
 
-#: passkeys/confirm.py:312
+#: passkeys/confirm.py:310
 msgid "Send either params or a payload fingerprint, not both."
 msgstr ""
 
@@ -1927,7 +1927,7 @@ msgstr ""
 msgid "Sign in with a passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_portal.bundle.js:478
+#: passkeys/public/js/passkey_portal.bundle.js:483
 msgid "Sign in with your fingerprint, face or screen lock"
 msgstr ""
 
@@ -1987,11 +1987,11 @@ msgid "Stop requiring a passkey?"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:157
-#: passkeys/public/js/passkey_portal.bundle.js:257
+#: passkeys/public/js/passkey_portal.bundle.js:260
 msgid "Stop using your password?"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:566
+#: passkeys/public/js/passkey_settings.js:569
 #, python-brace-format
 msgid "Suggested from this site's address ({0}). Review it, then save."
 msgstr ""
@@ -2048,7 +2048,7 @@ msgstr ""
 msgid "That passkey didn't work — please try again."
 msgstr ""
 
-#: passkeys/confirm.py:450 passkeys/passkey.py:236
+#: passkeys/confirm.py:447 passkeys/passkey.py:236
 msgid "That password didn't match — try again."
 msgstr ""
 
@@ -2057,7 +2057,7 @@ msgid "That password wasn't right. Try again."
 msgstr ""
 
 #: passkeys/api/registration.py:93 passkeys/ceremony.py:108
-#: passkeys/confirm.py:379 passkeys/passkey.py:116 passkeys/passkey.py:219
+#: passkeys/confirm.py:376 passkeys/passkey.py:116 passkeys/passkey.py:219
 #: passkeys/passkey.py:242 passkeys/passkey.py:391 passkeys/passkey.py:489
 #: passkeys/public/js/passkey_common.bundle.js:331
 #: passkeys/public/js/passkey_manage_common.bundle.js:86
@@ -2127,7 +2127,7 @@ msgstr ""
 msgid "The resolved RP ID / origins do not match this site's current host — passkey sign-in will fail here until this is corrected."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:392
+#: passkeys/public/js/passkey_settings.js:395
 msgid "The security report couldn’t be loaded right now."
 msgstr ""
 
@@ -2159,18 +2159,17 @@ msgstr ""
 msgid "This account signs in with a passkey. Please use your passkey to continue."
 msgstr ""
 
-#: passkeys/confirm.py:457
+#: passkeys/confirm.py:454
 msgid "This action requires a passkey — a password can't confirm it."
 msgstr ""
 
-#: passkeys/confirm.py:204 passkeys/confirm.py:307 passkeys/confirm.py:367
-#: passkeys/confirm.py:432
+#: passkeys/confirm.py:429 passkeys/session.py:442
 msgid "This action requires a signed-in browser session."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:46
 #: passkeys/public/js/passkey_headless.bundle.js:221
-#: passkeys/public/js/passkey_portal.bundle.js:324
+#: passkeys/public/js/passkey_portal.bundle.js:327
 msgid "This browser can't create passkeys."
 msgstr ""
 
@@ -2279,7 +2278,7 @@ msgstr ""
 msgid "To use 'Passkey as Second Factor', first tick 'Enable Two Factor Auth' in {0}."
 msgstr ""
 
-#: passkeys/confirm.py:446 passkeys/passkey.py:231
+#: passkeys/confirm.py:443 passkeys/passkey.py:231
 msgid "Too many attempts. Please try again later."
 msgstr ""
 
@@ -2318,12 +2317,12 @@ msgstr ""
 
 #: passkeys/api/credentials.py:186
 #: passkeys/public/js/passkey_desk.bundle.js:164
-#: passkeys/public/js/passkey_portal.bundle.js:261
+#: passkeys/public/js/passkey_portal.bundle.js:264
 msgid "Turn off passkey-only sign-in"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:161
-#: passkeys/public/js/passkey_portal.bundle.js:257
+#: passkeys/public/js/passkey_portal.bundle.js:260
 msgid "Turn off passkey-only sign-in?"
 msgstr ""
 
@@ -2422,7 +2421,7 @@ msgid "Use named System Manager accounts day to day. Enrol a passkey for Adminis
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:157
-#: passkeys/public/js/passkey_portal.bundle.js:261
+#: passkeys/public/js/passkey_portal.bundle.js:264
 msgid "Use passkeys only"
 msgstr ""
 
@@ -2431,7 +2430,7 @@ msgstr ""
 msgid "Use your passkey to confirm this."
 msgstr ""
 
-#: passkeys/confirm.py:439
+#: passkeys/confirm.py:436
 msgid "Use your passkey to confirm — password re-authentication is disabled for this account."
 msgstr ""
 
@@ -2475,11 +2474,11 @@ msgstr ""
 msgid "Verifying…"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:417
+#: passkeys/public/js/passkey_settings.js:420
 msgid "View recommendations"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:417
+#: passkeys/public/js/passkey_settings.js:420
 msgid "View report"
 msgstr ""
 
@@ -2528,7 +2527,7 @@ msgstr ""
 msgid "WebAuthn uint32 counter; updated upward only, never regressed"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:452
+#: passkeys/public/js/passkey_settings.js:455
 msgid "What this checks"
 msgstr ""
 
@@ -2544,7 +2543,7 @@ msgstr ""
 msgid "When on, this user can sign in only with a passkey: not with a password, email link or social login. It needs at least one enabled passkey. Untick it to let them use their other sign-in methods again, for example after they lose a device."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:455
+#: passkeys/public/js/passkey_settings.js:458
 msgid "Why passkeys are safer — and when they aren’t →"
 msgstr ""
 
@@ -2563,7 +2562,7 @@ msgstr ""
 msgid "Yes, change it"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:278
+#: passkeys/public/js/passkey_desk.bundle.js:280
 msgid "You can add a passkey any time from My Passkeys in your user menu."
 msgstr ""
 
@@ -2571,11 +2570,11 @@ msgstr ""
 msgid "You can add a passkey any time from My Settings: choose View Full Profile, then Passkeys."
 msgstr ""
 
-#: passkeys/public/js/passkey_portal.bundle.js:444
+#: passkeys/public/js/passkey_portal.bundle.js:447
 msgid "You can add a passkey any time in My Account, under Passkeys."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:279
+#: passkeys/public/js/passkey_desk.bundle.js:278
 msgid "You can add a passkey any time in My Settings, under Passkeys."
 msgstr ""
 
@@ -2645,7 +2644,7 @@ msgid "Your passkeys were made for another address and don't work on this site."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:159
-#: passkeys/public/js/passkey_portal.bundle.js:260
+#: passkeys/public/js/passkey_portal.bundle.js:263
 msgid "Your password and other sign-in methods will work for your account again."
 msgstr ""
 
@@ -2815,7 +2814,7 @@ msgstr ""
 msgid "{0} passkey(s) of {1} user(s) made for {2} will work again."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:575
+#: passkeys/public/js/passkey_settings.js:578
 #, python-brace-format
 msgid "{0} passkey(s) of {1} user(s) were made for another RP ID and don't work on this site."
 msgstr ""
