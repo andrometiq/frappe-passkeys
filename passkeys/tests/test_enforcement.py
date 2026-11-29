@@ -9,7 +9,6 @@ import json
 from unittest.mock import patch
 
 import frappe
-import redis
 from frappe.utils import add_to_date, cint, get_datetime, now_datetime, nowdate
 
 from passkeys import boot, enforcement_admin, notifications, passkey, state
@@ -511,47 +510,16 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 
 	# ---- report-only preview -------------------------------------------
 
-	def _clear_preview_cache(self):
-		key = f"passkeys:test-enforcement-preview:{frappe.generate_hash(length=12)}"
-		cache_key = patch.object(boot, "ENFORCEMENT_PREVIEW_KEY", key)
-		cache_key.start()
-		self.addCleanup(cache_key.stop)
-		self.addCleanup(frappe.cache.delete, frappe.cache.make_key(key))
-		for method in (
-			"get_settings_context",
-			"recalculate_enforcement_preview",
-			"count_enforcement_draft",
-			"get_enforcement_preview",
-		):
+	def _reset_preview_limits(self):
+		for method in ("get_settings_context", "count_enforcement_draft"):
 			key = f"{state.RATE_LIMIT_PREFIX}{method}:Administrator"
 			state.clear_counter(key)
 			self.addCleanup(state.clear_counter, key)
 
-	def test_settings_context_reads_empty_cache_without_computing(self):
-		self._clear_preview_cache()
-		sign_in("Administrator")
-		with (
-			patch.object(boot, "refresh_enforcement_preview") as preview,
-			patch.object(boot, "count_users_to_enroll") as count,
-			patch.object(frappe, "get_all") as scan,
-			patch.object(frappe, "enqueue") as enqueue,
-		):
-			context = passkey_settings.get_settings_context()
-		self.assertIsNone(context["enforcement_preview"])
-		self.assertNotIn("configured_site_origin", context)
-		preview.assert_not_called()
-		count.assert_not_called()
-		scan.assert_not_called()
-		enqueue.assert_not_called()
-
-	def test_background_preview_counts_saved_scope_and_enabled_credentials(self):
-		self._clear_preview_cache()
+	def test_settings_context_counts_the_saved_policy_when_asked(self):
+		self._reset_preview_limits()
 		self._set(passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=0)
-		role = "Passkeys Preview Test Role"
-		frappe.get_doc({"doctype": "Role", "role_name": role}).insert(ignore_permissions=True)
-		self.addCleanup(
-			delete_fixture, "Role", role, force=1, ignore_permissions=True, delete_permanently=True
-		)
+		role = self._role("Passkeys Preview Test Role")
 		self._set_enforced_roles(role)
 		self._user([role])  # counted
 		make_credential(self._user([role]), enabled=0)  # also counted
@@ -563,151 +531,34 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		disabled = self._user([role])
 		frappe.db.set_value("User", disabled, "enabled", 0)
 		sign_in("Administrator")
-		boot.refresh_enforcement_preview()
-		preview = passkey_settings.get_settings_context()["enforcement_preview"]
+		with patch.object(frappe, "enqueue") as enqueue:
+			context = passkey_settings.get_settings_context()
+		enqueue.assert_not_called()
+		preview = context["enforcement_preview"]
 		self.assertEqual(preview["count"], 2)
-		self.assertEqual(set(preview), {"count", "computed_at", "scan"})
+		self.assertEqual(set(preview), {"count", "computed_at"})
 		self.assertLessEqual(get_datetime(preview["computed_at"]), now_datetime())
-		name = frappe.cache.make_key(boot.ENFORCEMENT_PREVIEW_KEY)
-		self.assertGreater(frappe.cache.ttl(name), boot.ENFORCEMENT_PREVIEW_TTL - 60)
-		self.assertLessEqual(frappe.cache.ttl(name), boot.ENFORCEMENT_PREVIEW_TTL)
+		self.assertNotIn("configured_site_origin", context)
 
-	def test_preview_only_shows_the_current_saved_policy(self):
-		self._clear_preview_cache()
+	def test_saving_settings_neither_counts_users_nor_queues_a_job(self):
+		"""Save never runs or waits for the preview count."""
+		sign_in("Administrator")
+		settings = frappe.get_doc("Passkey Settings")
+		settings.passkey_enforce_grace_logins = 7
+		with (
+			patch.object(boot, "count_users_to_enroll") as count,
+			patch.object(frappe, "enqueue") as enqueue,
+		):
+			settings.save(ignore_permissions=True)
+		count.assert_not_called()
+		enqueue.assert_not_called()
+		self.assertEqual(
+			cint(frappe.db.get_single_value("Passkey Settings", "passkey_enforce_grace_logins")), 7
+		)
+
+	def test_preview_is_zero_when_modes_or_enforcement_are_off(self):
 		self._user()
-		boot.refresh_enforcement_preview()
-		self.assertGreater(boot.settings_banner_context()["enforcement_preview"]["count"], 0)
-		self._set(passkey_enforce_scope="No one", passkey_enforce_privileged_always=0)
-		self.assertIsNone(boot.settings_banner_context()["enforcement_preview"])
-		boot.refresh_enforcement_preview()
-		self.assertEqual(boot.settings_banner_context()["enforcement_preview"]["count"], 0)
-
-	def test_older_policy_job_finishing_last_cannot_replace_current_preview(self):
-		self._clear_preview_cache()
-		self._user()
-		old_settings = frappe.get_doc("Passkey Settings")
-		self._set(passkey_enforce_scope="No one", passkey_enforce_privileged_always=0)
-		boot.refresh_enforcement_preview()
-		current_preview = boot.settings_banner_context()["enforcement_preview"]
-		self.assertEqual(current_preview["count"], 0)
-		get_doc = frappe.get_doc
-		with patch.object(
-			frappe,
-			"get_doc",
-			side_effect=lambda *args, **kwargs: (
-				old_settings if args == ("Passkey Settings",) else get_doc(*args, **kwargs)
-			),
-		):
-			boot.refresh_enforcement_preview()
-		old_signature = boot.enforcement_preview_signature(old_settings)
-		old_result = frappe.cache.hmget(
-			frappe.cache.make_key(boot.ENFORCEMENT_PREVIEW_KEY), [f"result:{old_signature}"]
-		)[0]
-		self.assertGreater(json.loads(old_result)["count"], 0)
-		self.assertEqual(boot.settings_banner_context()["enforcement_preview"], current_preview)
-
-	def test_earlier_scan_finishing_last_keeps_later_same_policy_result(self):
-		self._clear_preview_cache()
-		earlier = "2026-10-20 10:00:00.000000"
-		later = "2026-10-20 09:00:00.000000"
-
-		def scan(settings, site_rp_id):
-			with (
-				patch.object(frappe.utils, "now", return_value=later),
-				patch.object(boot, "count_users_to_enroll", return_value=0),
-			):
-				boot.refresh_enforcement_preview()
-			return 1
-
-		with (
-			patch.object(frappe.utils, "now", return_value=earlier),
-			patch.object(boot, "count_users_to_enroll", side_effect=scan),
-		):
-			boot.refresh_enforcement_preview()
-		self.assertEqual(
-			boot.settings_banner_context()["enforcement_preview"],
-			{"count": 0, "computed_at": later, "scan": 2},
-		)
-
-	def test_later_scan_replaces_earlier_result_when_clock_goes_backwards(self):
-		self._clear_preview_cache()
-		earlier = "2026-10-20 10:00:00.000000"
-		later = "2026-10-20 09:00:00.000000"
-		with (
-			patch.object(frappe.utils, "now", return_value=earlier),
-			patch.object(boot, "count_users_to_enroll", return_value=1),
-		):
-			boot.refresh_enforcement_preview()
-		self.assertEqual(
-			boot.settings_banner_context()["enforcement_preview"],
-			{"count": 1, "computed_at": earlier, "scan": 1},
-		)
-		with (
-			patch.object(frappe.utils, "now", return_value=later),
-			patch.object(boot, "count_users_to_enroll", return_value=0),
-		):
-			boot.refresh_enforcement_preview()
-		self.assertEqual(
-			boot.settings_banner_context()["enforcement_preview"],
-			{"count": 0, "computed_at": later, "scan": 2},
-		)
-
-	def test_reset_drops_an_inflight_scan_after_a_new_scan_publishes(self):
-		self._clear_preview_cache()
-		name = frappe.cache.make_key(boot.ENFORCEMENT_PREVIEW_KEY)
-		frappe.cache.hincrby(name, "seq", 49)
-
-		def scan(settings, site_rp_id):
-			self.assertEqual(boot.get_enforcement_preview_scan(), 50)
-			frappe.cache.delete(name)
-			with patch.object(boot, "count_users_to_enroll", return_value=0):
-				boot.refresh_enforcement_preview()
-			self.assertEqual(boot.settings_banner_context()["enforcement_preview"]["count"], 0)
-			return 1
-
-		with patch.object(boot, "count_users_to_enroll", side_effect=scan):
-			boot.refresh_enforcement_preview()
-		preview = boot.settings_banner_context()["enforcement_preview"]
-		self.assertEqual((preview["count"], preview["scan"]), (0, 1))
-
-	def test_scan_from_before_a_reset_never_publishes_even_with_a_reused_number(self):
-		self._clear_preview_cache()
-		name = frappe.cache.make_key(boot.ENFORCEMENT_PREVIEW_KEY)
-
-		def scan(settings, site_rp_id):
-			# Reset mid-scan, then enough new scans that the in-flight number (1) is reused.
-			frappe.cache.delete(name)
-			with patch.object(boot, "count_users_to_enroll", return_value=0):
-				boot.refresh_enforcement_preview()
-				boot.refresh_enforcement_preview()
-			return 1
-
-		with patch.object(boot, "count_users_to_enroll", side_effect=scan):
-			boot.refresh_enforcement_preview()
-		preview = boot.settings_banner_context()["enforcement_preview"]
-		self.assertEqual((preview["count"], preview["scan"]), (0, 2))
-
-	def test_reset_removes_previous_results_and_scan_counter(self):
-		self._clear_preview_cache()
-		with patch.object(boot, "count_users_to_enroll", return_value=0):
-			boot.refresh_enforcement_preview()
-		self.assertIsNotNone(boot.settings_banner_context()["enforcement_preview"])
-		self.assertEqual(boot.get_enforcement_preview_scan(), 1)
-		frappe.cache.delete(frappe.cache.make_key(boot.ENFORCEMENT_PREVIEW_KEY))
-		self.assertIsNone(boot.settings_banner_context()["enforcement_preview"])
-		self.assertEqual(boot.get_enforcement_preview_scan(), 0)
-
-	def test_settings_onload_sets_current_preview_scan(self):
-		self._clear_preview_cache()
-		settings = self._settings()
-		settings.onload()
-		self.assertEqual(settings.get_onload()["passkeys_preview_after_scan"], 0)
-		frappe.cache.hincrby(frappe.cache.make_key(boot.ENFORCEMENT_PREVIEW_KEY), "seq", 1)
-		settings.onload()
-		self.assertEqual(settings.get_onload()["passkeys_preview_after_scan"], 1)
-
-	def test_preview_skips_scan_when_modes_or_enforcement_are_off(self):
-		self._clear_preview_cache()
+		self.assertGreater(boot.get_enforcement_preview(self._settings())["count"], 0)
 		for settings in (
 			{"login_with_passkey": 0, "passkey_as_second_factor": 0},
 			{
@@ -718,100 +569,15 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		):
 			with self.subTest(settings=settings):
 				self._set(**settings)
-				with patch.object(boot, "count_users_to_enroll") as scan:
-					boot.refresh_enforcement_preview()
-				scan.assert_not_called()
-				self.assertEqual(boot.settings_banner_context()["enforcement_preview"]["count"], 0)
-
-	def test_dormant_preview_does_not_read_settings_or_scan(self):
-		with (
-			patch.object(boot, "dormant", return_value=True),
-			patch.object(frappe, "get_doc") as settings,
-			patch.object(boot, "count_users_to_enroll") as scan,
-		):
-			boot.refresh_enforcement_preview()
-		settings.assert_not_called()
-		scan.assert_not_called()
-
-	def test_settings_save_and_recalculate_enqueue_preview(self):
-		self._clear_preview_cache()
-		sign_in("Administrator")
-		with (
-			patch.object(frappe, "enqueue") as enqueue,
-			patch.object(boot, "refresh_enforcement_preview") as preview,
-		):
-			frappe.get_doc("Passkey Settings").save(ignore_permissions=True)
-			enqueue.assert_called_once_with(
-				"passkeys.boot.refresh_enforcement_preview",
-				queue="long",
-				enqueue_after_commit=True,
-				draft=None,
-			)
-			enqueue.reset_mock()
-			self.assertEqual(boot.get_enforcement_preview_scan(), 0)
-			key = frappe.cache.make_key(boot.ENFORCEMENT_PREVIEW_KEY)
-			self.assertEqual(frappe.cache.hincrby(key, "seq", 1), 1)
-			enqueue.side_effect = lambda *args, **kwargs: frappe.cache.hincrby(key, "seq", 1)
-			self.assertEqual(passkey_settings.recalculate_enforcement_preview(), {"after_scan": 1})
-			self.assertEqual(boot.get_enforcement_preview_scan(), 2)
-			enqueue.assert_called_once()
-		preview.assert_not_called()
-
-	def _full_preview_queue(self, queue):
-		frappe.msgprint("Unrelated queue notice")
-		frappe.throw("Too many queued background jobs.", title="Queue Overloaded", exc=frappe.QueueOverloaded)
-
-	def test_settings_save_succeeds_when_preview_queue_is_full(self):
-		sign_in("Administrator")
-		settings = frappe.get_doc("Passkey Settings")
-		settings.passkey_enforce_grace_logins = 7
-		with (
-			patch.object(frappe.local, "message_log", []),
-			patch.dict(frappe.flags, {"mute_messages": False}),
-			patch(
-				"frappe.utils.background_jobs._check_queue_size", side_effect=self._full_preview_queue
-			) as capacity,
-		):
-			frappe.msgprint("Unrelated save notice")
-			settings.save(ignore_permissions=True)
-			self.assertEqual(
-				[message.message for message in frappe.local.message_log],
-				["Unrelated save notice", "Unrelated queue notice"],
-			)
-		capacity.assert_called_once()
-		self.assertEqual(
-			cint(frappe.db.get_single_value("Passkey Settings", "passkey_enforce_grace_logins")), 7
-		)
-
-	def test_recalculate_reports_full_preview_queue(self):
-		sign_in("Administrator")
-		with (
-			patch.object(frappe.local, "message_log", []),
-			patch.dict(frappe.flags, {"mute_messages": False}),
-			patch(
-				"frappe.utils.background_jobs._check_queue_size", side_effect=self._full_preview_queue
-			) as capacity,
-		):
-			with self.assertRaisesRegex(frappe.QueueOverloaded, "recount could not start"):
-				passkey_settings.recalculate_enforcement_preview()
-			self.assertEqual(len(frappe.local.message_log), 2)
-			self.assertEqual(frappe.local.message_log[0].message, "Unrelated queue notice")
-			self.assertIn("recount could not start", frappe.local.message_log[1].message)
-		capacity.assert_called_once()
-
-	def test_preview_enqueue_does_not_hide_other_errors(self):
-		with patch.object(frappe, "enqueue", side_effect=RuntimeError("queue unavailable")):
-			self.assertRaises(RuntimeError, boot.enqueue_enforcement_preview)
+				self.assertEqual(boot.get_enforcement_preview(self._settings())["count"], 0)
 
 	def test_settings_preview_endpoints_enforce_rate_limits(self):
-		self._clear_preview_cache()
+		self._reset_preview_limits()
 		sign_in("Administrator")
 		draft = json.dumps(self._draft())
 		for endpoint, args, limit, operation in (
 			(passkey_settings.get_settings_context, (), 30, "settings_banner_context"),
-			(passkey_settings.recalculate_enforcement_preview, (), 3, "enqueue_enforcement_preview"),
 			(passkey_settings.count_enforcement_draft, (draft,), 20, "count_enforcement_draft"),
-			(passkey_settings.get_enforcement_preview, ("0" * 16,), 30, "get_enforcement_preview"),
 		):
 			with self.subTest(endpoint=endpoint.__name__), patch.object(boot, operation) as action:
 				for _ in range(limit):
@@ -822,26 +588,24 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 				self.assertEqual(action.call_count, limit)
 
 	def test_settings_preview_endpoints_refuse_non_system_managers(self):
-		self._clear_preview_cache()
+		self._reset_preview_limits()
 		sign_in(self._user())
 		# v15's frappe.only_for is a no-op while flags.in_test is set.
 		saved_in_test = getattr(frappe.flags, "in_test", False)
 		frappe.flags.in_test = False
 		self.addCleanup(setattr, frappe.flags, "in_test", saved_in_test)
-		with patch.object(frappe, "enqueue") as enqueue:
+		with patch.object(boot, "count_users_to_enroll") as count:
 			for endpoint, args in (
 				(passkey_settings.get_settings_context, ()),
-				(passkey_settings.recalculate_enforcement_preview, ()),
 				(passkey_settings.count_enforcement_draft, (json.dumps(self._draft()),)),
 				(passkey_settings.count_enforcement_draft, (self._draft(),)),
-				(passkey_settings.get_enforcement_preview, ("0" * 16,)),
 			):
 				with (
 					self.subTest(endpoint=endpoint.__name__, args=args),
 					self.assertRaises(frappe.PermissionError),
 				):
 					endpoint(*args)
-		enqueue.assert_not_called()
+		count.assert_not_called()
 
 	# ---- unsaved (draft) choice --------------------------------------
 
@@ -868,8 +632,8 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		)
 		return name
 
-	def test_draft_count_runs_in_the_background_and_leaves_the_saved_policy_alone(self):
-		self._clear_preview_cache()
+	def test_draft_count_answers_with_the_unsaved_choice_count(self):
+		self._reset_preview_limits()
 		role = self._role("Passkeys Draft Test Role")
 		self._user([role])
 		make_credential(self._user([role]))  # has a passkey: not counted
@@ -880,35 +644,21 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 			passkey_enforce_privileged_always=0,
 			passkey_enforce_roles=[role],
 		)
-		with (
-			patch.object(frappe, "enqueue") as enqueue,
-			patch.object(boot, "count_users_to_enroll", wraps=boot.count_users_to_enroll) as count,
-		):
-			queued = passkey_settings.count_enforcement_draft(json.dumps(draft))
-			count.assert_not_called()  # the request only queues
-			enqueue.assert_called_once_with(
-				"passkeys.boot.refresh_enforcement_preview",
-				queue="short",
-				enqueue_after_commit=True,
-				draft=draft,
-			)
-			self.assertEqual(queued["after_scan"], 0)
-			self.assertIsNone(passkey_settings.get_enforcement_preview(queued["signature"]))
-			boot.refresh_enforcement_preview(draft=enqueue.call_args.kwargs["draft"])  # the worker
-			count.assert_called_once()
-		preview = passkey_settings.get_enforcement_preview(queued["signature"])
+		with patch.object(frappe, "enqueue") as enqueue:
+			preview = passkey_settings.count_enforcement_draft(json.dumps(draft))
+		enqueue.assert_not_called()
 		self.assertEqual(preview["count"], 1)
-		self.assertGreater(preview["scan"], queued["after_scan"])
-		self.assertIsNone(boot.settings_banner_context()["enforcement_preview"])
+		self.assertEqual(set(preview), {"count", "computed_at"})
+		self.assertEqual(boot.settings_banner_context()["enforcement_preview"]["count"], 0)
 		self.assertEqual(frappe.db.get_single_value("Passkey Settings", "passkey_enforce_scope"), "No one")
 
-		# Saving that choice makes it the saved policy: the same signature and count.
+		# Saving that choice makes it the saved policy, with the same count.
 		self._set(passkey_enforce_scope="Selected roles")
 		self._set_enforced_roles(role)
-		self.assertEqual(boot.settings_banner_context()["enforcement_preview"], preview)
+		self.assertEqual(boot.settings_banner_context()["enforcement_preview"]["count"], preview["count"])
 
 	def test_draft_count_refuses_malformed_drafts(self):
-		self._clear_preview_cache()
+		self._reset_preview_limits()
 		sign_in("Administrator")
 		draft = self._draft()
 		missing = dict(draft)
@@ -930,22 +680,16 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		):
 			with (
 				self.subTest(value=value),
-				patch.object(frappe, "enqueue") as enqueue,
+				patch.object(boot, "count_users_to_enroll") as count,
 				self.assertRaises(frappe.ValidationError),
 			):
 				passkey_settings.count_enforcement_draft(value)
-			enqueue.assert_not_called()
-		with self.assertRaises(frappe.ValidationError):
-			boot.refresh_enforcement_preview(draft=missing)
-		for signature in ("", "0" * 15, "A" * 16, "../" + "0" * 13, None, ["0" * 16]):
-			with self.subTest(signature=signature), self.assertRaises(frappe.ValidationError):
-				passkey_settings.get_enforcement_preview(signature)
-		self.assertRaises(frappe.ValidationError, boot.get_enforcement_preview, None)
+			count.assert_not_called()
 
 	def test_draft_count_refuses_oversized_drafts(self):
-		"""Each text input and the role list have a size cap, so one call stays cheap in the request,
-		the job payload and the count; the largest allowed draft still counts."""
-		self._clear_preview_cache()
+		"""Each text input and the role list have a size cap, so one count stays cheap; the largest
+		allowed draft still counts."""
+		self._reset_preview_limits()
 		sign_in("Administrator")
 		draft = self._draft()
 		largest = {
@@ -971,57 +715,20 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 			"role name too long": {**draft, "passkey_enforce_roles": ["0" * (frappe.db.VARCHAR_LEN + 1)]},
 		}
 		for case, value in oversized.items():
-			with self.subTest(case=case), patch.object(frappe, "enqueue") as enqueue:
+			with self.subTest(case=case), patch.object(boot, "count_users_to_enroll") as count:
 				with self.assertRaises(frappe.ValidationError):
 					passkey_settings.count_enforcement_draft(json.dumps(value))
-				enqueue.assert_not_called()
-		with patch.object(frappe, "enqueue") as enqueue:
+				count.assert_not_called()
+		with patch.object(boot, "count_users_to_enroll", return_value=0) as count:
 			passkey_settings.count_enforcement_draft(json.dumps(largest))
-		enqueue.assert_called_once()
+		count.assert_called_once()
 
-	def test_daily_jobs_keep_only_the_saved_policys_count(self):
-		"""Draft counts live until the next daily run, so the preview hash can't keep growing; the
-		saved count and the scan numbering open forms wait on stay."""
-		self._clear_preview_cache()
-		drafts = [
-			self._draft(passkey_enforce_scope="No one"),
-			self._draft(passkey_enforce_privileged_always=0),
-		]
-		signatures = [boot.enforcement_preview_signature(boot.get_draft_settings(draft)) for draft in drafts]
-		saved = boot.enforcement_preview_signature(frappe.get_doc("Passkey Settings"))
-		self.assertNotIn(saved, signatures)
-		with patch.object(boot, "count_users_to_enroll", return_value=0):
-			for draft in drafts:
-				boot.refresh_enforcement_preview(draft=draft)
-			self.assertTrue(all(boot.get_enforcement_preview(signature) for signature in signatures))
-			for method in frappe.get_hooks("scheduler_events", app_name="passkeys")["daily_long"]:
-				frappe.get_attr(method)()
-		name = frappe.cache.make_key(boot.ENFORCEMENT_PREVIEW_KEY)
-		fields = {field.decode() for field in redis.Redis.hkeys(frappe.cache, name)}
-		self.assertEqual(fields, {"epoch", "seq", f"scan:{saved}", f"result:{saved}"})
-		self.assertEqual(boot.settings_banner_context()["enforcement_preview"]["scan"], 3)
-		self.assertEqual(boot.get_enforcement_preview_scan(), 3)
-
-	def test_draft_count_reports_a_full_queue(self):
-		self._clear_preview_cache()
-		sign_in("Administrator")
-		with (
-			patch.object(frappe.local, "message_log", []),
-			patch.dict(frappe.flags, {"mute_messages": False}),
-			patch(
-				"frappe.utils.background_jobs._check_queue_size", side_effect=self._full_preview_queue
-			) as capacity,
-			self.assertRaisesRegex(frappe.QueueOverloaded, "count could not start"),
-		):
-			passkey_settings.count_enforcement_draft(json.dumps(self._draft()))
-		capacity.assert_called_once()
-
-	def test_draft_endpoints_refuse_when_core_serves_passkeys(self):
+	def test_preview_endpoints_refuse_when_core_serves_passkeys(self):
 		sign_in("Administrator")
 		with patch("passkeys.install.is_core_native", return_value=True):
 			for endpoint, args in (
+				(passkey_settings.get_settings_context, ()),
 				(passkey_settings.count_enforcement_draft, (json.dumps(self._draft()),)),
-				(passkey_settings.get_enforcement_preview, ("0" * 16,)),
 			):
 				with self.subTest(endpoint=endpoint.__name__), self.assertRaises(PasskeyServedByCore):
 					endpoint(*args)
@@ -1209,10 +916,9 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		make_credential(user)
 		self.assertEqual(enforcement_admin.get_user_enforcement_admin(user)["credential_count"], 1)
 
-	def test_preview_off_is_zero_and_rp_changes_signature(self):
-		self._clear_preview_cache()
+	def test_preview_is_zero_without_an_operational_rp(self):
 		self._user()
-		before = boot.enforcement_preview_signature(self._settings())
+		self.assertGreater(boot.settings_banner_context()["enforcement_preview"]["count"], 0)
 		original = frappe.db.get_single_value("Passkey Settings", "passkey_app_origins")
 		self.addCleanup(frappe.db.set_single_value, "Passkey Settings", "passkey_app_origins", original)
 		frappe.db.set_single_value("Passkey Settings", "passkey_app_origins", "")
@@ -1220,16 +926,11 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		flush_settings_cache()
 		with patch.dict(frappe.conf, {"host_name": "https://example.com"}):
 			self.assertEqual(boot.effective_rung("Administrator", self._settings()), "off")
-			self.assertNotEqual(boot.enforcement_preview_signature(self._settings()), before)
-			boot.refresh_enforcement_preview()
 			self.assertEqual(boot.settings_banner_context()["enforcement_preview"]["count"], 0)
 
 	def test_preview_counts_stale_only_users_as_unenrolled(self):
-		self._clear_preview_cache()
 		user = self._user()
 		cred = make_credential(user)
-		boot.refresh_enforcement_preview()
 		before = boot.settings_banner_context()["enforcement_preview"]["count"]
 		frappe.db.set_value(cred.doctype, cred.name, "rp_id", "old.example.com")
-		boot.refresh_enforcement_preview()
 		self.assertEqual(boot.settings_banner_context()["enforcement_preview"]["count"], before + 1)

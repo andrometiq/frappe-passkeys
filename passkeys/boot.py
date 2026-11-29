@@ -10,9 +10,7 @@ Per-user state is stored the twofactor way: site-wide ``DefaultValue`` rows keye
 ``__passkeys`` parent, so a decline is recordable before any credential exists and an
 exemption survives Role Profile syncs."""
 
-import hashlib
 import json
-import re
 
 import frappe
 from frappe.model.document import Document
@@ -24,9 +22,7 @@ from frappe.utils import cint, get_datetime, getdate, now_datetime, nowdate
 from passkeys import ceremony, notifications, policy, rp_admin, session
 from passkeys.install import DEFAULTS_PARENT, dormant
 
-ENFORCEMENT_PREVIEW_KEY = "passkeys:enforcement-preview"
-ENFORCEMENT_PREVIEW_TTL = 8 * 24 * 60 * 60
-# The unsaved form inputs a draft count reads: everything enforcement_preview_signature covers.
+# The unsaved form inputs a draft count reads.
 ENFORCEMENT_DRAFT_TEXT_FIELDS = ("passkey_rp_id", "passkey_origins", "passkey_app_origins")
 ENFORCEMENT_DRAFT_CHECK_FIELDS = (
 	"login_with_passkey",
@@ -42,34 +38,6 @@ ENFORCEMENT_DRAFT_FIELDS = {
 # Far above any real site's settings; they bound what one draft count costs.
 ENFORCEMENT_DRAFT_TEXT_MAX_LENGTH = 10_000
 ENFORCEMENT_DRAFT_MAX_ROLES = 1_000
-# Scans are numbered within an epoch that is born with the hash, so a scan begun before an
-# eviction or flush can never publish into the hash that replaced it.
-_ENFORCEMENT_PREVIEW_START = """
-redis.call("HSETNX", KEYS[1], "epoch", ARGV[1])
-local scan = redis.call("HINCRBY", KEYS[1], "seq", 1)
-redis.call("EXPIRE", KEYS[1], ARGV[2])
-return {redis.call("HGET", KEYS[1], "epoch"), scan}
-"""
-_ENFORCEMENT_PREVIEW_PUBLISH = """
-if redis.call("HGET", KEYS[1], "epoch") ~= ARGV[5] then
-    return 0
-end
-local previous = redis.call("HGET", KEYS[1], "scan:" .. ARGV[1])
-if previous and tonumber(previous) > tonumber(ARGV[2]) then
-    return 0
-end
-redis.call("HSET", KEYS[1], "scan:" .. ARGV[1], ARGV[2], "result:" .. ARGV[1], ARGV[3])
-redis.call("EXPIRE", KEYS[1], ARGV[4])
-return 1
-"""
-_ENFORCEMENT_PREVIEW_PRUNE = """
-local keep = {epoch = true, seq = true, ["scan:" .. ARGV[1]] = true, ["result:" .. ARGV[1]] = true}
-for _, field in ipairs(redis.call("HKEYS", KEYS[1])) do
-    if not keep[field] then
-        redis.call("HDEL", KEYS[1], field)
-    end
-end
-"""
 
 NUDGE_EVENTS = ("shown", "declined", "opt_out")
 
@@ -429,28 +397,6 @@ def build_passkeys_boot(user: str) -> dict:
 	}
 
 
-def enforcement_preview_signature(settings) -> str:
-	inputs = (
-		policy.get_site_rp_id(settings),
-		cint(settings.login_with_passkey),
-		cint(settings.passkey_as_second_factor),
-		settings.passkey_enforce_scope or "No one",
-		cint(settings.passkey_enforce_privileged_always),
-		sorted(row.role for row in (settings.passkey_enforce_roles or [])),
-	)
-	return hashlib.sha256(json.dumps(inputs).encode()).hexdigest()[:16]
-
-
-def get_enforcement_preview(signature: str) -> dict | None:
-	"""The cached count for one policy signature, saved or draft; never computes."""
-	if not (isinstance(signature, str) and re.fullmatch(r"[0-9a-f]{16}", signature)):
-		frappe.throw(frappe._("Unknown enforcement preview."), frappe.ValidationError)
-	scan, result = frappe.cache.hmget(
-		frappe.cache.make_key(ENFORCEMENT_PREVIEW_KEY), [f"scan:{signature}", f"result:{signature}"]
-	)
-	return {**json.loads(result), "scan": int(scan)} if result is not None else None
-
-
 def get_draft_settings(draft) -> Document:
 	"""The saved Passkey Settings with a form's unsaved enforcement inputs laid over, in memory
 	only: what a draft count reads. Refuses any other shape or an oversized input."""
@@ -479,100 +425,34 @@ def get_draft_settings(draft) -> Document:
 	return settings
 
 
-def count_enforcement_draft(draft_json: object) -> dict | None:
-	"""Queue a count of an unsaved enforcement choice (the form's JSON). Returns its signature
-	and the scan number its count will exceed, or ``None`` when the job queue is full."""
+def get_enforcement_preview(settings) -> dict:
+	"""How many enabled users ``settings`` requires a passkey from have none for its RP yet,
+	counted now; zero while passkeys are off or no RP is operational."""
+	site_rp_id = policy.get_site_rp_id(settings)
+	is_on = cint(settings.login_with_passkey) or cint(settings.passkey_as_second_factor)
+	count = count_users_to_enroll(settings, site_rp_id) if site_rp_id and is_on else 0
+	return {"count": count, "computed_at": frappe.utils.now()}
+
+
+def count_enforcement_draft(draft_json: object) -> dict:
+	"""The enforcement preview of an unsaved enforcement choice (the form's JSON)."""
 	try:
 		draft = json.loads(draft_json)
 	except (TypeError, ValueError):
 		draft = None
-	signature = enforcement_preview_signature(get_draft_settings(draft))
-	after_scan = get_enforcement_preview_scan()
-	if not enqueue_enforcement_preview(draft):
-		return None
-	return {"signature": signature, "after_scan": after_scan}
+	return get_enforcement_preview(get_draft_settings(draft))
 
 
 def settings_banner_context() -> dict:
-	"""Settings-form context; the enforcement preview is read only from cache."""
+	"""Settings-form context; the enforcement preview is counted now."""
 	settings = frappe.get_doc("Passkey Settings")
 	return {
 		"core_two_factor_auth": bool(cint(frappe.get_system_settings("enable_two_factor_auth"))),
 		"disable_user_pass_login": bool(cint(frappe.get_system_settings("disable_user_pass_login"))),
 		"passkey_only_user_count": frappe.db.count("WebAuthn User Handle", {"passkey_only_login": 1}),
-		"enforcement_preview": get_enforcement_preview(enforcement_preview_signature(settings)),
+		"enforcement_preview": get_enforcement_preview(settings),
 		"stale_passkeys": rp_admin.stale_passkey_summary(settings),
 	}
-
-
-def enqueue_enforcement_preview(draft: dict | None = None) -> bool:
-	"""Queue a count of the saved policy, or of ``draft`` on the short queue: the form waits on it."""
-	# No job_id dedupe: rq's lookup of a just-finished job can raise, which would fail the
-	# settings save; the job is idempotent and the endpoints that queue it are rate-limited.
-	try:
-		frappe.enqueue(
-			"passkeys.boot.refresh_enforcement_preview",
-			queue="short" if draft else "long",
-			enqueue_after_commit=True,
-			draft=draft,
-		)
-	except frappe.QueueOverloaded as exc:
-		message_id = getattr(exc, "__frappe_exc_id", None)
-		if message_id:
-			frappe.local.message_log[:] = [
-				message
-				for message in frappe.local.message_log
-				if message.get("__frappe_exc_id") != message_id
-			]
-		return False
-	return True
-
-
-def get_enforcement_preview_scan() -> int:
-	return int(frappe.cache.hmget(frappe.cache.make_key(ENFORCEMENT_PREVIEW_KEY), ["seq"])[0] or 0)
-
-
-def refresh_enforcement_preview(draft: dict | None = None) -> None:
-	"""Cache the enrollment count of the saved policy, or of an unsaved ``draft`` of it, under
-	its signature."""
-	if dormant():
-		return
-	name = frappe.cache.make_key(ENFORCEMENT_PREVIEW_KEY)
-	epoch, scan = frappe.cache.register_script(_ENFORCEMENT_PREVIEW_START)(
-		keys=[name], args=[frappe.generate_hash(length=16), ENFORCEMENT_PREVIEW_TTL]
-	)
-	computed_at = frappe.utils.now()
-	settings = get_draft_settings(draft) if draft else frappe.get_doc("Passkey Settings")
-	count = 0
-	site_rp_id = policy.get_site_rp_id(settings)
-	if (
-		site_rp_id
-		and (cint(settings.login_with_passkey) or cint(settings.passkey_as_second_factor))
-		and is_enforcing(settings)
-	):
-		count = count_users_to_enroll(settings, site_rp_id)
-	signature = enforcement_preview_signature(settings)
-	frappe.cache.register_script(_ENFORCEMENT_PREVIEW_PUBLISH)(
-		keys=[name],
-		args=[
-			signature,
-			scan,
-			json.dumps({"count": count, "computed_at": computed_at}),
-			ENFORCEMENT_PREVIEW_TTL,
-			epoch,
-		],
-	)
-
-
-def prune_enforcement_previews() -> None:
-	"""Daily: drop every cached count but the saved policy's (drafts, earlier policies). The scan
-	numbering stays, so a form waiting on a newer scan still gets it."""
-	if dormant():
-		return
-	signature = enforcement_preview_signature(frappe.get_doc("Passkey Settings"))
-	frappe.cache.register_script(_ENFORCEMENT_PREVIEW_PRUNE)(
-		keys=[frappe.cache.make_key(ENFORCEMENT_PREVIEW_KEY)], args=[signature]
-	)
 
 
 def _post_login_method(user: str) -> str | None:

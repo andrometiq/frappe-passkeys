@@ -82,15 +82,15 @@ Last-credential guards retain both policy checks and name the setting that cause
 The site-wide refusal directs users to add another usable passkey or turn off
 Disable Username/Password Login in System Settings.
 
-The settings enrollment preview is separate from boot: System Manager POST endpoints read its
-cached count or enqueue a refresh. Preserve the after-save and daily-long job triggers and the
-rate-limited Recalculate, and keep the scheduler target free of `webauthn` imports.
+The settings enrollment preview is separate from boot: two rate-limited System Manager POST
+endpoints count the saved or an unsaved policy with one set query when the form asks; boot and Save
+never run it.
 
 The RP boot contract includes `site_rp_id` (operational RP or null), usable `credential_count`,
 and System-Manager-only `rp_alert`; existing `rp_id` remains the resolved configuration value.
 Preserve config-only operational status, including an app-only path keeping vetoes active.
-Enrollment effective rung and preview counts are off/zero without an operational RP; the preview
-signature includes that RP. Settings context adds stale counts including disabled rows and a
+Enrollment effective rung and preview counts are off/zero without an operational RP; the count
+uses that RP. Settings context adds stale counts including disabled rows and a
 removable count excluding flagged rows.
 
 Ordinary census/effect checks use uncached, non-locking settings reads; preserve the documented

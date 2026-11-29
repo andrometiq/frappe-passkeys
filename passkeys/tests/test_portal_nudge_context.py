@@ -200,7 +200,7 @@ class PortalNudgeContextTest(PinnedSiteRp, IntegrationTestCase):
 	# (f) Neither Desk nor portal boot computes the admin enrollment preview.
 	def test_portal_render_skips_the_settings_preview_for_system_manager(self):
 		frappe.set_user("Administrator")
-		with patch.object(boot, "refresh_enforcement_preview") as preview:
+		with patch.object(boot, "count_users_to_enroll") as count:
 			ctx = self._ctx()
 			portal_nudge.website_context(ctx)
 			page = passkeys_page.get_context(frappe._dict(boot={}))
@@ -208,5 +208,5 @@ class PortalNudgeContextTest(PinnedSiteRp, IntegrationTestCase):
 			boot.extend_bootinfo(bootinfo=desk)
 		self.assertNotIn("settings_context", ctx.boot["passkeys"])
 		self.assertNotIn("settings_context", page.boot["passkeys"])
-		preview.assert_not_called()
+		count.assert_not_called()
 		self.assertNotIn("settings_context", desk.passkeys)

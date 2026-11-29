@@ -627,17 +627,11 @@ test("settingsBanners: Block+Notify incapable policy warns; report-only preview 
 	assert.strictEqual(preview.action, "recalculate");
 });
 
-test("settingsBanners: uncached and zero previews stay informational with a recalculate action", () => {
+test("settingsBanners: no count before the form has fetched one; a zero count shows with Recalculate", () => {
 	const doc = { login_with_passkey: 1, passkey_enforce_scope: "All users" };
-	const keys = (ctx) => M.settingsBanners(doc, ctx).map((x) => x.key);
-	assert.ok(!keys({}).includes(M.COPY.enforcePreviewPending), "nothing before the form has fetched the context");
-	const pending = M.settingsBanners(doc, { enforcementPreview: null }).find((x) => x.key === M.COPY.enforcePreviewPending);
-	assert.deepStrictEqual(pending, { level: "info", key: "Not counted yet", args: [], muted: true, action: "recalculate" });
-	const cached = M.settingsBanners(doc, { enforcementPreview: { count: 0, computed_at: "2026-10-20T10:00:00" } }).find((x) => x.key === M.COPY.enforcePreview);
-	assert.strictEqual(cached.level, "info");
-	assert.strictEqual(cached.muted, false);
-	assert.strictEqual(cached.action, "recalculate");
-	assert.deepStrictEqual(cached.args, [0, "2026-10-20T10:00:00"]);
+	assert.ok(!M.settingsBanners(doc, {}).some((x) => x.key === M.COPY.enforcePreview), "nothing before the form has fetched the context");
+	const counted = M.settingsBanners(doc, { enforcementPreview: { count: 0, computed_at: "2026-10-20T10:00:00" } }).find((x) => x.key === M.COPY.enforcePreview);
+	assert.deepStrictEqual(counted, { level: "info", key: M.COPY.enforcePreview, args: [0, "2026-10-20T10:00:00"], action: "recalculate" });
 });
 
 test("settingsBanners: no enforcement banners when scope is No one and privileged is off", () => {
@@ -937,11 +931,10 @@ for (const eligible of [true, false, undefined]) {
 }
 
 
-test("settings form fetches context on demand and recalculates only on request", () => {
+test("settings form fetches its context, with the saved policy's count, when it opens", () => {
 	const fs = require("node:fs");
 	const vm = require("node:vm");
 	const calls = [];
-	const alerts = [];
 	let handlers;
 	let paints = 0;
 	const context = {
@@ -951,7 +944,6 @@ test("settings form fetches context on demand and recalculates only on request",
 			passkeys_manage_common: M,
 			passkeys_common: require("../../public/js/passkey_common.bundle.js"),
 			call: (options) => { calls.push(options); },
-			show_alert: (options) => { alerts.push(options); },
 			datetime: { str_to_user: (value) => `user:${value}` },
 		},
 		window: { location: { hostname: "example.com", origin: "https://example.com" } },
@@ -975,15 +967,6 @@ test("settings form fetches context on demand and recalculates only on request",
 		{ count: 4, computed_at: "user:2026-10-20T10:00:00" }
 	);
 	assert.strictEqual(context.buildContext(frm).coreTwoFactor, true);
-	let pollArgs;
-	context.pollEnforcementPreview = (...args) => { pollArgs = args; };
-	context.recalculateEnforcementPreview(frm, {});
-	assert.ok(calls[2].method.endsWith(".recalculate_enforcement_preview"));
-	assert.strictEqual(alerts.length, 0);
-	const afterScan = 10;
-	calls[2].callback({ message: { after_scan: afterScan } });
-	assert.deepStrictEqual(pollArgs, [frm, afterScan]);
-	assert.strictEqual(alerts[0].message, "Recounting in the background…");
 });
 
 for (const changedRpId of ["new.example.com", ""]) {
@@ -1063,237 +1046,37 @@ test(`RP ID confirm waits for blur or save, and asks once (${changedRpId || "bla
 
 }
 
-function previewPollingForm() {
-	const calls = [];
-	const timers = new Map();
-	let timerId = 0;
-	let handlers;
-	const paints = [];
-	const frm = { doc: { name: "Passkey Settings", modified: "2026-10-20 10:00:00.000000", __onload: { passkeys_preview_after_scan: 10 } }, is_dirty: () => false };
-	const context = {
-		frappe: {
-			ui: { form: { on: (_doctype, value) => { handlers = value; } } },
-			passkeys_manage_common: M,
-			passkeys_common: require("../../public/js/passkey_common.bundle.js"),
-			call: (options) => { calls.push(options); },
-			show_alert: () => {},
-		},
-		__: (text) => text,
-		$: (button) => button,
-		setTimeout: (callback, delay) => {
-			assert.strictEqual(delay, 3000);
-			timers.set(++timerId, callback);
-			return timerId;
-		},
-		clearTimeout: (id) => timers.delete(id),
-	};
-	require("node:vm").createContext(context);
-	require("node:vm").runInContext(require("node:fs").readFileSync(
-		require.resolve("../../public/js/passkey_settings.js"), "utf8"
-	), context);
-	context.paintBanners = (form) => { paints.push(form._passkey_settings_context); };
-	return { context, frm, handlers, calls, timers, paints, tick() {
-		assert.strictEqual(timers.size, 1);
-		const [id, callback] = timers.entries().next().value;
-		timers.delete(id);
-		callback();
-	} };
-}
-
-for (const trigger of ["recalculate", "save"]) {
-	for (const staleScan of [9, 10]) {
-		test(`settings ${trigger} waits for its threshold and repaints (stale scan ${staleScan})`, () => {
-			const h = previewPollingForm();
-			const threshold = 10;
-			h.frm._passkey_settings_context = {
-				enforcement_preview: { count: 2, computed_at: "2026-10-20 09:00:00.000000" },
-			};
-			if (trigger === "save") {
-				h.frm.doc.__onload.passkeys_preview_after_scan = threshold;
-				h.handlers.after_save(h.frm);
-			} else {
-				h.context.recalculateEnforcementPreview(h.frm, {});
-				h.calls.shift().callback({ message: { after_scan: threshold } });
-			}
-			h.tick();
-			assert.ok(h.calls[0].method.endsWith(".get_settings_context"));
-			const stale = { enforcement_preview: { count: 3, scan: staleScan, computed_at: "2026-10-20 12:00:00.000000" } };
-			h.calls.shift().callback({ message: stale });
-			assert.strictEqual(h.paints.at(-1), stale);
-			h.tick();
-			const updated = { enforcement_preview: { count: 5, scan: 11, computed_at: "2026-10-20 09:00:00.000000" } };
-			h.calls.shift().callback({ message: updated });
-			assert.strictEqual(h.frm._passkey_settings_context, updated);
-			assert.strictEqual(h.paints.at(-1), updated);
-			assert.strictEqual(h.timers.size, 0);
-		});
+test("a settings context answer is dropped after a newer request, a reload or a save", () => {
+	for (const change of ["newer request", "document", "modified"]) {
+		const calls = [];
+		let paints = 0;
+		const context = { frappe: { ui: { form: { on: () => {} } }, call: (options) => { calls.push(options); } } };
+		require("node:vm").createContext(context);
+		require("node:vm").runInContext(require("node:fs").readFileSync(
+			require.resolve("../../public/js/passkey_settings.js"), "utf8"
+		), context);
+		context.paintBanners = () => { paints += 1; };
+		const frm = { doc: { modified: "2026-10-20 10:00:00" } };
+		const answer = { message: { enforcement_preview: { count: 1, computed_at: "2026-10-20 10:00:00" } } };
+		context.fetchSettingsContext(frm);
+		if (change === "newer request") context.fetchSettingsContext(frm);
+		if (change === "document") frm.doc = { modified: "2026-10-20 10:00:00" };
+		if (change === "modified") frm.doc.modified = "2026-10-20 11:00:00";
+		calls[0].callback(answer);
+		assert.strictEqual(frm._passkey_settings_context, undefined, change);
+		assert.strictEqual(paints, 0, change);
+		if (change !== "newer request") continue;
+		calls[1].callback(answer);
+		assert.strictEqual(frm._passkey_settings_context, answer.message, "the newest answer is shown");
+		assert.strictEqual(paints, 1);
 	}
-}
-
-test("settings preview polling stops at ten requests and replaces an existing loop", () => {
-	const h = previewPollingForm();
-	h.handlers.after_save(h.frm, "Passkey Settings", "Passkey Settings");
-	h.handlers.after_save(h.frm, "Passkey Settings", "Passkey Settings");
-	for (let i = 0; i < 10; i++) {
-		h.tick();
-		h.calls.at(-1).callback({ message: { enforcement_preview: { count: i, computed_at: "2026-10-20 09:00:00.000000" } } });
-	}
-	assert.strictEqual(h.calls.length, 10);
-	assert.strictEqual(h.timers.size, 0);
-});
-
-for (const change of ["document", "modified", "dirty"]) {
-	test(`settings preview polling ignores a response after changing ${change}`, () => {
-		const h = previewPollingForm();
-		h.handlers.after_save(h.frm, "Passkey Settings", "Passkey Settings");
-		h.tick();
-		if (change === "modified") h.frm.doc.modified = "2026-10-20 11:00:00.000000";
-		if (change === "document") h.frm.doc = { name: "another" };
-		if (change === "dirty") h.frm.is_dirty = () => true;
-		h.calls[0].callback({ message: { enforcement_preview: { count: 5, scan: 11, computed_at: "2026-10-20 10:00:00.000000" } } });
-		assert.strictEqual(h.frm._passkey_settings_context, undefined, "the response is not applied");
-		assert.ok(h.paints.every((painted) => painted === undefined), "no paint shows it");
-		assert.strictEqual(h.timers.size, 0);
-		assert.strictEqual(counting(h), false, "the poll has ended, so the banner offers Recalculate, not Counting…");
-	});
-}
-
-// buildContext's enforcementCounting: true shows "Counting…" with no Recalculate.
-function counting(h) {
-	h.context.window = { location: { hostname: "example.com", origin: "https://example.com" } };
-	h.context.frappe.boot = {};
-	return h.context.buildContext(h.frm).enforcementCounting;
-}
-
-// frappe.request runs `always` on every response and, on a failure, before `error`.
-function fail(options) {
-	options.always && options.always({});
-	options.error && options.error({});
-}
-
-test("a failed preview poll request retries, and after ten tries the poll ends", () => {
-	const h = previewPollingForm();
-	h.handlers.after_save(h.frm, "Passkey Settings", "Passkey Settings");
-	for (let i = 0; i < 10; i++) {
-		h.tick();
-		assert.strictEqual(counting(h), true, "still counting while it retries");
-		fail(h.calls.at(-1)); // a 429, a 5xx or a dropped connection
-	}
-	assert.strictEqual(h.timers.size, 0);
-	assert.strictEqual(counting(h), false, "Counting… gives way to Recalculate");
-});
-
-test("a preview poll request that runs neither callback nor error still counts as a try", () => {
-	// A query timeout or deadlock, a 403 already saying "Not permitted", an expired session.
-	const h = previewPollingForm();
-	h.handlers.after_save(h.frm, "Passkey Settings", "Passkey Settings");
-	for (let i = 0; i < 10; i++) {
-		h.tick();
-		assert.strictEqual(counting(h), true, "still counting while it retries");
-		h.calls.at(-1).always({});
-	}
-	assert.strictEqual(h.timers.size, 0);
-	assert.strictEqual(counting(h), false, "Counting… gives way to Recalculate");
-});
-
-test("a preview poll answer that comes back is handled once, not again by always", () => {
-	const h = previewPollingForm();
-	h.handlers.after_save(h.frm, "Passkey Settings", "Passkey Settings");
-	h.tick();
-	const request = h.calls.at(-1);
-	request.callback({ message: { enforcement_preview: null } });
-	request.always({});
-	assert.strictEqual(h.timers.size, 1, "one next try, not two");
-});
-
-
-test("a saved count that is being counted says so and offers no Recalculate", () => {
-	const doc = { login_with_passkey: 1, passkey_enforce_scope: "All users" };
-	const counts = (ctx) => M.settingsBanners(doc, ctx).filter((b) => [M.COPY.enforceDraftCounting,
-		M.COPY.enforcePreviewPending, M.COPY.enforcePreview].includes(b.key));
-	assert.deepStrictEqual(counts({ enforcementPreview: null, enforcementCounting: true }),
-		[{ level: "info", key: "Counting who will be affected…", muted: true }]);
-	assert.strictEqual(counts({ enforcementPreview: null })[0].action, "recalculate", "no count running: Recalculate");
-	const saved = { count: 2, computed_at: "2026-10-20 09:00" };
-	assert.strictEqual(counts({ enforcementPreview: saved, enforcementCounting: true })[0].key, M.COPY.enforcePreview,
-		"an earlier count stays on screen while the new one runs");
-});
-
-test("settings: Counting… lasts only while the after-save poll runs, however it stops", () => {
-	for (const end of ["landed", "ten tries", "dirtied", "dirtied mid-request"]) {
-		const h = previewPollingForm();
-		h.context.window = { location: { hostname: "site.test", origin: "https://site.test" } };
-		Object.assign(h.context.frappe, { boot: {}, datetime: { str_to_user: (value) => value } });
-		const counting = () => h.context.buildContext(h.frm).enforcementCounting;
-		h.handlers.after_save(h.frm);
-		assert.strictEqual(counting(), true, end);
-		assert.strictEqual(h.paints.length, 1, `${end}: painted as the poll starts`);
-		if (end === "landed") {
-			h.tick();
-			h.calls.shift().callback({ message: { enforcement_preview: { count: 1, scan: 11, computed_at: "2026-10-20 10:00" } } });
-		}
-		if (end === "ten tries") {
-			for (let i = 0; i < 10; i++) { h.tick(); h.calls.shift().callback({ message: { enforcement_preview: null } }); }
-		}
-		if (end === "dirtied") { h.frm.is_dirty = () => true; h.tick(); }
-		if (end === "dirtied mid-request") {
-			h.tick();
-			h.frm.is_dirty = () => true;
-			h.calls.shift().callback({ message: { enforcement_preview: null } });
-		}
-		assert.strictEqual(counting(), false, end);
-		assert.strictEqual(h.paints.at(-1), h.frm._passkey_settings_context, `${end}: repainted once stopped`);
-		assert.ok(h.paints.length >= 2, `${end}: repainted once stopped`);
-		assert.strictEqual(h.timers.size, 0, end);
-	}
-});
-
-test("settings preview polling stops when the first preview appears", () => {
-	const h = previewPollingForm();
-	h.handlers.after_save(h.frm, "Passkey Settings", "Passkey Settings");
-	h.tick();
-	h.calls.shift().callback({ message: { enforcement_preview: null } });
-	h.tick();
-	const updated = { enforcement_preview: { count: 0, scan: 11, computed_at: "2026-10-20 10:00:00.000000" } };
-	h.calls.shift().callback({ message: updated });
-	assert.strictEqual(h.paints.at(-1), updated);
-	assert.strictEqual(h.timers.size, 0);
-});
-
-
-test("a delayed refresh cannot replace a newer polled preview", () => {
-	const h = previewPollingForm();
-	h.handlers.after_save(h.frm, "Passkey Settings", "Passkey Settings");
-	h.context.fetchSettingsContext(h.frm);
-	const refresh = h.calls.shift();
-	h.tick();
-	const updated = { enforcement_preview: { count: 5, scan: 11, computed_at: "2026-10-20 10:00:00.000000" } };
-	h.calls.shift().callback({ message: updated });
-	refresh.callback({ message: { enforcement_preview: null } });
-	assert.strictEqual(h.frm._passkey_settings_context, updated);
-	assert.strictEqual(h.paints.at(-1), updated);
-	assert.strictEqual(h.timers.size, 0);
-});
-
-test("settings save without onload threshold repaints for the full polling window", () => {
-	const h = previewPollingForm();
-	delete h.frm.doc.__onload;
-	h.handlers.after_save(h.frm);
-	for (let i = 0; i < 10; i++) {
-		h.tick();
-		const result = { enforcement_preview: { count: i, scan: 100 + i, computed_at: "2026-10-20 12:00:00" } };
-		h.calls.at(-1).callback({ message: result });
-		assert.strictEqual(h.paints.at(-1), result);
-	}
-	assert.strictEqual(h.calls.length, 10);
-	assert.strictEqual(h.timers.size, 0);
 });
 
 test("settingsBanners: an unsaved choice shows its own count in place of the saved one", () => {
 	const doc = { login_with_passkey: 1, passkey_enforce_scope: "All users" };
 	const saved = { enforcementPreview: { count: 7, computed_at: "2026-10-20T10:00:00" } };
 	const preview = (draft) => M.settingsBanners(doc, { ...saved, enforcementDraft: draft })
-		.filter((x) => [M.COPY.enforcePreview, M.COPY.enforcePreviewPending, M.COPY.enforceDraftCounting,
+		.filter((x) => [M.COPY.enforcePreview, M.COPY.enforceDraftCounting,
 			M.COPY.enforceDraftPreview, M.COPY.enforceDraftFailed].includes(x.key));
 	assert.deepStrictEqual(preview({ status: "counting" }),
 		[{ level: "info", key: "Counting who will be affected…", muted: true }]);
@@ -1360,7 +1143,61 @@ function draftForm(doc) {
 		} };
 }
 
-test("an unsaved enforcement choice is counted in the background, then shown", () => {
+// A minimal DOM for the real paintBanners: children, attributes, classes and click listeners.
+function fakeElement(tag) {
+	const node = {
+		tag, className: "", text: "", children: [], attrs: {}, listeners: {}, isConnected: true,
+		classList: { add: (name) => { node.className += " " + name; } },
+		setAttribute(key, value) { node.attrs[key] = value; },
+		appendChild(child) { node.children.push(child); return child; },
+		insertBefore(child) { node.children.unshift(child); return child; },
+		addEventListener(type, listener) { node.listeners[type] = listener; },
+		get firstChild() { return node.children[0] || null; },
+		get textContent() { return node.text + node.children.map((child) => child.textContent).join(""); },
+		set textContent(value) { node.text = String(value); node.children = []; },
+	};
+	return node;
+}
+
+test("Recalculate re-reads the saved count", () => {
+	const calls = [];
+	const context = {
+		frappe: {
+			ui: { form: { on: () => {} } },
+			boot: { passkeys: {} },
+			passkeys_manage_common: M,
+			passkeys_common: require("../../public/js/passkey_common.bundle.js"),
+			call: (options) => { calls.push(options); },
+			datetime: { str_to_user: (value) => value },
+		},
+		window: { location: { hostname: "example.com", origin: "https://example.com" } },
+		document: { createElement: fakeElement },
+		__: (text) => text,
+		$: (button) => button,
+	};
+	require("node:vm").createContext(context);
+	require("node:vm").runInContext(require("node:fs").readFileSync(
+		require.resolve("../../public/js/passkey_settings.js"), "utf8"
+	), context);
+	const mount = fakeElement("div");
+	const frm = {
+		doc: { modified: "2026-10-20 10:00:00", login_with_passkey: 1, passkey_enforce_scope: "All users" },
+		layout: { wrapper: { get: () => mount } },
+		get_field: () => null,
+		_passkey_settings_context: { enforcement_preview: { count: 4, computed_at: "2026-10-20 10:00:00" } },
+	};
+	const countBanner = () => frm._passkey_banner_host.children
+		.find((banner) => banner.textContent.startsWith("People this policy covers"));
+	context.paintBanners(frm);
+	assert.match(countBanner().textContent, /yet: 4\./);
+	countBanner().children.find((node) => node.tag === "button").listeners.click();
+	assert.strictEqual(calls.length, 1);
+	assert.strictEqual(calls[0].method, SETTINGS_API + "get_settings_context");
+	calls[0].callback({ message: { enforcement_preview: { count: 5, computed_at: "2026-10-20 10:05:00" } } });
+	assert.match(countBanner().textContent, /yet: 5\. They'll be asked to add one\. Counted at 2026-10-20 10:05:00\./);
+});
+
+test("an unsaved enforcement choice is counted in one request, then shown", () => {
 	const h = draftForm();
 	assert.strictEqual(h.draft(), undefined, "the saved policy needs no draft count");
 	h.frm.doc.passkey_enforce_scope = "Selected roles";
@@ -1379,17 +1216,11 @@ test("an unsaved enforcement choice is counted in the background, then shown", (
 		login_with_passkey: 1, passkey_as_second_factor: 0, passkey_enforce_scope: "Selected roles",
 		passkey_enforce_privileged_always: 1, passkey_enforce_roles: ["Accounts User", "Sales User"],
 	});
-	count.callback({ message: { signature: "0123456789abcdef", after_scan: 5 } });
-	h.tick(3000);
-	const stale = h.calls.shift();
-	assert.strictEqual(stale.method, SETTINGS_API + "get_enforcement_preview");
-	assert.deepStrictEqual({ ...stale.args }, { signature: "0123456789abcdef" });
-	stale.callback({ message: { count: 9, scan: 5, computed_at: "2026-10-20 09:00:00" } });
-	assert.strictEqual(h.draft().status, "counting", "an older count of this choice is not its count");
-	h.tick(3000);
-	h.calls.shift().callback({ message: { count: 42, scan: 6, computed_at: "2026-10-20 10:00:00" } });
+	assert.strictEqual(h.draft().status, "counting", "counting until the answer comes back");
+	count.callback({ message: { count: 42, computed_at: "2026-10-20 10:00:00" } });
 	assert.deepStrictEqual({ ...h.draft() }, { status: "counted", count: 42 });
-	assert.strictEqual(h.timers.size, 0);
+	assert.strictEqual(h.timers.size, 0, "no poll, and the deadline is cleared");
+	assert.strictEqual(h.calls.length, 0);
 	// The same choice again asks nothing; Recalculate on its banner counts it again.
 	h.handlers.passkey_enforce_privileged_always(h.frm);
 	h.tick(1000);
@@ -1399,36 +1230,22 @@ test("an unsaved enforcement choice is counted in the background, then shown", (
 	assert.strictEqual(h.draft().status, "counting");
 });
 
-for (const failure of ["count error", "empty answer", "poll error", "no count in 30 s", "no answer in 30 s"]) {
+for (const failure of ["count error", "empty answer", "no answer in 30 s"]) {
 	test(`a draft count that fails says so instead of a number (${failure})`, () => {
 		const h = draftForm();
 		h.frm.doc.passkey_enforce_scope = "All users";
 		h.handlers.passkey_enforce_scope(h.frm);
 		h.tick(1000);
 		const count = h.calls.shift();
-		if (failure === "count error") count.error({ exc_type: "QueueOverloaded" });
+		if (failure === "count error") count.error({ exc_type: "QueryTimeoutError" });
 		else if (failure === "empty answer") count.callback({});
-		else if (failure === "no answer in 30 s") h.tick(30000);
-		else {
-			count.callback({ message: { signature: "0123456789abcdef", after_scan: 5 } });
-			if (failure === "poll error") {
-				h.tick(3000);
-				h.calls.shift().error({});
-			} else {
-				for (let i = 0; i < 9; i++) {
-					h.tick(3000);
-					h.calls.shift().callback({ message: { count: 3, scan: 5 } });
-				}
-				h.tick(30000);
-			}
-		}
+		else h.tick(30000);
 		assert.deepStrictEqual({ ...h.draft() }, { status: "failed", count: null });
-		assert.strictEqual(h.timers.size, 0, "no poll or deadline left running");
+		assert.strictEqual(h.timers.size, 0, "no deadline left running");
 		assert.strictEqual(h.calls.length, 0);
 		if (failure === "no answer in 30 s") {
-			count.callback({ message: { signature: "0123456789abcdef", after_scan: 5 } });
-			assert.strictEqual(h.timers.size, 0, "a late answer changes nothing");
-			assert.strictEqual(h.draft().status, "failed");
+			count.callback({ message: { count: 3, computed_at: "2026-10-20 10:00:00" } });
+			assert.strictEqual(h.draft().status, "failed", "a late answer changes nothing");
 		}
 	});
 }
@@ -1439,17 +1256,17 @@ test("a changed or reverted choice drops the count in flight; save never waits f
 	h.handlers.passkey_enforce_scope(h.frm);
 	h.tick(1000);
 	const first = h.calls.shift();
-	first.callback({ message: { signature: "0123456789abcdef", after_scan: 5 } });
 	h.frm.doc.passkey_enforce_privileged_always = 0;
 	h.handlers.passkey_enforce_privileged_always(h.frm);
 	assert.strictEqual(h.draft().status, "counting", "a new choice is not the old one's count");
 	h.tick(1000);
 	const pending = () => [...h.timers.values()].map((timer) => timer.delay);
-	assert.deepStrictEqual(pending(), [30000], "the new count stops the old one's poll and deadline");
+	assert.deepStrictEqual(pending(), [30000], "the new count replaces the old one's deadline");
 	const second = h.calls.shift();
 	assert.strictEqual(JSON.parse(second.args.draft).passkey_enforce_privileged_always, 0);
-	first.callback({ message: { signature: "0123456789abcdef", after_scan: 5 } });
-	assert.deepStrictEqual(pending(), [30000], "a late answer for the old choice starts no poll");
+	first.callback({ message: { count: 5, computed_at: "2026-10-20 10:00:00" } });
+	assert.strictEqual(h.draft().status, "counting", "a late answer for the old choice is not this one's count");
+	assert.deepStrictEqual(pending(), [30000]);
 
 	h.context.frappe.validated = true;
 	h.handlers.validate(h.frm);
@@ -1461,7 +1278,7 @@ test("a changed or reverted choice drops the count in flight; save never waits f
 	assert.strictEqual(h.draft(), undefined, "back to the saved policy: its own count shows");
 	h.tick(1000);
 	assert.strictEqual(h.calls.length, 0);
-	second.callback({ message: { signature: "fedcba9876543210", after_scan: 5 } });
+	second.callback({ message: { count: 6, computed_at: "2026-10-20 10:00:00" } });
 	assert.strictEqual(h.timers.size, 0);
 	assert.strictEqual(h.frm._passkey_draft, null);
 });

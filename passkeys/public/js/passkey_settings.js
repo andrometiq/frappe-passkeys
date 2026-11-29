@@ -29,7 +29,6 @@ frappe.ui.form.on("Passkey Settings", {
 	after_save: function (frm) {
 		if (!hasPasskeyScripts()) return;
 		frm._passkey_rpid_suggestion = null;
-		pollEnforcementPreview(frm, frm.doc.__onload && frm.doc.__onload.passkeys_preview_after_scan);
 	},
 	// Repaint on any knob change so the banners stay live before save; the inputs the
 	// enforcement count reads also recount the unsaved choice.
@@ -205,76 +204,21 @@ function fetchResolvedRpId(frm) {
 	});
 }
 
-function fetchSettingsContext(frm, onContext) {
+function fetchSettingsContext(frm) {
 	var doc = frm.doc;
 	var modified = doc.modified;
 	var request = (frm._passkey_context_request || 0) + 1;
-	var answered = false;
 	frm._passkey_context_request = request;
 	frappe.call({
 		method: "passkeys.passkeys.doctype.passkey_settings.passkey_settings.get_settings_context",
 		callback: function (r) {
-			answered = true;
-			// A reload or another save since: no result, and the poll (onContext) ends there.
-			if (frm.doc !== doc || doc.modified !== modified) return onContext && onContext(null);
-			var result = request === frm._passkey_context_request && r && r.message;
-			if (onContext) return onContext(result);
-			if (!result) return;
-			frm._passkey_settings_context = result;
+			// A reload, another save or a newer request since: this answer is out of date.
+			if (frm.doc !== doc || doc.modified !== modified || request !== frm._passkey_context_request) return;
+			if (!r || !r.message) return;
+			frm._passkey_settings_context = r.message;
 			paintBanners(frm);
 		},
-		// `callback` runs only on a 200, and some failures (a query timeout, "Not permitted", an
-		// expired session) run neither it nor `error`. `always` runs on every response, after `callback`.
-		always: function () { if (!answered && onContext) onContext(null); },
 	});
-}
-
-function recalculateEnforcementPreview(frm, button) {
-	frappe.call({
-		method: "passkeys.passkeys.doctype.passkey_settings.passkey_settings.recalculate_enforcement_preview",
-		btn: $(button),
-		callback: function (response) {
-			frappe.show_alert({ message: __("Recounting in the background…"), indicator: "blue" });
-			pollEnforcementPreview(frm, response.message.after_scan);
-		},
-	});
-}
-
-function pollEnforcementPreview(frm, threshold) {
-	var doc = frm.doc;
-	var modified = doc.modified;
-	var attempts = 0;
-	var poll = {};
-	if (frm._passkey_preview_poll) clearTimeout(frm._passkey_preview_poll.timer);
-	frm._passkey_preview_poll = poll;
-	function isCurrent() {
-		return frm._passkey_preview_poll === poll && frm.doc === doc &&
-			doc.modified === modified && !(frm.is_dirty && frm.is_dirty());
-	}
-	// Every way the loop ends repaints: the banner then drops "Counting…" for Recalculate.
-	function stop() {
-		poll.done = true;
-		paintBanners(frm);
-	}
-	function schedule() {
-		poll.timer = setTimeout(function () {
-			if (!isCurrent()) return stop();
-			attempts += 1;
-			fetchSettingsContext(frm, function (result) {
-				if (!isCurrent()) return stop();
-				if (result) {
-					frm._passkey_settings_context = result;
-					var preview = result.enforcement_preview;
-					if (preview && typeof threshold === "number" && Number(preview.scan) > threshold) return stop();
-					paintBanners(frm);
-				}
-				if (attempts < 10) schedule();
-				else stop();
-			});
-		}, 3000);
-	}
-	schedule();
-	paintBanners(frm);
 }
 
 // The inputs boot.get_draft_settings reads, as the JSON a draft count sends.
@@ -293,8 +237,8 @@ function enforcementDraftJson(frm) {
 	});
 }
 
-// An enforcement input changed: repaint now, and count the unsaved choice in the background
-// once typing settles. Save never waits for the count.
+// An enforcement input changed: repaint now, and count the unsaved choice once typing settles.
+// Save never waits for the count.
 function onEnforcementInput(frm) {
 	if (!hasPasskeyScripts()) return;
 	paintBanners(frm);
@@ -322,31 +266,11 @@ function countEnforcementDraft(frm, isRetry) {
 		args: { draft: json },
 		silent: true,
 		callback: function (r) {
-			if (!isCounting(frm, draft)) return;
-			if (r && r.message) pollDraftCount(frm, draft, r.message);
-			else settleDraft(frm, draft, null);
+			var count = r && r.message && r.message.count;
+			settleDraft(frm, draft, typeof count === "number" ? count : null);
 		},
 		error: function () { settleDraft(frm, draft, null); },
 	});
-}
-
-// Every 3 s, until the deadline, for a count newer than queued.after_scan.
-function pollDraftCount(frm, draft, queued) {
-	draft.timer = setTimeout(function () {
-		if (!isCounting(frm, draft)) return;
-		frappe.call({
-			method: "passkeys.passkeys.doctype.passkey_settings.passkey_settings.get_enforcement_preview",
-			args: { signature: queued.signature },
-			silent: true,
-			callback: function (r) {
-				if (!isCounting(frm, draft)) return;
-				var preview = r && r.message;
-				if (preview && Number(preview.scan) > queued.after_scan) settleDraft(frm, draft, preview.count);
-				else pollDraftCount(frm, draft, queued);
-			},
-			error: function () { settleDraft(frm, draft, null); },
-		});
-	}, 3000);
 }
 
 function isCounting(frm, draft) {
@@ -357,18 +281,13 @@ function isCounting(frm, draft) {
 function settleDraft(frm, draft, count) {
 	if (!isCounting(frm, draft)) return;
 	clearTimeout(draft.deadline);
-	if (draft.timer) clearTimeout(draft.timer);
 	draft.status = count === null ? "failed" : "counted";
 	draft.count = count;
 	paintBanners(frm);
 }
 
 function dropEnforcementDraft(frm) {
-	var draft = frm._passkey_draft;
-	if (draft) {
-		clearTimeout(draft.deadline);
-		if (draft.timer) clearTimeout(draft.timer);
-	}
+	if (frm._passkey_draft) clearTimeout(frm._passkey_draft.deadline);
 	frm._passkey_draft = null;
 }
 
@@ -544,7 +463,7 @@ function paintBanners(frm) {
 			button.type = "button";
 			button.addEventListener("click", function () {
 				if (bn.action === "recount_draft") countEnforcementDraft(frm, true);
-				else recalculateEnforcementPreview(frm, button);
+				else fetchSettingsContext(frm);
 			});
 			banner.appendChild(button);
 		}
@@ -647,7 +566,6 @@ function buildContext(frm) {
 			computed_at: frappe.datetime.str_to_user(sc.enforcement_preview.computed_at),
 		},
 		enforcementDraft: enforcementDraftContext(frm),
-		enforcementCounting: !!(frm._passkey_preview_poll && !frm._passkey_preview_poll.done),
 	};
 }
 

@@ -154,11 +154,11 @@ class BootInfoTest(PinnedSiteRp, IntegrationTestCase):
 		frappe.get_roles(user)  # warm this user's role cache
 		info = frappe._dict()
 		with (
-			patch.object(boot, "refresh_enforcement_preview") as preview,
+			patch.object(boot, "count_users_to_enroll") as count,
 			patch.object(frappe, "get_all", wraps=frappe.get_all) as get_all,
 		):
 			boot.extend_bootinfo(info)
-		preview.assert_not_called()
+		count.assert_not_called()
 		self.assertIsNotNone(info.get("passkeys"))
 		self.assertNotIn("settings_context", info.passkeys)
 		self.assertFalse(any(call.args and call.args[0] == "User" for call in get_all.call_args_list))

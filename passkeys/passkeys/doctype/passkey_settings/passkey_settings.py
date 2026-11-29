@@ -16,12 +16,6 @@ from passkeys.session import ReadOnlyWhileImpersonated
 
 
 class PasskeySettings(ReadOnlyWhileImpersonated, Document):
-	def onload(self):
-		self.set_onload("passkeys_preview_after_scan", boot.get_enforcement_preview_scan())
-
-	def on_update(self):
-		boot.enqueue_enforcement_preview()
-
 	def validate(self):
 		super().validate()
 		self._enforce_passkey_only_login_guard()
@@ -187,43 +181,12 @@ def get_settings_context() -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-def recalculate_enforcement_preview() -> dict:
-	refuse_if_core_native()
-	frappe.only_for("System Manager")
-	state.rate_limit_user("recalculate_enforcement_preview", 3, 60)
-	after_scan = boot.get_enforcement_preview_scan()
-	if not boot.enqueue_enforcement_preview():
-		frappe.throw(
-			_(
-				"The enforcement preview recount could not start because the job queue is full. Try again later."
-			),
-			frappe.QueueOverloaded,
-		)
-	return {"after_scan": after_scan}
-
-
-@frappe.whitelist(methods=["POST"])
 def count_enforcement_draft(draft: object) -> dict:
-	"""Count the form's unsaved enforcement choice in the background; poll
-	``get_enforcement_preview`` with the returned signature."""
+	"""Count the form's unsaved enforcement choice; nothing is saved."""
 	refuse_if_core_native()
 	frappe.only_for("System Manager")
 	state.rate_limit_user("count_enforcement_draft", 20, 60)
-	queued = boot.count_enforcement_draft(draft)
-	if queued is None:
-		frappe.throw(
-			_("The count could not start because the job queue is full. Try again later."),
-			frappe.QueueOverloaded,
-		)
-	return queued
-
-
-@frappe.whitelist(methods=["POST"])
-def get_enforcement_preview(signature: object) -> dict | None:
-	refuse_if_core_native()
-	frappe.only_for("System Manager")
-	state.rate_limit_user("get_enforcement_preview", 30, 60)
-	return boot.get_enforcement_preview(signature)
+	return boot.count_enforcement_draft(draft)
 
 
 @frappe.whitelist(methods=["POST"])

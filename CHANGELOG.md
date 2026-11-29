@@ -49,6 +49,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
+- Passkey Settings counts who a policy covers when the form opens or on **Recalculate**, not in a
+  background job: the count shows at once, even with the workers down or busy, and saving never runs
+  it. **Not counted yet**, the two daily jobs and the form's preview endpoints are gone.
 - Saving Passkey Settings no longer opens a dialog that repeats the form's warnings; the warnings stay
   on the form while you edit.
 - The Activity Log subject for a skips reset is now "Passkey skips reset by …" (it was "Passkey grace
@@ -64,8 +67,7 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - Screen text uses one word per idea: *add* a passkey, *covered* people, and the *passkey
   requirement* (CONTRIBUTING.md, "Words on screen"). The Passkey Settings descriptions are rewritten
   in plain words. The two-factor warning links to System Settings, and its save refusal says how to
-  fix it. The page status while a passkey is checked says "Signing you in…". While a saved policy is being counted,
-  the form says **Counting who will be affected…** instead of offering **Recalculate**.
+  fix it. The page status while a passkey is checked says "Signing you in…".
 - The confirmation before changing your passkeys is headed "Change your passkeys" and says "To keep
   your account safe, confirm it's you before changing your passkeys." instead of "This sign-in hasn't
   been strongly verified recently". The action name `passkeys.manage` is unchanged.

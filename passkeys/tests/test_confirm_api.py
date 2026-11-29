@@ -1363,7 +1363,7 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 def _raw_value(key: bytes) -> bytes:
 	"""A ``passkeys:*`` key's stored bytes: strings (the state store) and hashes (the
-	enforcement preview), read past RedisWrapper's key-making and unpickling."""
+	ended-session marks), read past RedisWrapper's key-making and unpickling."""
 	kind = frappe.cache.type(key)
 	if kind == b"hash":
 		return b" ".join(
