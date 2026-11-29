@@ -210,7 +210,9 @@ method's consumer remains the final method and payload authority.
 surface (add/delete passkeys). It is seeded by a fresh interactive login or a
 password / passkey re-auth. An "external" login (email link, social) seeds only the
 restricted first-passkey bootstrap when passwordless passkey login is enabled, never general
-management power. Signing out drops the session's window. Disabling or deleting another user does
+management power. A passkey holder whose password can't sign in, under **Disable Username/Password
+Login** or their own **Passkey-only sign-in** (Administrator aside), can't re-authenticate or
+confirm with it either: the password re-auth is refused before the password is checked. Signing out drops the session's window. Disabling or deleting another user does
 not drop the acting administrator's window: on version-15 and version-16 core runs the logout hook
 in the administrator's request first, so the app clears a window only once the request has ended
 that session.

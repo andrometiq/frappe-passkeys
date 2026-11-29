@@ -189,6 +189,13 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   sign-in no longer hands out a reset link for an expired password before the passkey: a passkey
   holder gets it after the passkey, in place of the session. Before, it came after the password
   alone.
+- With **Passkey-only sign-in** on and a usable passkey, the password no longer re-authenticates
+  or confirms an action (as under **Disable Username/Password Login**): adding or removing a passkey
+  takes one of the account's passkeys. Administrator, whom the switch doesn't cover, is unchanged.
+- Turning **Passkey-only sign-in** on or off, by the user or by a System Manager (the User record's
+  **Allow password sign-in again** included), now emails the user while **Notify on Passkey
+  Changes** is on. Turning it on is recorded in the Activity Log too (`passkeys:passkey_only_set`,
+  a new event name).
 - The credential export that an uninstall writes to the site's private files now has 16 random
   characters in its name after the timestamp, so the name can't be guessed from the uninstall time.
 - A site-cache clear no longer resets the app's rate limits or the password-confirmation lock, and

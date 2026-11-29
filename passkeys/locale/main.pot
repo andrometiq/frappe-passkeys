@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 23:50+0553\n"
-"PO-Revision-Date: 2026-11-29 23:50+0553\n"
+"POT-Creation-Date: 2026-11-29 23:59+0553\n"
+"PO-Revision-Date: 2026-11-29 23:59+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -37,7 +37,7 @@ msgstr ""
 msgid "(empty)"
 msgstr ""
 
-#: passkeys/notifications.py:278
+#: passkeys/notifications.py:305
 #, python-brace-format
 msgid "(from IP {0})"
 msgstr ""
@@ -90,11 +90,11 @@ msgstr ""
 msgid "A WebAuthn credential public key is immutable."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:103
+#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:101
 msgid "A WebAuthn user handle is immutable."
 msgstr ""
 
-#: passkeys/confirm.py:476
+#: passkeys/confirm.py:477
 msgid "A confirmation action is required."
 msgstr ""
 
@@ -106,7 +106,7 @@ msgstr ""
 msgid "A method is required."
 msgstr ""
 
-#: passkeys/notifications.py:55
+#: passkeys/notifications.py:56
 #, python-brace-format
 msgid "A new passkey “{0}” was just added to your account on {1}{2}. If this wasn't you, remove it on your My Passkeys page{3} and change your password immediately."
 msgstr ""
@@ -119,24 +119,24 @@ msgstr ""
 msgid "A passkey name cannot be empty."
 msgstr ""
 
-#: passkeys/notifications.py:185
+#: passkeys/notifications.py:212
 #, python-brace-format
 msgid "A passkey of {0} was disabled or removed on {1}, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {2}."
 msgstr ""
 
-#: passkeys/notifications.py:95
+#: passkeys/notifications.py:96
 msgid "A passkey on your account was disabled"
 msgstr ""
 
-#: passkeys/notifications.py:108
+#: passkeys/notifications.py:109
 msgid "A passkey on your account was flagged"
 msgstr ""
 
-#: passkeys/notifications.py:62
+#: passkeys/notifications.py:63
 msgid "A passkey was added to your account"
 msgstr ""
 
-#: passkeys/notifications.py:85
+#: passkeys/notifications.py:86
 msgid "A passkey was removed from your account"
 msgstr ""
 
@@ -156,7 +156,7 @@ msgstr ""
 msgid "A user can sign in with their LDAP / Active Directory password instead of a passkey."
 msgstr ""
 
-#: passkeys/notifications.py:159
+#: passkeys/notifications.py:186
 msgid "A user cannot satisfy passkey enrollment enforcement"
 msgstr ""
 
@@ -280,7 +280,7 @@ msgstr ""
 msgid "An action is required."
 msgstr ""
 
-#: passkeys/notifications.py:78
+#: passkeys/notifications.py:79
 #, python-brace-format
 msgid "An administrator removed the passkey “{0}” from your account on {1}. It no longer works there.{2} If your phone, computer or password manager still lists it, delete it there too. If you didn't expect this, contact your administrator."
 msgstr ""
@@ -572,7 +572,7 @@ msgstr ""
 msgid "Confirmation didn't complete."
 msgstr ""
 
-#: passkeys/confirm.py:486 passkeys/confirm.py:488
+#: passkeys/confirm.py:487 passkeys/confirm.py:489
 msgid "Confirmation parameters must be an object."
 msgstr ""
 
@@ -1347,7 +1347,7 @@ msgstr ""
 msgid "Passkey added."
 msgstr ""
 
-#: passkeys/notifications.py:61
+#: passkeys/notifications.py:62
 #, python-brace-format
 msgid "Passkey added: {0}"
 msgstr ""
@@ -1404,12 +1404,12 @@ msgstr ""
 msgid "Passkey credential id is too long."
 msgstr ""
 
-#: passkeys/notifications.py:94
+#: passkeys/notifications.py:95
 #, python-brace-format
 msgid "Passkey disabled: {0}"
 msgstr ""
 
-#: passkeys/notifications.py:107
+#: passkeys/notifications.py:108
 #, python-brace-format
 msgid "Passkey flagged: {0} ({1})"
 msgstr ""
@@ -1449,7 +1449,7 @@ msgstr ""
 msgid "Passkey removed."
 msgstr ""
 
-#: passkeys/notifications.py:84
+#: passkeys/notifications.py:85
 #, python-brace-format
 msgid "Passkey removed: {0}"
 msgstr ""
@@ -1518,13 +1518,31 @@ msgstr ""
 msgid "Passkey-only sign-in is on."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:120
+#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:118
 #, python-brace-format
 msgid "Passkey-only sign-in requires at least one enabled passkey for user {0}."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:117
+#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:115
 msgid "Passkey-only sign-in requires at least one passkey login mode to be enabled."
+msgstr ""
+
+#: passkeys/notifications.py:128
+msgid "Passkey-only sign-in was turned off for your account"
+msgstr ""
+
+#: passkeys/notifications.py:130
+#, python-brace-format
+msgid "Passkey-only sign-in was turned off for your account on {0}: your password signs you in there again. If this wasn't you, change your password and contact your administrator."
+msgstr ""
+
+#: passkeys/notifications.py:122
+msgid "Passkey-only sign-in was turned on for your account"
+msgstr ""
+
+#: passkeys/notifications.py:124
+#, python-brace-format
+msgid "Passkey-only sign-in was turned on for your account on {0}: your password alone no longer signs you in there. If this wasn't you, contact your administrator."
 msgstr ""
 
 #: passkeys/public/js/user_passkeys.js:144
@@ -1952,11 +1970,11 @@ msgstr ""
 msgid "Social login is enabled: {0}."
 msgstr ""
 
-#: passkeys/notifications.py:183
+#: passkeys/notifications.py:210
 msgid "Some sessions may still be signed in after a passkey was revoked"
 msgstr ""
 
-#: passkeys/notifications.py:195
+#: passkeys/notifications.py:222
 msgid "Someone may be using the account right now"
 msgstr ""
 
@@ -2097,12 +2115,12 @@ msgstr ""
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {1}."
 msgstr ""
 
-#: passkeys/notifications.py:97
+#: passkeys/notifications.py:98
 #, python-brace-format
 msgid "The passkey “{0}” on your account was disabled by an administrator on {1}. You can no longer sign in with it.{2} Contact your administrator if this was unexpected."
 msgstr ""
 
-#: passkeys/notifications.py:72
+#: passkeys/notifications.py:73
 #, python-brace-format
 msgid "The passkey “{0}” was removed from your account on {1} and no longer works there. If your phone, computer or password manager still lists it, delete it there too. If you didn't expect this, contact your administrator."
 msgstr ""
@@ -2136,7 +2154,7 @@ msgstr ""
 msgid "The user of a WebAuthn Credential can never change."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:101
+#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:99
 msgid "The user of a WebAuthn User Handle can never change."
 msgstr ""
 
@@ -2585,11 +2603,11 @@ msgstr ""
 msgid "You just signed in from another device. Add a passkey here to sign in directly next time."
 msgstr ""
 
-#: passkeys/notifications.py:282
+#: passkeys/notifications.py:309
 msgid "You may need to sign in again."
 msgstr ""
 
-#: passkeys/notifications.py:130
+#: passkeys/notifications.py:157
 msgid "You signed in with a one-time code instead of your passkey"
 msgstr ""
 
@@ -2610,12 +2628,12 @@ msgstr ""
 msgid "You've hit the rate limit. Please try again shortly."
 msgstr ""
 
-#: passkeys/notifications.py:132
+#: passkeys/notifications.py:159
 #, python-brace-format
 msgid "Your account has a passkey, but a recent sign-in on {0} used a one-time code (OTP) instead. If this wasn't you, review your account security."
 msgstr ""
 
-#: passkeys/notifications.py:49
+#: passkeys/notifications.py:50
 #, python-brace-format
 msgid "Your browser saved a passkey “{0}” for your account on {1}{2} after you signed in with your password. Next time you can sign in with it. If you didn't just sign in, remove it on your My Passkeys page{3} and change your password."
 msgstr ""
@@ -2628,7 +2646,7 @@ msgstr ""
 msgid "Your organization requires a passkey. It only takes a moment: use your fingerprint, face, screen lock or a security key. Once your skips run out, this request can't be put off."
 msgstr ""
 
-#: passkeys/notifications.py:110
+#: passkeys/notifications.py:111
 #, python-brace-format
 msgid "Your passkey “{0}” was flagged after a sign-in on {1}: it may have been copied. If you don't recognize a recent sign-in, remove this passkey on your My Passkeys page{2} and contact your administrator."
 msgstr ""
@@ -2783,7 +2801,7 @@ msgstr ""
 msgid "{0} is not a passkeys credential export."
 msgstr ""
 
-#: passkeys/notifications.py:161
+#: passkeys/notifications.py:188
 #, python-brace-format
 msgid "{0} is required to register a passkey to keep signing in, but reports that their device cannot create one. Consider granting this user an exemption from the Passkeys section of their User form, resetting their grace budget, or issuing a hardware security key."
 msgstr ""

@@ -19,7 +19,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime
 
-from passkeys import ceremony, policy, session, state
+from passkeys import auth_hooks, ceremony, policy, session, state
 from passkeys.errors import CeremonyExpired, CeremonyFailed, refuse_if_core_native
 
 # Per-action policy registry. A protected call also publishes its policy to the shared
@@ -124,7 +124,7 @@ def _read_shared_action_policy(action: str) -> ActionPolicy | None:
 # endpoint module is imported.
 register_action(
 	ActionPolicy(
-		action=session.MANAGE_ACTION,  # "passkeys.manage" — management surface
+		action=session.MANAGE_ACTION,  # the management surface
 		bind_params=(),
 		allow_password_fallback=True,  # first-enrollment / passkey-less users
 		allow_sudo_window=True,
@@ -133,7 +133,7 @@ register_action(
 )
 register_action(
 	ActionPolicy(
-		action=session.SET_PASSKEY_ONLY_ACTION,  # "passkeys.set_passkey_only_login"
+		action=session.SET_PASSKEY_ONLY_ACTION,
 		bind_params=("enabled",),
 		allow_password_fallback=False,  # a password must never disable "password-not-sufficient"
 		allow_sudo_window=False,
@@ -464,9 +464,10 @@ def reauth_password(pwd: str, action: str | None = None, payload_fingerprint: st
 
 
 def _password_reauth_allowed(user: str) -> bool:
-	"""Under ``disable_user_pass_login`` a passkey holder can only confirm with a passkey."""
-	return not (
-		cint(frappe.get_system_settings("disable_user_pass_login")) and ceremony.has_usable_credential(user)
+	"""A passkey holder whose password can't sign in (site-wide or Passkey-only) confirms with a passkey."""
+	restrictions = auth_hooks.get_password_login_restrictions(user)
+	return "passkey_only" not in restrictions and not (
+		"site_disabled" in restrictions and ceremony.has_usable_credential(user)
 	)
 
 

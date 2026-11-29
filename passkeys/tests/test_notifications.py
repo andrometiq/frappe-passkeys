@@ -17,7 +17,7 @@ from passkeys.tests.compat import (
 	activity_log_count,
 	arrange_settings,
 )
-from passkeys.tests.factories import make_credential, make_user, sign_in
+from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 
 
 class NotificationTest(PinnedSiteRp, IntegrationTestCase):
@@ -92,6 +92,45 @@ class NotificationTest(PinnedSiteRp, IntegrationTestCase):
 				" and contact your administrator.",
 			],
 		)
+
+	def test_passkey_only_sign_in_changes_email_the_owner_both_ways(self):
+		"""Turning it on locks the password out; turning it off lets it back in. Either can be the
+		last step of a takeover, so the owner hears of both, whoever made it (here a System Manager
+		on the User record, through frappe.client.set_value as its button does)."""
+		from frappe.client import set_value
+
+		arrange_settings(self, login_with_passkey=1)
+		user = self._user()
+		make_credential(user)
+		handle = make_handle(user)
+		self._open_at("https://erp.example.com")
+		for value, event, subject, body in (
+			(
+				1,
+				"passkeys:passkey_only_set",
+				"Passkey-only sign-in was turned on for your account",
+				"Passkey-only sign-in was turned on for your account on erp.example.com: your password"
+				" alone no longer signs you in there. If this wasn't you, contact your administrator.",
+			),
+			(
+				0,
+				"passkeys:passkey_only_cleared",
+				"Passkey-only sign-in was turned off for your account",
+				"Passkey-only sign-in was turned off for your account on erp.example.com: your password"
+				" signs you in there again. If this wasn't you, change your password and contact your"
+				" administrator.",
+			),
+		):
+			with self.subTest(value=value):
+				self.sent.clear()
+				filters = {"content": event, "user": user, "owner": frappe.session.user}
+				before = activity_log_count(filters)
+				set_value("WebAuthn User Handle", handle.name, "passkey_only_login", value)
+				self.assertEqual(activity_log_count(filters), before + 1)
+				self.assertEqual(
+					[(m["recipients"], m["subject"], m["message"]) for m in self.sent],
+					[([user], subject, body)],
+				)
 
 	def test_added_email_escapes_the_ip(self):
 		for is_conditional_create in (False, True):

@@ -28,6 +28,7 @@ RISK_ENFORCEMENT_EXEMPTION_GRANTED = "enforcement_exemption_granted"
 RISK_ENFORCEMENT_EXEMPTION_REMOVED = "enforcement_exemption_removed"
 RISK_ENFORCEMENT_GRACE_RESET = "enforcement_grace_reset"
 RISK_PASSKEY_ONLY_CLEARED = "passkey_only_cleared"
+RISK_PASSKEY_ONLY_SET = "passkey_only_set"
 
 SIGN_OUT_RECOVERY_URL = (
 	"https://andrometiq.github.io/frappe-passkeys/recovery.html#someone-may-be-using-the-account-right-now"
@@ -111,6 +112,32 @@ def notify_credential_flagged(user: str, label: str, reason: str | None = None) 
 			" If you don't recognize a recent sign-in, remove this passkey on your My Passkeys"
 			" page{2} and contact your administrator."
 		).format(escape_html(label), _site_label(), _passkeys_page_link_suffix()),
+	)
+
+
+def notify_passkey_only_changed(user: str, *, is_on: bool, by: str) -> None:
+	"""Passkey-only sign-in turned on or off: an Activity Log row and an email either way, whoever
+	made the change. On shuts the password out, off lets it back in."""
+	if is_on:
+		subject = _("Passkey-only sign-in was turned on for your account")
+		body = _(
+			"Passkey-only sign-in was turned on for your account on {0}: your password alone no longer"
+			" signs you in there. If this wasn't you, contact your administrator."
+		)
+	else:
+		subject = _("Passkey-only sign-in was turned off for your account")
+		body = _(
+			"Passkey-only sign-in was turned off for your account on {0}: your password signs you in"
+			" there again. If this wasn't you, change your password and contact your administrator."
+		)
+	_safe(
+		user,
+		activity=(
+			RISK_PASSKEY_ONLY_SET if is_on else RISK_PASSKEY_ONLY_CLEARED,
+			f"Passkey-only sign-in turned {'on' if is_on else 'off'} by {by}",
+		),
+		subject=subject,
+		body=body.format(_site_label()),
 	)
 
 

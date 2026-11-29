@@ -128,7 +128,7 @@ API-key and OAuth-token requests are not subject to them (see
 
 | Field | Default | What it does / consequence of changing it |
 |---|---|---|
-| **Notify on Passkey Changes** (`passkey_notify_on_change`) | On | Sends the account owner an email whenever a passkey is added, removed, disabled, or flagged. This email is the **compensating control for registration hijack** — a user who did not initiate the change can react. The added and flagged emails say to remove the passkey on the My Passkeys page (`/passkeys`), with a link when `host_name` is set in site config. Turning it off is warned against; only do so on mail-less development sites. Activity Log rows are written either way. |
+| **Notify on Passkey Changes** (`passkey_notify_on_change`) | On | Sends the account owner an email whenever a passkey is added, removed, disabled, or flagged, or Passkey-only sign-in is turned on or off. This email is the **compensating control for registration hijack** — a user who did not initiate the change can react. The added and flagged emails say to remove the passkey on the My Passkeys page (`/passkeys`), with a link when `host_name` is set in site config. Turning it off is warned against; only do so on mail-less development sites. Activity Log rows are written either way. |
 | **Notify on OTP Fallback** (`passkey_notify_password_fallback`) | Off | Shown when **Passkey as Second Factor** and its OTP fallback are on. Emails a passkey holder when, after their password, they switch from the passkey to a one-time code; it is sent when the code step starts, whether or not the code is then entered. |
 | **Log password sign-ins by passkey holders** (`passkey_notify_password_login`) | Off | When on, records an Activity Log risk event whenever a user who holds at least one usable passkey signs in with their password instead. This is telemetry, not an email — it surfaces accounts still leaning on the password so an operator can drive enrollment. Opt-in and off by default *specifically* so the "does this user have a passkey?" lookup never touches the hot login path on a default site; a site that wants the signal turns it on. |
 
@@ -211,6 +211,11 @@ on; passkeys don't count.
   never a sudo window. (A password must not be able to switch off the very flag that says
   "a password is not enough".) Turning it on there requires **at least two usable
   passkeys**, so a single lost device never locks the account out.
+- While it is on and the account has a usable passkey, the password doesn't confirm either:
+  adding or removing a passkey, or an action that accepts a password, takes a passkey (as under
+  **Disable Username/Password Login**). Administrator is exempt here too.
+- Turning it on or off, by anyone, emails the user (while **Notify on Passkey Changes** is on) and
+  writes an Activity Log row (`passkeys:passkey_only_set` / `passkeys:passkey_only_cleared`).
 - A **System Manager** can clear it on the user's **WebAuthn User Handle** form; that is
   how a user who lost every passkey is recovered
   ([A user lost their passkey](recovery.md#a-user-lost-their-passkey)). Turning it on from

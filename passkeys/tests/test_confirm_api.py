@@ -35,11 +35,12 @@ from passkeys.tests.compat import (
 	IntegrationTestCase,
 	PinnedSiteRp,
 	WebAuthnAssertMixin,
+	arrange_mode_floor,
 	arrange_settings,
 	is_signed_out_by_frappe,
 	present_grant,
 )
-from passkeys.tests.factories import make_credential, make_user, sign_in
+from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
 
 RP_ID = "example.com"
@@ -1352,3 +1353,37 @@ class ReauthUnderDisableUserPassTest(PinnedSiteRp, IntegrationTestCase):
 		sign_in(user)
 		with self.assertRaises(frappe.AuthenticationError):
 			confirm.reauth_password(PWD)
+
+
+class ReauthUnderPasskeyOnlyTest(PinnedSiteRp, IntegrationTestCase):
+	"""With Passkey-only sign-in on, the password no longer signs the account in, so it can't
+	re-authenticate or confirm either while the account has a usable passkey."""
+
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(frappe.set_user, "Administrator")
+		arrange_mode_floor(self)
+		arrange_settings(self, doctype="System Settings", disable_user_pass_login=0)
+
+	def test_reauth_password_is_refused_before_the_password_is_checked(self):
+		user = make_user(self, password=PWD)
+		make_credential(user)
+		make_handle(user, passkey_only_login=1)
+		sign_in(user)
+		self.assertFalse(confirm._password_reauth_allowed(user))
+		with self.assertRaises(CeremonyFailed) as refused:
+			confirm.reauth_password(PWD)
+		self.assertIn("password re-authentication is disabled", str(refused.exception))
+		self.assertEqual(state.get_counter(state.PASSWORD_FAILURE_PREFIX + user), 0)
+		self.assertIsNone(state.get_sudo_window(frappe.session.sid))
+
+	def test_reauth_password_works_with_the_flag_off_or_no_usable_passkey(self):
+		user = make_user(self, password=PWD)
+		credential = make_credential(user)
+		handle = make_handle(user)
+		sign_in(user)
+		self.assertEqual(confirm.reauth_password(PWD), {"seeded": True})
+		handle.passkey_only_login = 1
+		handle.save(ignore_permissions=True)
+		frappe.db.set_value(credential.doctype, credential.name, "rp_id", "stale.example.org")
+		self.assertTrue(confirm._password_reauth_allowed(user))  # the veto pauses with no usable key
