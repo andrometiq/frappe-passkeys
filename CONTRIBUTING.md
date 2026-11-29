@@ -40,6 +40,10 @@ node --test passkeys/tests/js/*.test.js            # dependency-free client-logi
 # Cypress end-to-end: see .github/workflows/ci.yml for the exact invocation
 ```
 
+Run Cypress on the Chrome for Testing version `ci.yml` pins. Under Chrome or Chromium 158 the
+Cypress 13 that `bench run-ui-tests` installs stops at the second spec with "* is not a valid URL";
+a single spec still runs.
+
 The Quickstart spec opens the site at `http://localhost:<port>`, so the bench must serve the test
 site for any host name: run `bench use <site>` before `bench start`. Set the test site's `host_name`
 to the address Cypress opens (CI uses `http://test_site:8000`): an `http://` origin is trusted only
