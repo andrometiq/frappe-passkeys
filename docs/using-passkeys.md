@@ -11,8 +11,9 @@ Click **Add a passkey** and follow your device's prompt.
 
 To add one at any time:
 
-1. Open **My Passkeys**: add `/passkeys` to your site's address, such as
-   `https://erp.example.com/passkeys`.
+1. Open **My Passkeys**: in Desk, choose **My Passkeys** in your user menu (on Frappe v15, open
+   **My Settings** and find **Passkeys**). On the website, open **My Account → Passkeys**, or add
+   `/passkeys` to your site's address, such as `https://erp.example.com/passkeys`.
 2. Click **Add a passkey**.
 3. If **Confirm it's you** appears and you already have a passkey, your device's passkey prompt
    opens with it: confirm there, or close it and click **Use your password instead** if offered.

@@ -309,13 +309,14 @@ test("desk nudge: SHOWN follows show, and a constructor failure spends nothing",
 		assert.strictEqual(Dialog.instances.at(-1).shown, true);
 		return normalFetch(url, opts);
 	};
+	frappeObj.boot = {};
 	try {
 		mod.showNudgeDialog({}, false);
 		assert.strictEqual(shownCount(), 1);
 		frappeObj.ui.Dialog = function () { throw new Error("render failed"); };
 		assert.throws(() => mod.showNudgeDialog({}, false), /render failed/);
 		assert.strictEqual(shownCount(), 1);
-	} finally { frappeObj.ui.Dialog = Dialog; global.fetch = normalFetch; }
+	} finally { frappeObj.ui.Dialog = Dialog; global.fetch = normalFetch; delete frappeObj.boot; }
 });
 
 function findClass(root, cls) {
@@ -326,6 +327,8 @@ function findClass(root, cls) {
 }
 
 test("desk opt-out keeps the dialog until saved; a failure shows a visible alert and stays retryable", async () => {
+	frappeObj.boot = {};
+	frappeObj.show_alert = () => {};
 	try {
 		for (const outcome of [true, false, "reject"]) {
 			let settle = () => {};
@@ -355,7 +358,7 @@ test("desk opt-out keeps the dialog until saved; a failure shows a visible alert
 			await tick();
 			assert.strictEqual(d.hidden, true, "retry closes the dialog");
 		}
-	} finally { global.fetch = normalFetch; }
+	} finally { global.fetch = normalFetch; delete frappeObj.boot; delete frappeObj.show_alert; }
 });
 
 test("desk upsell: consumes the flag even when server cadence caps it", async () => {
@@ -575,6 +578,36 @@ function watchResults() {
 	seen.stop = () => { global.document.getElementById = byId; delete global.document.dispatchEvent; delete frappeObj.show_alert; };
 	return seen;
 }
+
+test("Not now, Esc or Don't ask again on the desk reminder says where to add a passkey later", async () => {
+	const menu = [{ item_label: "My Passkeys", item_type: "Action" }];
+	const cases = [
+		[menu, "You can add a passkey any time from My Passkeys in your user menu."],
+		[[{ item_label: "My Passkeys", hidden: 1 }], "You can add a passkey any time in My Settings, under Passkeys."],
+		[undefined, "You can add a passkey any time in My Settings, under Passkeys."], // v15: core never synced the item
+	];
+	const seen = watchResults();
+	try {
+		for (const [dropdown, where] of cases) {
+			for (const exit of ["later", "escape", "never"]) {
+				frappeObj.boot = { navbar_settings: dropdown && { settings_dropdown: dropdown } };
+				seen.alerts.length = 0;
+				mod.showNudgeDialog({}, false);
+				const d = Dialog.instances.at(-1);
+				if (exit === "escape") d.hide();
+				else findButton(d._footer, (b) => b.textContent === M.COPY[exit === "later" ? "nudgeLater" : "nudgeNever"]).click();
+				await tick();
+				assert.deepStrictEqual(seen.alerts, [[where, "blue"]], exit);
+			}
+		}
+		frappeObj.boot = { navbar_settings: { settings_dropdown: menu } };
+		frappeObj.passkeys.headless = { register: () => new Promise(() => {}) };
+		seen.alerts.length = 0;
+		mod.showNudgeDialog({}, false);
+		findButton(Dialog.instances.at(-1)._footer, (b) => b.textContent === M.COPY.nudgeCta).click();
+		assert.ok(!seen.alerts.some((alert) => alert[0].startsWith("You can add a passkey any time")), "Add a passkey says nothing about later");
+	} finally { seen.stop(); delete frappeObj.boot; delete frappeObj.passkeys.headless; }
+});
 
 test("desk add: success and a closed prompt each show a visible toast, and a closed prompt clears the progress announcement", async () => {
 	const seen = watchResults();

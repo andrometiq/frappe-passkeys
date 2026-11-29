@@ -66,7 +66,25 @@ chromium_only("passkey management — User form", () => {
 			cy.clearCookies();
 		});
 
-		it("shows the empty state with a Create-a-passkey hero when there are no passkeys", () => {
+		it("the user menu's My Passkeys opens your own User form at its Passkeys section", () => {
+			cy.login(USER, PW());
+			cy.visit("/app");
+			cy.window().its("frappe.boot.versions.frappe", { timeout: 20000 }).then((version) => {
+				cy.window().then((win) => {
+					const item = (win.frappe.boot.navbar_settings.settings_dropdown || [])
+						.find((row) => row.item_label === "My Passkeys");
+					// v15 never syncs app navbar items; its My Settings opens the User form instead.
+					if (parseInt(version, 10) < 16) return expect(item, "no app item on v15").to.be.undefined;
+					expect(item, "My Passkeys in the user menu").to.exist;
+					win.frappe.utils.eval(item.action);
+				});
+				if (parseInt(version, 10) < 16) return;
+				cy.window().its("cur_frm.doc.name", { timeout: 20000 }).should("eq", USER);
+				own_passkey_root().should("be.visible");
+			});
+		});
+
+		it("shows the empty state with a You-haven't-added hero when there are no passkeys", () => {
 			cy.login(USER, PW());
 			cy.visit_desk(USER);
 			cy.purge_server_passkeys(USER);

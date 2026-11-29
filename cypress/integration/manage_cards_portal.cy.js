@@ -29,6 +29,15 @@ chromium_only("passkey management — portal /passkeys", () => {
 		cy.clearCookies();
 	});
 
+	it("My Account (/me) lists Passkeys right after Reset Password", () => {
+		cy.login(USER, PW());
+		cy.visit("/me");
+		cy.get("#passkey-account-row a[href='/passkeys']", { timeout: 20000 })
+			.should("be.visible")
+			.and("contain.text", "Passkeys");
+		cy.get("#passkey-account-row").prev().find("a[href='/update-password']").should("exist");
+	});
+
 	it("mounts the card component into #passkey-portal-root", () => {
 		cy.login(USER, PW());
 		cy.visit_desk(USER);

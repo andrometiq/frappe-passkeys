@@ -92,6 +92,24 @@ class TestAfterInstall(PinnedSiteRp, IntegrationTestCase):
 			frappe.db.exists("Custom Field", {"dt": "User", "fieldname": install.USER_FORM_HTML_FIELD})
 		)
 
+	def test_puts_my_passkeys_in_the_user_menu_where_core_syncs_app_navbar_items(self):
+		"""v16 syncs app navbar items on migrate only, so a fresh install syncs them too; v15 never
+		does, and its My Settings opens the User form. The item never opens the manager dialog."""
+		hook = next(i for i in frappe.get_hooks("standard_navbar_items") if i["item_label"] == "My Passkeys")
+		self.assertNotIn("openManagerDialog", hook["action"])
+		mine = {"parent": "Navbar Settings", "item_label": "My Passkeys"}
+		frappe.db.delete("Navbar Item", mine)
+		frappe.clear_document_cache("Navbar Settings", "Navbar Settings")
+
+		install.after_install()
+
+		try:
+			from frappe.core.doctype.navbar_settings.navbar_settings import sync_standard_items
+		except ImportError:
+			self.assertFalse(frappe.db.exists("Navbar Item", mine))
+			return
+		self.assertEqual(frappe.db.get_value("Navbar Item", mine, "action"), hook["action"])
+
 
 class TestCoreHandoverCapability(unittest.TestCase):
 	def tearDown(self):

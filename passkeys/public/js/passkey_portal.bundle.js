@@ -438,7 +438,8 @@
 		var acts = el("div", "");
 		var optingOut = false, error = null;
 		acts.appendChild(M.button("primary", t(M.COPY.nudgeCta), function () { location.href = "/passkeys"; }));
-		acts.appendChild(M.button("default", t(M.COPY.nudgeLater), function () { recordNudge(M.NUDGE_EVENTS.DECLINED); bar.remove(); }));
+		var dismiss = function () { bar.remove(); window.frappe.show_alert({ message: t("You can add a passkey any time in My Account, under Passkeys."), indicator: "blue" }); };
+		acts.appendChild(M.button("default", t(M.COPY.nudgeLater), function () { recordNudge(M.NUDGE_EVENTS.DECLINED); dismiss(); }));
 		// Opt-out is permanent, so the banner stays until the server has saved it; a failure
 		// is shown in place and the buttons stay usable for a retry.
 		acts.appendChild(M.button("default", t(M.COPY.nudgeNever), function () {
@@ -446,7 +447,7 @@
 			optingOut = true;
 			recordNudge(M.NUDGE_EVENTS.OPT_OUT).then(function (res) {
 				optingOut = false;
-				if (res && res.ok) { bar.remove(); return; }
+				if (res && res.ok) { dismiss(); return; }
 				if (!error) {
 					error = el("p", "passkey-nudge-error");
 					error.setAttribute("role", "alert");
@@ -458,6 +459,21 @@
 		bar.appendChild(acts);
 		host.insertBefore(bar, host.firstChild);
 		recordNudge(M.NUDGE_EVENTS.SHOWN);
+	}
+
+	// /me (core's My Account): a Passkeys row after Reset Password, cloned to match either version's markup.
+	function addAccountRow() {
+		var b = window.frappe.boot && window.frappe.boot.passkeys;
+		var reset = document.querySelector('.my-account-item-link a[href="/update-password"]');
+		var row = reset && (reset.closest(".portal-section") || reset.closest(".col"));
+		if (!b || b.enabled === false || !row || document.getElementById("passkey-account-row")) return;
+		var copy = row.cloneNode(true);
+		copy.id = "passkey-account-row";
+		copy.querySelector("a").setAttribute("href", "/passkeys");
+		copy.querySelectorAll(".my-account-item, .item-link-text").forEach(function (node) { node.textContent = t("Passkeys"); });
+		var description = copy.querySelector(".my-account-item-desc");
+		if (description) description.textContent = t("Sign in with your fingerprint, face or screen lock");
+		row.parentNode.insertBefore(copy, row.nextSibling);
 	}
 
 	// --------------------------------------------------------------- utils
@@ -489,6 +505,7 @@
 	// Web pages on v15/v16 carry no app strings: merge the catalog before the first paint.
 	C.loadAppTranslations().then(function () {
 		if (isPasskeyPage) render();
+		else addAccountRow();
 		maybeEnforceOrNudge();
 	});
 

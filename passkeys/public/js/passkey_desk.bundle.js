@@ -142,10 +142,7 @@
 
 	function triggerAdd(opts) {
 		announce(t("Follow your device's prompt to add a passkey…"));
-		addPasskey().then(function () {
-			toast(t("Passkey added."));
-			refresh(opts);
-		}).catch(function (err) {
+		addPasskey().then(function () { toast(t("Passkey added.")); refresh(opts); }).catch(function (err) {
 			if (err && err.code === "user_cancelled") return toast(t(M.COPY.addCancelled), "blue"); // the user closed the OS sheet
 			showFailure(t("Couldn't add passkey"), err, t(M.COPY.addFailed));
 		});
@@ -173,8 +170,7 @@
 			frappe.db.get_list("WebAuthn Credential", {
 				filters: { user: user },
 				fields: ["name", "label", "rp_id", "enabled", "flagged", "flagged_reason", "backup_state", "backup_eligible", "aaguid", "last_used_at", "creation"],
-				order_by: "creation asc",
-				limit: 200,
+				order_by: "creation asc", limit: 200,
 			}),
 			M.loadAaguidMap(),
 			canWrite && frappe.db.get_value("WebAuthn User Handle", { user: user }, ["name", "passkey_only_login"]),
@@ -345,7 +341,10 @@
 	function showNudgeDialog(b, isUpsell) {
 		var d = new frappe.ui.Dialog({ title: t(isUpsell ? M.COPY.upsellTitle : M.COPY.nudgeTitle), size: "small" });
 		var body = d.$body.get(0);
-		var act = function (event) { if (d._acted) return; d._acted = true; recordNudge(event); d.hide(); };
+		// My Passkeys is in the user menu where core synced it (v16); v15's My Settings opens the User form.
+		var inMenu = ((frappe.boot.navbar_settings || {}).settings_dropdown || []).some(function (item) { return item.item_label === "My Passkeys" && !item.hidden; });
+		var later = function () { toast(inMenu ? t("You can add a passkey any time from My Passkeys in your user menu.") : t("You can add a passkey any time in My Settings, under Passkeys."), "blue"); };
+		var act = function (event) { if (d._acted) return; d._acted = true; recordNudge(event); d.hide(); later(); };
 		var optingOut = false, error = null;
 		// Opt-out is permanent, so the dialog stays until the server has saved it; a failure
 		// is shown in place and the buttons stay usable for a retry.
@@ -354,7 +353,7 @@
 			optingOut = true;
 			recordNudge(M.NUDGE_EVENTS.OPT_OUT).then(function (res) {
 				optingOut = false;
-				if (res && res.ok) { d._acted = true; d.hide(); return; }
+				if (res && res.ok) { d._acted = true; d.hide(); later(); return; }
 				if (!error) { error = el("p", "passkey-nudge-error"); error.setAttribute("role", "alert"); body.appendChild(error); }
 				error.textContent = t(M.COPY.nudgeSaveFailed);
 			});
@@ -366,7 +365,7 @@
 		d.set_secondary_action(function () { act(M.NUDGE_EVENTS.DECLINED); });
 		d.add_custom_action(t(M.COPY.nudgeNever), optOut);
 		// Esc / backdrop dismissal means "Not now"; hide.bs.modal catches every route.
-		d.$wrapper.on("hide.bs.modal", function () { if (!d._acted) { d._acted = true; recordNudge(M.NUDGE_EVENTS.DECLINED); } });
+		d.$wrapper.on("hide.bs.modal", function () { if (!d._acted) { d._acted = true; recordNudge(M.NUDGE_EVENTS.DECLINED); later(); } });
 		d.show();
 		recordNudge(M.NUDGE_EVENTS.SHOWN);
 	}

@@ -43,6 +43,20 @@ doctype_js = {
 	"Passkey Settings": "public/js/passkey_settings.js",
 }
 
+# The user menu's "My Passkeys": your own User form, scrolled to its Passkeys section (v16's
+# scroll_to; a URL hash loses to the form's tab hash). v16 syncs app navbar items on migrate and
+# install.after_install; v15 never shows them, and its My Settings opens that form anyway.
+standard_navbar_items = [
+	{
+		"item_label": "My Passkeys",
+		"item_type": "Action",
+		"action": "(frappe.route_options = {scroll_to: 'passkeys_html'}, frappe.set_route('user', frappe.session.user))",
+		"condition": "!!(frappe.boot.passkeys && frappe.boot.passkeys.enabled)",
+		"icon": "key",
+		"is_standard": 1,
+	}
+]
+
 # Installation
 # ------------
 # The native-core refusal runs before_install: an after_install raise would leave a

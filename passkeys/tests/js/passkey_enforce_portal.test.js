@@ -347,7 +347,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
 const normalFetch = global.fetch;
 function bannerDoc() {
 	const doc = makeDoc();
-	doc.querySelector = () => doc.body;
+	doc.querySelector = (selector) => selector.includes("update-password") ? null : doc.body; // not /me
 	doc.getElementById = (id) => findNode(doc.body, (n) => n.id === id);
 	return doc;
 }
@@ -400,6 +400,7 @@ function nudgeError() {
 }
 
 test("portal opt-out keeps the banner until saved; a failure shows a visible alert and stays retryable", async () => {
+	frappeObj.show_alert = () => {};
 	try {
 		for (const outcome of [true, false, "reject"]) {
 			global.document = bannerDoc();
@@ -428,7 +429,25 @@ test("portal opt-out keeps the banner until saved; a failure shows a visible ale
 			await tick();
 			assert.strictEqual(document.getElementById("passkey-portal-nudge"), null, "retry removes the banner");
 		}
-	} finally { global.fetch = normalFetch; }
+	} finally { global.fetch = normalFetch; delete frappeObj.show_alert; }
+});
+
+test("Not now or Don't ask again on the portal reminder says where to add a passkey later", async () => {
+	const alerts = [];
+	frappeObj.show_alert = (opts) => alerts.push(opts);
+	const where = { message: "You can add a passkey any time in My Account, under Passkeys.", indicator: "blue" };
+	try {
+		for (const label of [M.COPY.nudgeLater, M.COPY.nudgeNever]) {
+			global.document = bannerDoc();
+			global.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+			alerts.length = 0;
+			mod.renderNudgeBanner();
+			findButton(document.body, (b) => b.textContent === label).click();
+			await tick();
+			assert.strictEqual(document.getElementById("passkey-portal-nudge"), null, label);
+			assert.deepStrictEqual(alerts, [where], label);
+		}
+	} finally { global.fetch = normalFetch; delete frappeObj.show_alert; }
 });
 
 const detectCapabilities = C.detectCapabilities;

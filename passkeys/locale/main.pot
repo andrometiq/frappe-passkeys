@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 09:32+0553\n"
-"PO-Revision-Date: 2026-11-29 09:32+0553\n"
+"POT-Creation-Date: 2026-11-29 09:59+0553\n"
+"PO-Revision-Date: 2026-11-29 09:59+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -266,15 +266,15 @@ msgstr ""
 msgid "Allow OTP Fallback for Passkey Second Factor"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:214
+#: passkeys/public/js/passkey_desk.bundle.js:210
 msgid "Allow password sign-in"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:208
+#: passkeys/public/js/passkey_desk.bundle.js:204
 msgid "Allow password sign-in again"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:209
+#: passkeys/public/js/passkey_desk.bundle.js:205
 msgid "Allow password sign-in again?"
 msgstr ""
 
@@ -454,12 +454,12 @@ msgstr ""
 msgid "Cannot save: this would leave no passkey-capable login mode enabled while these users have passkey-only sign-in: {0}. Keep a passkey login mode enabled, or turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 msgstr ""
 
-#: passkeys/install.py:167
+#: passkeys/install.py:169
 #, python-brace-format
 msgid "Cannot uninstall passkeys: these users have passkey-only sign-in and would be locked out: {0}. Turn off 'Passkey-only sign-in' on their WebAuthn User Handle records first (WebAuthn User Handle list in Desk, or bench console)."
 msgstr ""
 
-#: passkeys/install.py:158
+#: passkeys/install.py:160
 msgid "Cannot uninstall passkeys: username/password login is disabled and no other login method (Social Login, LDAP, Login with Email Link) is enabled. Enable one in System Settings first."
 msgstr ""
 
@@ -610,7 +610,7 @@ msgstr ""
 msgid "Couldn't add a passkey — please try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:150
+#: passkeys/public/js/passkey_desk.bundle.js:147
 msgid "Couldn't add passkey"
 msgstr ""
 
@@ -746,7 +746,7 @@ msgstr ""
 msgid "Disable LDAP in LDAP Settings, or accept that LDAP logins can bypass passkeys."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:200
+#: passkeys/public/js/passkey_desk.bundle.js:196
 msgid "Disable passkey"
 msgstr ""
 
@@ -754,7 +754,7 @@ msgstr ""
 msgid "Disable these Social Login Keys, or accept that these providers can bypass passkeys."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:198
+#: passkeys/public/js/passkey_desk.bundle.js:194
 #, python-brace-format
 msgid "Disable {0}?"
 msgstr ""
@@ -880,7 +880,7 @@ msgid "Flagged Reason"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:144
-#: passkeys/public/js/passkey_desk.bundle.js:444
+#: passkeys/public/js/passkey_desk.bundle.js:443
 #: passkeys/public/js/passkey_portal.bundle.js:325
 msgid "Follow your device's prompt to add a passkey…"
 msgstr ""
@@ -954,7 +954,7 @@ msgstr ""
 msgid "Invalid passkey origin {0}: expected scheme://host[:port], one per line"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:198
+#: passkeys/public/js/passkey_desk.bundle.js:194
 #, python-brace-format
 msgid "It stops working for sign-in right away, and {0} is signed out everywhere. You can turn it back on later from the passkey's record."
 msgstr ""
@@ -1101,8 +1101,10 @@ msgstr ""
 msgid "Mobile Apps"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:284 passkeys/www/passkeys.html:14
-#: passkeys/www/passkeys.html:19
+#. Label of a standard navbar item
+#. Type: Action
+#: passkeys/hooks.py passkeys/public/js/passkey_desk.bundle.js:280
+#: passkeys/www/passkeys.html:14 passkeys/www/passkeys.html:19
 msgid "My Passkeys"
 msgstr ""
 
@@ -1275,7 +1277,7 @@ msgstr ""
 msgid "Open Passkey Settings"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:189
+#: passkeys/public/js/passkey_desk.bundle.js:185
 msgid "Open all of this user's passkeys →"
 msgstr ""
 
@@ -1329,8 +1331,8 @@ msgstr ""
 msgid "Passkey Settings"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:146
-#: passkeys/public/js/passkey_desk.bundle.js:447
+#: passkeys/public/js/passkey_desk.bundle.js:145
+#: passkeys/public/js/passkey_desk.bundle.js:446
 #: passkeys/public/js/passkey_portal.bundle.js:327
 msgid "Passkey added."
 msgstr ""
@@ -1518,11 +1520,12 @@ msgstr ""
 msgid "Passkey-only sign-in requires at least one passkey login mode to be enabled."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:206
+#: passkeys/public/js/passkey_desk.bundle.js:202
 msgid "Passkey-only sign-in: On"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:256
+#: passkeys/public/js/passkey_desk.bundle.js:252
+#: passkeys/public/js/passkey_portal.bundle.js:473
 msgid "Passkeys"
 msgstr ""
 
@@ -1731,11 +1734,11 @@ msgstr ""
 msgid "Recounting in the background…"
 msgstr ""
 
-#: passkeys/install.py:311
+#: passkeys/install.py:309
 msgid "Refusing to merge a credential export into live passkey data. Import into an empty installation, or pass allow_existing=True after reviewing conflicts."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:287
+#: passkeys/public/js/passkey_desk.bundle.js:283
 #: passkeys/public/js/passkey_portal.bundle.js:244
 msgid "Reload"
 msgstr ""
@@ -1916,6 +1919,10 @@ msgstr ""
 msgid "Sign in with a passkey"
 msgstr ""
 
+#: passkeys/public/js/passkey_portal.bundle.js:475
+msgid "Sign in with your fingerprint, face or screen lock"
+msgstr ""
+
 #: passkeys/public/js/passkey_manage_common.bundle.js:105
 msgid "Sign out"
 msgstr ""
@@ -1963,11 +1970,11 @@ msgstr ""
 msgid "Still signing you in — this can take a moment on a slow connection."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:267
+#: passkeys/public/js/passkey_desk.bundle.js:263
 msgid "Stop requiring"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:267
+#: passkeys/public/js/passkey_desk.bundle.js:263
 msgid "Stop requiring a passkey?"
 msgstr ""
 
@@ -2172,7 +2179,7 @@ msgstr ""
 msgid "This device can't use passkeys yet — sign in with your password instead."
 msgstr ""
 
-#: passkeys/install.py:422
+#: passkeys/install.py:420
 #, python-brace-format
 msgid "This export restores passkey-only user(s) ({0}), but no passkey login mode is enabled on this site. Enable 'Login with Passkey' in Passkey Settings before importing, or those users would be locked out."
 msgstr ""
@@ -2222,7 +2229,7 @@ msgstr ""
 msgid "This passkey was saved without a fingerprint, face or PIN check. Enter your account password once; after that, the passkey alone signs you in."
 msgstr ""
 
-#: passkeys/install.py:439
+#: passkeys/install.py:437
 msgid "This site has no encryption_key; a credential export cannot be authenticated."
 msgstr ""
 
@@ -2245,7 +2252,7 @@ msgstr ""
 msgid "This site's address {0} isn't covered by the RP ID {1}. Passkeys work only at: {2}."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:186
+#: passkeys/public/js/passkey_desk.bundle.js:182
 #: passkeys/public/js/passkey_manage_common.bundle.js:82
 msgid "This user has no passkeys."
 msgstr ""
@@ -2549,6 +2556,18 @@ msgstr ""
 msgid "Yes, change it"
 msgstr ""
 
+#: passkeys/public/js/passkey_desk.bundle.js:346
+msgid "You can add a passkey any time from My Passkeys in your user menu."
+msgstr ""
+
+#: passkeys/public/js/passkey_portal.bundle.js:441
+msgid "You can add a passkey any time in My Account, under Passkeys."
+msgstr ""
+
+#: passkeys/public/js/passkey_desk.bundle.js:346
+msgid "You can add a passkey any time in My Settings, under Passkeys."
+msgstr ""
+
 #: passkeys/api/registration.py:219
 #, python-brace-format
 msgid "You have reached the maximum of {0} passkeys."
@@ -2715,37 +2734,37 @@ msgstr ""
 msgid "the dependency check timed out after {0} seconds"
 msgstr ""
 
-#: passkeys/install.py:449
+#: passkeys/install.py:447
 #, python-brace-format
 msgid "{0} belongs to a different site."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:207
+#: passkeys/public/js/passkey_desk.bundle.js:203
 #, python-brace-format
 msgid "{0} can sign in only with a passkey."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:211
+#: passkeys/public/js/passkey_desk.bundle.js:207
 #, python-brace-format
 msgid "{0} can sign in with their password again."
 msgstr ""
 
-#: passkeys/install.py:454
+#: passkeys/install.py:452
 #, python-brace-format
 msgid "{0} failed credential-export integrity verification."
 msgstr ""
 
-#: passkeys/install.py:459
+#: passkeys/install.py:457
 #, python-brace-format
 msgid "{0} has an invalid credential-export structure."
 msgstr ""
 
-#: passkeys/install.py:461
+#: passkeys/install.py:459
 #, python-brace-format
 msgid "{0} has inconsistent credential-export counts."
 msgstr ""
 
-#: passkeys/install.py:452
+#: passkeys/install.py:450
 #, python-brace-format
 msgid "{0} has no supported export signature."
 msgstr ""
@@ -2755,7 +2774,7 @@ msgstr ""
 msgid "{0} is disabled and can't be used to sign in."
 msgstr ""
 
-#: passkeys/install.py:445
+#: passkeys/install.py:443
 #, python-brace-format
 msgid "{0} is not a passkeys credential export."
 msgstr ""
@@ -2795,7 +2814,7 @@ msgstr ""
 msgid "{0} passkey(s) of {1} user(s) will stop working on this site."
 msgstr ""
 
-#: passkeys/install.py:447
+#: passkeys/install.py:445
 #, python-brace-format
 msgid "{0} uses an unsupported passkeys export version."
 msgstr ""
@@ -2805,12 +2824,12 @@ msgstr ""
 msgid "{0} was made for another address and doesn't work on this site."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:209
+#: passkeys/public/js/passkey_desk.bundle.js:205
 #, python-brace-format
 msgid "{0} will be able to sign in with their password, an email link or their other sign-in methods again. Make sure it's really them first: a lost-device story is also how attackers get an administrator to weaken an account."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:267
+#: passkeys/public/js/passkey_desk.bundle.js:263
 #, python-brace-format
 msgid "{0} won't be asked to add a passkey until you remove this exemption. This is recorded in the Activity Log."
 msgstr ""

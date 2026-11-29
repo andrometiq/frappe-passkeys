@@ -65,13 +65,17 @@ def before_install():
 
 
 def after_install():
-	# An empty Single loads its declared defaults; saving persists them for the
-	# code that reads single values straight from the database.
+	# Saving the empty Single persists its defaults for code that reads single values directly.
 	settings = frappe.get_single("Passkey Settings")
 	settings.flags.ignore_permissions = True
 	settings.flags.ignore_mandatory = True
 	settings.save()
 	sync_user_form_section()
+	try:  # the user menu's My Passkeys: v16 syncs app navbar items only on migrate; v15 never does
+		from frappe.core.doctype.navbar_settings.navbar_settings import sync_standard_items
+	except ImportError:
+		return
+	sync_standard_items()
 
 
 def before_uninstall():
@@ -83,9 +87,7 @@ def before_uninstall():
 	_remove_user_form_section()
 
 
-# ---------------------------------------------------------------------------
-# Native-core handover
-# ---------------------------------------------------------------------------
+# ---- Native-core handover --------------------------------------------------
 
 
 def core_module_present() -> bool:
@@ -169,9 +171,7 @@ def _block_uninstall_lockout():
 		)
 
 
-# ---------------------------------------------------------------------------
-# User-form "Passkeys" section
-# ---------------------------------------------------------------------------
+# ---- User-form "Passkeys" section ------------------------------------------
 # Programmatic Custom Fields rather than a fixture, because a core-native site must
 # drop them. user_passkeys.js renders into the HTML field.
 
@@ -224,9 +224,7 @@ def _remove_user_form_section():
 		frappe.clear_cache(doctype="User")
 
 
-# ---------------------------------------------------------------------------
-# Credential export / import — uninstall is never destructive
-# ---------------------------------------------------------------------------
+# ---- Credential export / import: uninstall is never destructive ------------
 # Uninstall drops the WebAuthn Credential + WebAuthn User Handle tables, so
 # before_uninstall first writes both to one site-bound, HMAC-authenticated JSON file
 # in the site's private files. import_credentials restores it after a reinstall
