@@ -183,7 +183,8 @@
 
 		// After the primary button, first among the alternatives (FIDO UX principle 8); the
 		// used-here hint puts it first.
-		var firstAlt = target.mode === "form" ? null : target.mount.querySelector(".btn-login-option, .social-logins, .btn-ldap-login");
+		var firstAlt = target.mode === "form" ? null
+			: target.mount.querySelector(".btn-login-option, .social-logins, .btn-ldap-login");
 		if (promote && target.mode !== "form") target.mount.insertBefore(btn, target.mount.firstChild);
 		else target.mount.insertBefore(btn, firstAlt); // null appends
 
@@ -364,7 +365,8 @@
 		var dlg = buildDialog({
 			titleText: t("One more step for this passkey"),
 			bodyHtml:
-				"<p>" + escapeHtml(t("This passkey was saved without a fingerprint, face or PIN check. Enter your account password once; after that, the passkey alone signs you in.")) + "</p>" +
+				"<p>" + escapeHtml(t("This passkey was saved without a fingerprint, face or PIN check. Enter your " +
+					"account password once; after that, the passkey alone signs you in.")) + "</p>" +
 				'<div class="form-group"><label class="form-label" for="passkey-uv-pwd">' +
 				escapeHtml(t("Password")) + '</label>' +
 				'<input type="password" id="passkey-uv-pwd" class="form-control" autocomplete="current-password"></div>' +
@@ -535,7 +537,10 @@
 
 		function usePasskey(root, close, ctxState, isAutomatic) {
 			if (root._passkeyOtpPending) return;
-			if (ctxState.ceremonyPending) { if (!isAutomatic) announce(t("Waiting for your passkey.")); return; }
+			if (ctxState.ceremonyPending) {
+				if (!isAutomatic) announce(t("Waiting for your passkey."));
+				return;
+			}
 			ctxState.ceremonyPending = true;
 			// Closing the dialog or choosing the code cancels the request; its assertion is dropped.
 			var request = ctxState.request = new AbortController();
@@ -578,7 +583,9 @@
 					ctxState.ceremonyPending = false;
 					dlg.setLocked(false);
 					if (request.signal.aborted) return;
-					if (isAutomatic) return setDialogError(root, t("No passkey was used. To try again, choose Use a passkey."), true);
+					if (isAutomatic) {
+						return setDialogError(root, t("No passkey was used. To try again, choose Use a passkey."), true);
+					}
 					var m = C.mapDomException(err);
 					if (m.code === "not_supported") {
 						close();
@@ -751,9 +758,13 @@
 			buttons.push(actions.appendChild(button));
 			return button;
 		}
-		var primary = addButton("btn-primary", cfg.primaryText, function () { if (!ctxState.locked) cfg.onPrimary(root, close, ctxState); });
+		var primary = addButton("btn-primary", cfg.primaryText, function () {
+			if (!ctxState.locked) cfg.onPrimary(root, close, ctxState);
+		});
 		if (cfg.secondaryText && cfg.onSecondary) {
-			addButton("btn-default", cfg.secondaryText, function () { if (!ctxState.locked) cfg.onSecondary(root, close, ctxState); });
+			addButton("btn-default", cfg.secondaryText, function () {
+				if (!ctxState.locked) cfg.onSecondary(root, close, ctxState);
+			});
 		}
 		addButton("btn-default passkey-dialog-cancel", cfg.cancelText || t("Cancel"), dismiss);
 

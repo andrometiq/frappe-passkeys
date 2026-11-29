@@ -64,7 +64,9 @@
 		renamePlaceholder: N_("For example: My phone, Work laptop"),
 		deleteConfirmTitle: N_("Remove this passkey?"),
 		deleteConfirmBody: N_("You won't be able to sign in with {0} after this."),
-		deleteConfirmSignOut: N_("You'll be signed out everywhere else and will need to sign in there again. You'll stay signed in here."),
+		deleteConfirmSignOut:
+			N_("You'll be signed out everywhere else and will need to sign in there again. " +
+			"You'll stay signed in here."),
 		deleteConfirmCta: N_("Remove passkey"),
 		flaggedNote: N_("This passkey was flagged: it may have been copied."),
 		flaggedRemoveHint: N_("If you don't recognize a recent sign-in, remove it."),
@@ -86,21 +88,31 @@
 		addCancelled: N_("No passkey was added — the prompt was closed."),
 		// nudge
 		nudgeTitle: N_("Sign in faster next time"),
-		nudgeBody: N_("Add a passkey and skip the password next time — sign in with your fingerprint, face, or screen lock instead."),
+		nudgeBody:
+			N_("Add a passkey and skip the password next time — sign in with your fingerprint, " +
+			"face, or screen lock instead."),
 		nudgeCta: N_("Add a passkey"),
 		nudgeLater: N_("Not now"),
 		nudgeNever: N_("Don't ask again"),
 		nudgeSaveFailed: N_("Couldn't save your choice — please try again."),
 		upsellTitle: N_("Add a passkey to this device"),
-		upsellBody: N_("You just signed in from another device. Add a passkey here to sign in directly next time."),
+		upsellBody:
+			N_("You just signed in from another device. Add a passkey here to sign in " +
+			"directly next time."),
 		// enforcement interstitial (guilt-free copy, per the FIDO no-dark-patterns guidance)
 		enforceTitle: N_("Add a passkey to your account"),
-		enforceBody: N_("Your organization requires a passkey. It only takes a moment: use your fingerprint, face, screen lock or a security key. Once your skips run out, this request can't be put off."),
-		enforceBodyBlocking: N_("Your organization requires a passkey, and this request can't be put off. It only takes a moment: use your fingerprint, face, screen lock or a security key."),
+		enforceBody:
+			N_("Your organization requires a passkey. It only takes a moment: use your fingerprint, " +
+			"face, screen lock or a security key. Once your skips run out, this request can't be put off."),
+		enforceBodyBlocking:
+			N_("Your organization requires a passkey, and this request can't be put off. It only takes " +
+			"a moment: use your fingerprint, face, screen lock or a security key."),
 		enforceRemindLater: N_("Remind me later (skips left: {0})"),
 		enforceCantSetUp: N_("I can't set one up here"),
 		enforceBlockedTitle: N_("Ask your administrator for help"),
-		enforceBlockedNotice: N_("We've recorded that you can't set up a passkey on this device. Ask your administrator what to do next, or try again on a device with a fingerprint, face or screen lock."),
+		enforceBlockedNotice:
+			N_("We've recorded that you can't set up a passkey on this device. Ask your administrator " +
+			"what to do next, or try again on a device with a fingerprint, face or screen lock."),
 		enforceRetry: N_("Try again"),
 		enforceSignOut: N_("Sign out"),
 		enforceContactAdmin: N_("Contact administrator"),
@@ -120,8 +132,12 @@
 		enforceAdminFailed: N_("Couldn't update this user's passkey requirement — please try again."),
 		// passkey-only switch
 		passkeyOnlyLabel: N_("Passkey-only sign-in"),
-		passkeyOnlyHelp: N_("Only a passkey signs you in. Your password, email links and other sign-in methods stop working for this account."),
-		passkeyOnlyNeedsTwo: N_("To turn on passkey-only sign-in, first add a passkey on a second device: another phone, a computer or a security key."),
+		passkeyOnlyHelp:
+			N_("Only a passkey signs you in. Your password, email links and other sign-in methods " +
+			"stop working for this account."),
+		passkeyOnlyNeedsTwo:
+			N_("To turn on passkey-only sign-in, first add a passkey on a second device: another " +
+			"phone, a computer or a security key."),
 		// settings banners — keyed; args filled by the matrix
 		rpIdOneWayDoor:
 			N_("Changing the RP ID invalidates every existing passkey made for the current RP ID: they stop working on this site until it is changed back."),
@@ -146,18 +162,22 @@
 			N_("This change would leave {0} user(s) with passkey-only sign-in and no way to sign in. " +
 			"Turn off their passkey-only sign-in first."),
 		allModesOff: N_("Passkeys are off. To turn them on, follow the {0}."),
-		quickstartLink: N_("Quickstart"), systemSettingsLink: N_("System Settings"),
+		quickstartLink: N_("Quickstart"),
+		systemSettingsLink: N_("System Settings"),
 		enforcePrivilegedOutside:
-			N_("System Managers aren't covered unless they hold one of these roles, and theirs are the accounts " +
-			"attackers try first. Tick 'Always require a passkey from System Managers' to include them."),
+			N_("System Managers aren't covered unless they hold one of these roles, and theirs are " +
+			"the accounts attackers try first. Tick 'Always require a passkey from System Managers' " +
+			"to include them."),
 		enforceEmptyRoles:
 			N_("'Require a passkey from' is 'Selected roles' but no roles are listed, so it applies " +
 			"to nobody. Add the roles to require, or switch to 'All users'."),
 		enforceBlockIncapable:
-			N_("'Device cannot create a passkey' is 'Block + Notify Admin': people whose device can't make a passkey, " +
-			"and who can't use a phone, can't get past the request on that device. System Managers are emailed, at most once a day per person."),
+			N_("'Device cannot create a passkey' is 'Block + Notify Admin': people whose device can't " +
+			"make a passkey, and who can't use a phone, can't get past the request on that device. " +
+			"System Managers are emailed, at most once a day per person."),
 		enforcePreview:
-			N_("People this policy covers who don't have a passkey yet: {0}. They'll be asked to add one. Counted at {1}."),
+			N_("People this policy covers who don't have a passkey yet: {0}. They'll be asked to add " +
+			"one. Counted at {1}."),
 		enforcePreviewPending: N_("Not counted yet"),
 		enforceDraftCounting: N_("Counting who will be affected…"),
 		enforceDraftPreview:
@@ -415,7 +435,11 @@
 		}
 
 		if (secondFactor && ctx.coreTwoFactor !== undefined && !isTruthy(ctx.coreTwoFactor)) {
-			banners.push({ level: "error", key: COPY.twofaRequiresCore, link: { key: COPY.systemSettingsLink, url: "/app/system-settings" } });
+			banners.push({
+				level: "error",
+				key: COPY.twofaRequiresCore,
+				link: { key: COPY.systemSettingsLink, url: "/app/system-settings" },
+			});
 		}
 
 		if (secondFactor && ctx.disablePassLogin !== undefined && isTruthy(ctx.disablePassLogin)) {
@@ -452,12 +476,15 @@
 			var draft = ctx.enforcementDraft; // {status, count} while the form differs from the saved policy
 			// Nobody is required while passkeys are off, so there is nothing to count yet.
 			if (anyMode && draft) banners.push(draftPreviewBanner(draft));
-			else if (anyMode && !preview && ctx.enforcementCounting) banners.push({ level: "info", key: COPY.enforceDraftCounting, muted: true });
+			else if (anyMode && !preview && ctx.enforcementCounting) {
+				banners.push({ level: "info", key: COPY.enforceDraftCounting, muted: true });
+			}
 			else if (anyMode && preview !== undefined) banners.push({
 				level: "info",
 				key: preview ? COPY.enforcePreview : COPY.enforcePreviewPending,
 				args: preview ? [preview.count, preview.computed_at] : [],
-				muted: !preview, action: "recalculate",
+				muted: !preview,
+				action: "recalculate",
 			});
 		}
 
@@ -791,7 +818,9 @@
 
 		if (actions) {
 			var row = el("div", "passkey-card-actions");
-			if (actions.onDisable) row.appendChild(button("default", t("Disable"), actions.onDisable)).classList.add("passkey-disable");
+			if (actions.onDisable) {
+				row.appendChild(button("default", t("Disable"), actions.onDisable)).classList.add("passkey-disable");
+			}
 			if (actions.onRename) row.appendChild(iconButton("passkey-rename", "pencil", vm.a11y.rename, actions.onRename));
 			if (actions.onDelete) row.appendChild(iconButton("passkey-delete", "trash", vm.a11y.del, actions.onDelete));
 			card.appendChild(row);

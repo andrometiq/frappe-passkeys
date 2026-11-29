@@ -1,8 +1,13 @@
-// Desk credential management and enrollment prompts, published as `frappe.passkeys.manage`: the
-// caller's own cards (renderCards), a System Manager's view and recovery of another user
-// (renderReadOnlyInventory, renderEnforcementAdmin), the "My Passkeys" dialog, addPasskey and refresh.
-// At Desk boot it runs the enforcement gate, nudge, conditional create and upsell from
-// frappe.boot.passkeys. Loads after passkey_common, passkey_manage_common, passkey_headless and passkey_confirm.
+// Desk credential management and enrollment prompts. Publishes `frappe.passkeys.manage`:
+//   renderCards(container, opts)        the caller's own cards
+//   renderReadOnlyInventory(el, user)   a System Manager's view of another user
+//   renderEnforcementAdmin(el, user)    enforcement recovery for another user
+//   openManagerDialog()                 the "My Passkeys" dialog
+//   addPasskey(opts)                    registration (frappe.passkeys.headless.register)
+//   refresh()                           re-render any live surface
+// At Desk boot it runs the enforcement gate / nudge / conditional create / upsell from
+// frappe.boot.passkeys. Loads after passkey_common, passkey_manage_common,
+// passkey_headless and passkey_confirm.
 // eslint-env browser
 (function () {
 	"use strict";
@@ -24,8 +29,10 @@
 	// ceremony aborts it first ("A request is already pending" otherwise).
 	var conditionalCreateAbort = null;
 	function abortConditionalCreate() {
-		if (conditionalCreateAbort) conditionalCreateAbort.abort();
-		conditionalCreateAbort = null;
+		if (conditionalCreateAbort) {
+			conditionalCreateAbort.abort();
+			conditionalCreateAbort = null;
+		}
 	}
 
 	// ---------------------------------------------------------- mutations
@@ -37,14 +44,21 @@
 
 	function addPasskey(opts) {
 		abortConditionalCreate();
-		var unsupported = !navigator.credentials || typeof navigator.credentials.create !== "function";
-		if (unsupported) return Promise.reject(Object.assign(new Error(t("This browser can't create passkeys.")), { code: "not_supported" }));
+		if (!navigator.credentials || typeof navigator.credentials.create !== "function") {
+			var unsupported = new Error(t("This browser can't create passkeys."));
+			unsupported.code = "not_supported";
+			return Promise.reject(unsupported);
+		}
 		return frappe.passkeys.headless.register({ label: opts && opts.label });
 	}
 
-	function fireSignal(data) { M.signalCredentialState(window.PublicKeyCredential, data, boot().site_rp_id); }
+	function fireSignal(data) {
+		M.signalCredentialState(window.PublicKeyCredential, data, boot().site_rp_id);
+	}
 	function refreshSignalsInSession() {
-		post(METHODS.getSignalData, {}).then(function (res) { if (res.ok) fireSignal(unwrap(res.body)); }).catch(function () {});
+		post(METHODS.getSignalData, {}).then(function (res) {
+			if (res.ok) fireSignal(unwrap(res.body));
+		}).catch(function () {});
 	}
 
 	// ============================================================ card component
@@ -76,7 +90,10 @@
 				return;
 			}
 			container.appendChild(M.cardList(payload.credentials, r[1], function (vm) {
-				return { onRename: function () { renameCard(vm, opts); }, onDelete: function () { deleteCard(vm, opts); } };
+				return {
+					onRename: function () { renameCard(vm, opts); },
+					onDelete: function () { deleteCard(vm, opts); },
+				};
 			}));
 			container.appendChild(M.enrollmentPrompt(payload, add));
 			container.appendChild(M.passkeyOnlyRow(payload, function (desired) { confirmPasskeyOnly(desired, opts); }));
@@ -87,7 +104,10 @@
 	function renameCard(vm, opts) {
 		var d = new frappe.ui.Dialog({
 			title: t("Rename passkey"),
-			fields: [{ fieldname: "label", fieldtype: "Data", label: t(M.COPY.renamePrompt), reqd: 1, default: vm.label, placeholder: t(M.COPY.renamePlaceholder) }],
+			fields: [{
+				fieldname: "label", fieldtype: "Data", label: t(M.COPY.renamePrompt), reqd: 1, default: vm.label,
+				placeholder: t(M.COPY.renamePlaceholder),
+			}],
 			primary_action_label: t("Save"),
 			primary_action: function (values) {
 				frappe.passkeys.headless.renameCredential(vm.name, values.label).then(function () {
@@ -96,15 +116,17 @@
 					d.hide(); showFailure(t("Couldn't rename passkey"), err, t("Couldn't rename the passkey."));
 				});
 			},
-			secondary_action_label: t("Cancel"), secondary_action: function () { d.hide(); },
+			secondary_action_label: t("Cancel"),
+			secondary_action: function () { d.hide(); },
 		});
 		d.show();
 	}
 
 	// The server enforces the last-login-method guard; its refusal is shown verbatim.
 	function deleteCard(vm, opts) {
-		var body = escapeHtml(M.format(t(vm.stale ? M.COPY.deleteStaleConfirmBody : M.COPY.deleteConfirmBody), [vm.label]));
-		frappe.warn(t(M.COPY.deleteConfirmTitle), "<p>" + body + "</p><p>" + escapeHtml(t(M.COPY.deleteConfirmSignOut)) + "</p>", function () {
+		var question = M.format(t(vm.stale ? M.COPY.deleteStaleConfirmBody : M.COPY.deleteConfirmBody), [vm.label]);
+		var body = "<p>" + escapeHtml(question) + "</p><p>" + escapeHtml(t(M.COPY.deleteConfirmSignOut)) + "</p>";
+		frappe.warn(t(M.COPY.deleteConfirmTitle), body, function () {
 			announce(t("Confirming it's you…"));
 			guardedCall(METHODS.del, { name: vm.name }).then(function () {
 				refreshSignalsInSession();
@@ -129,28 +151,43 @@
 				showFailure(t("Couldn't change passkey-only sign-in"), err, t("Couldn't change passkey-only sign-in."));
 			}).then(function () { refresh(opts); });
 		};
-		if (desired) return frappe.warn(t("Stop using your password?"), "<p>" + escapeHtml(t("After this, only a passkey signs you in to this account; your password and email links won't. Keep at least two passkeys. If you lose all of them, ask your administrator to turn your password back on.")) + "</p>", proceed, t("Use passkeys only"));
+		if (desired) {
+			var onWarning = t("After this, only a passkey signs you in to this account; your password and email " +
+				"links won't. Keep at least two passkeys. If you lose all of them, ask your administrator to turn " +
+				"your password back on.");
+			var warning = "<p>" + escapeHtml(onWarning) + "</p>";
+			return frappe.warn(t("Stop using your password?"), warning, proceed, t("Use passkeys only"));
+		}
+		var offNote = t("Your password and other sign-in methods will work for your account again.");
 		var d = new frappe.ui.Dialog({
-			title: t("Turn off passkey-only sign-in?"), indicator: "blue",
-			fields: [{ fieldtype: "HTML", options: "<p>" + escapeHtml(t("Your password and other sign-in methods will work for your account again.")) + "</p>" }],
+			title: t("Turn off passkey-only sign-in?"),
+			indicator: "blue",
+			fields: [{ fieldtype: "HTML", options: "<p>" + escapeHtml(offNote) + "</p>" }],
 			primary_action_label: t("Turn off passkey-only sign-in"),
 			primary_action: function () { d.hide(); proceed(); },
-			secondary_action_label: t("Cancel"), secondary_action: function () { d.hide(); },
+			secondary_action_label: t("Cancel"),
+			secondary_action: function () { d.hide(); },
 		});
 		d.show();
 	}
 
 	function triggerAdd(opts) {
 		announce(t("Follow your device's prompt to add a passkey…"));
-		addPasskey().then(function () { toast(t("Passkey added.")); refresh(opts); }).catch(function (err) {
-			if (err && err.code === "user_cancelled") return toast(t(M.COPY.addCancelled), "blue"); // the user closed the OS sheet
+		addPasskey().then(function () {
+			toast(t("Passkey added."));
+			refresh(opts);
+		}).catch(function (err) {
+			// The user closed the OS sheet.
+			if (err && err.code === "user_cancelled") return toast(t(M.COPY.addCancelled), "blue");
 			showFailure(t("Couldn't add passkey"), err, t(M.COPY.addFailed));
 		});
 	}
 
 	function showFailure(title, err, fallback) {
-		frappe.msgprint({ title: title, message: escapeHtml((err && err.message) || fallback), indicator: "orange" });
+		var message = (err && err.message) || fallback;
+		frappe.msgprint({ title: title, message: escapeHtml(message), indicator: "orange" });
 	}
+
 	// show_alert renders HTML, and messages carry labels and user ids: it gets them escaped.
 	function toast(message, indicator) {
 		frappe.show_alert({ message: escapeHtml(message), indicator: indicator || "green" });
@@ -170,16 +207,22 @@
 			frappe.db.get_list("WebAuthn Credential", {
 				filters: { user: user },
 				fields: ["name", "label", "rp_id", "enabled", "flagged", "flagged_reason", "backup_state", "backup_eligible", "aaguid", "last_used_at", "creation"],
-				order_by: "creation asc", limit: 200,
+				order_by: "creation asc",
+				limit: 200,
 			}),
 			M.loadAaguidMap(),
 			canWrite && frappe.db.get_value("WebAuthn User Handle", { user: user }, ["name", "passkey_only_login"]),
 		]).then(function (r) {
 			var creds = r[0] || [];
 			var handle = (r[2] && r[2].message) || {};
-			container.appendChild(creds.length ? M.cardList(creds, r[1], function (vm) {
-				return canWrite && vm.enabled ? { onDisable: function () { disableCredential(vm, user, rerender); } } : null;
-			}, boot().site_rp_id) : el("div", "passkey-cards-empty-admin", t("This user has no passkeys.")));
+			if (!creds.length) {
+				container.appendChild(el("div", "passkey-cards-empty-admin", t("This user has no passkeys.")));
+			} else {
+				container.appendChild(M.cardList(creds, r[1], function (vm) {
+					if (!canWrite || !vm.enabled) return null;
+					return { onDisable: function () { disableCredential(vm, user, rerender); } };
+				}, boot().site_rp_id));
+			}
 			if (handle.passkey_only_login) container.appendChild(passkeyOnlyAdminRow(user, handle.name, rerender));
 			if (!canWrite || !creds.length) return;
 			var link = el("a", "passkey-admin-link", t("Open all of this user's passkeys →"));
@@ -191,7 +234,9 @@
 	// frappe.client.set_value runs the controller: the sign-out, the owner's email, the green toast,
 	// and the refusal for the last passkey of a passkey-only user.
 	function disableCredential(vm, user, rerender) {
-		frappe.warn(escapeHtml(M.format(t("Disable {0}?"), [vm.label])), escapeHtml(M.format(t("It stops working for sign-in right away, and {0} is signed out everywhere. You can turn it back on later from the passkey's record."), [user])), function () {
+		var body = M.format(t("It stops working for sign-in right away, and {0} is signed out everywhere. " +
+			"You can turn it back on later from the passkey's record."), [user]);
+		frappe.warn(escapeHtml(M.format(t("Disable {0}?"), [vm.label])), escapeHtml(body), function () {
 			frappe.db.set_value("WebAuthn Credential", vm.name, "enabled", 0).then(rerender, rerender);
 		}, t("Disable passkey"));
 	}
@@ -202,7 +247,10 @@
 		row.appendChild(el("div", "", t("Passkey-only sign-in: On")));
 		row.appendChild(el("div", "small text-muted", M.format(t("{0} can sign in only with a passkey."), [user])));
 		row.appendChild(M.button("default", t("Allow password sign-in again"), function () {
-			frappe.warn(t("Allow password sign-in again?"), escapeHtml(M.format(t("{0} will be able to sign in with their password, an email link or their other sign-in methods again. Make sure it's really them first: a lost-device story is also how attackers get an administrator to weaken an account."), [user])), function () {
+			var body = M.format(t("{0} will be able to sign in with their password, an email link or their other " +
+				"sign-in methods again. Make sure it's really them first: a lost-device story is also how attackers " +
+				"get an administrator to weaken an account."), [user]);
+			frappe.warn(t("Allow password sign-in again?"), escapeHtml(body), function () {
 				frappe.db.set_value("WebAuthn User Handle", handleName, "passkey_only_login", 0).then(function () {
 					toast(M.format(t("{0} can sign in with their password again."), [user]));
 					rerender();
@@ -228,7 +276,9 @@
 		if (!M.shouldShowEnforcementAdmin(bootObj || boot())) return;
 		return adminCall(METHODS.getUserEnforcementAdmin, { user: user }).then(function (view) {
 			paintEnforcementAdmin(container, user, view);
-		}).catch(function () { container.innerHTML = ""; }); // no permission or no network: render nothing
+		}).catch(function () {
+			container.innerHTML = ""; // no permission or no network: render nothing
+		});
 	}
 
 	function paintEnforcementAdmin(container, user, view) {
@@ -237,11 +287,17 @@
 		var wrap = el("div", "passkey-enforcement-admin");
 		wrap.appendChild(el("div", "passkey-enforcement-admin-title text-muted", t(M.COPY.enforceAdminHeading)));
 
-		wrap.appendChild(el("div", "passkey-enforcement-admin-status")).appendChild(el("span", "indicator-pill " + vm.indicator.color, t(M.COPY[vm.indicator.textKey])));
-		wrap.appendChild(el("div", "passkey-enforcement-admin-grace small text-muted", M.format(t(M.COPY.enforceAdminGrace), [vm.graceUsed, vm.graceTotal, vm.graceRemaining])));
+		var status = el("div", "passkey-enforcement-admin-status");
+		status.appendChild(el("span", "indicator-pill " + vm.indicator.color, t(M.COPY[vm.indicator.textKey])));
+		wrap.appendChild(status);
+
+		var graceText = M.format(t(M.COPY.enforceAdminGrace), [vm.graceUsed, vm.graceTotal, vm.graceRemaining]);
+		wrap.appendChild(el("div", "passkey-enforcement-admin-grace small text-muted", graceText));
 
 		var actions = el("div", "passkey-enforcement-admin-actions");
-		function setBusy(isBusy) { actions.querySelectorAll("button").forEach(function (b) { b.disabled = isBusy; }); }
+		function setBusy(isBusy) {
+			actions.querySelectorAll("button").forEach(function (b) { b.disabled = isBusy; });
+		}
 		function act(method, args, doneMessage) {
 			setBusy(true);
 			adminCall(method, args).then(function (next) {
@@ -260,13 +316,18 @@
 			};
 			// Exempting weakens the account, so it asks first; removing an exemption doesn't.
 			if (vm.exempt) return change();
-			frappe.warn(t("Stop requiring a passkey?"), escapeHtml(M.format(t("{0} won't be asked to add a passkey until you remove this exemption. This is recorded in the Activity Log."), [user])), change, t("Stop requiring"));
+			var body = M.format(t("{0} won't be asked to add a passkey until you remove this exemption. " +
+				"This is recorded in the Activity Log."), [user]);
+			frappe.warn(t("Stop requiring a passkey?"), escapeHtml(body), change, t("Stop requiring"));
 		}));
-		actions.appendChild(M.button("default", t(M.COPY.enforceAdminReset), function () {
+
+		var resetBtn = M.button("default", t(M.COPY.enforceAdminReset), function () {
 			act(METHODS.resetEnforcementGrace, { user: user }, function (next) {
 				return M.format(t(M.COPY.enforceAdminResetDone), [next.grace_total]);
 			});
-		})).disabled = vm.resetDisabled;
+		});
+		resetBtn.disabled = vm.resetDisabled;
+		actions.appendChild(resetBtn);
 
 		// The recovery endpoints refuse an impersonated session.
 		if (!M.isImpersonated(boot())) wrap.appendChild(actions);
@@ -278,7 +339,9 @@
 	function openManagerDialog() {
 		if (!managerDialog) {
 			var d = new frappe.ui.Dialog({ title: t("My Passkeys"), size: "large" });
-			var root = d._passkeyRoot = d.$body.get(0).appendChild(el("div", "passkey-manager"));
+			var root = el("div", "passkey-manager");
+			d.$body.get(0).appendChild(root);
+			d._passkeyRoot = root;
 			// Picks up changes made on another device while the dialog is open.
 			d.add_custom_action(t("Reload"), function () { refresh({ root: root }); });
 			managerDialog = d;
@@ -307,7 +370,12 @@
 		if (!b) return;
 		return Promise.all([C.detectCapabilities({ window: window }), probeConditionalCreate()]).then(function (r) {
 			var caps = r[0];
-			var clientCaps = { supported: caps.supported, uvpaa: caps.uvpaa, hybrid: caps.hybrid, conditionalCreate: r[1] === true };
+			var clientCaps = {
+				supported: caps.supported,
+				uvpaa: caps.uvpaa,
+				hybrid: caps.hybrid,
+				conditionalCreate: r[1] === true,
+			};
 			// The enforcement gate outranks the nudge and the upsell.
 			var enf = M.enforcementDecision(b, clientCaps);
 			if (enf.show) {
@@ -327,7 +395,9 @@
 	}
 
 	// Set once the boot decision has run, whatever it decided, so specs can assert absence.
-	function markNudgeEvaluated() { document.documentElement.setAttribute("data-passkeys-nudge-evaluated", "true"); }
+	function markNudgeEvaluated() {
+		document.documentElement.setAttribute("data-passkeys-nudge-evaluated", "true");
+	}
 
 	// getClientCapabilities().conditionalCreate is the only reliable signal; unknown ⇒ false.
 	function probeConditionalCreate() {
@@ -342,10 +412,19 @@
 		var d = new frappe.ui.Dialog({ title: t(isUpsell ? M.COPY.upsellTitle : M.COPY.nudgeTitle), size: "small" });
 		var body = d.$body.get(0);
 		// My Passkeys is in the user menu where core synced it (v16); v15's My Settings opens the User form.
-		var inMenu = ((frappe.boot.navbar_settings || {}).settings_dropdown || []).some(function (item) { return item.item_label === "My Passkeys" && !item.hidden; });
-		var later = function () { toast(inMenu ? t("You can add a passkey any time from My Passkeys in your user menu.") : t("You can add a passkey any time in My Settings, under Passkeys."), "blue"); };
-		var act = function (event) { if (d._acted) return; d._acted = true; recordNudge(event); d.hide(); later(); };
-		var optingOut = false, error = null;
+		var inMenu = ((frappe.boot.navbar_settings || {}).settings_dropdown || []).some(function (item) {
+			return item.item_label === "My Passkeys" && !item.hidden;
+		});
+		var later = function () {
+			toast(inMenu ? t("You can add a passkey any time from My Passkeys in your user menu.")
+				: t("You can add a passkey any time in My Settings, under Passkeys."), "blue");
+		};
+		var act = function (event) {
+			if (d._acted) return;
+			d._acted = true; recordNudge(event); d.hide(); later();
+		};
+		var optingOut = false;
+		var error = null;
 		// Opt-out is permanent, so the dialog stays until the server has saved it; a failure
 		// is shown in place and the buttons stay usable for a retry.
 		var optOut = function () {
@@ -365,7 +444,9 @@
 		d.set_secondary_action(function () { act(M.NUDGE_EVENTS.DECLINED); });
 		d.add_custom_action(t(M.COPY.nudgeNever), optOut);
 		// Esc / backdrop dismissal means "Not now"; hide.bs.modal catches every route.
-		d.$wrapper.on("hide.bs.modal", function () { if (!d._acted) { d._acted = true; recordNudge(M.NUDGE_EVENTS.DECLINED); later(); } });
+		d.$wrapper.on("hide.bs.modal", function () {
+			if (!d._acted) { d._acted = true; recordNudge(M.NUDGE_EVENTS.DECLINED); later(); }
+		});
 		d.show();
 		recordNudge(M.NUDGE_EVENTS.SHOWN);
 	}
@@ -407,7 +488,8 @@
 			static: !!enf.blocking, keep_open: !!enf.blocking,
 		});
 		var body = d.$body.get(0);
-		body.appendChild(el("p", "passkey-nudge-body", t(enf.blocking ? M.COPY.enforceBodyBlocking : M.COPY.enforceBody)));
+		var bodyText = t(enf.blocking ? M.COPY.enforceBodyBlocking : M.COPY.enforceBody);
+		body.appendChild(el("p", "passkey-nudge-body", bodyText));
 		// Runs under the fresh-login sudo window; the gate stays open until enrollment succeeds.
 		d.set_primary_action(t(M.COPY.nudgeCta), function () { enforceCreate(d); });
 		if (!enf.blocking) {
@@ -438,15 +520,22 @@
 	// The gate stays open until the add succeeds, so its progress and errors show in its own line.
 	function enforceCreate(d) {
 		var body = d.$body.get(0);
-		if (!d._passkeyStatus) (d._passkeyStatus = el("p", "passkey-nudge-body")).setAttribute("aria-live", "polite");
-		var status = function (msg) { d._passkeyStatus.textContent = msg; if (d._passkeyStatus.parentNode !== body) body.appendChild(d._passkeyStatus); };
+		if (!d._passkeyStatus) {
+			d._passkeyStatus = el("p", "passkey-nudge-body");
+			d._passkeyStatus.setAttribute("aria-live", "polite");
+		}
+		var status = function (msg) {
+			d._passkeyStatus.textContent = msg;
+			if (d._passkeyStatus.parentNode !== body) body.appendChild(d._passkeyStatus);
+		};
 		status(t("Follow your device's prompt to add a passkey…"));
 		addPasskey().then(function () {
 			d._acted = true; d.hide(); refresh({});
 			toast(t("Passkey added."));
 		}).catch(function (err) {
 			// A closed OS sheet keeps the (possibly blocking) gate open, without scolding.
-			status(err && err.code === "user_cancelled" ? t(M.COPY.addCancelled) : (err && err.message) || t(M.COPY.addFailed));
+			if (err && err.code === "user_cancelled") status(t(M.COPY.addCancelled));
+			else status((err && err.message) || t(M.COPY.addFailed));
 		});
 	}
 
