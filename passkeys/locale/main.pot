@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 09:00+0553\n"
-"PO-Revision-Date: 2026-11-29 09:00+0553\n"
+"POT-Creation-Date: 2026-11-29 09:05+0553\n"
+"PO-Revision-Date: 2026-11-29 09:05+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -740,7 +740,7 @@ msgstr ""
 msgid "Device passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:795
+#: passkeys/public/js/passkey_manage_common.bundle.js:794
 msgid "Disable"
 msgstr ""
 
@@ -886,7 +886,7 @@ msgid "Flagged Reason"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:144
-#: passkeys/public/js/passkey_desk.bundle.js:447
+#: passkeys/public/js/passkey_desk.bundle.js:444
 #: passkeys/public/js/passkey_portal.bundle.js:321
 msgid "Follow your device's prompt to add a passkey…"
 msgstr ""
@@ -1093,7 +1093,7 @@ msgstr ""
 msgid "Mobile Apps"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:287 passkeys/www/passkeys.html:14
+#: passkeys/public/js/passkey_desk.bundle.js:284 passkeys/www/passkeys.html:14
 #: passkeys/www/passkeys.html:19
 msgid "My Passkeys"
 msgstr ""
@@ -1302,7 +1302,7 @@ msgid "Passkey Settings"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:146
-#: passkeys/public/js/passkey_desk.bundle.js:450
+#: passkeys/public/js/passkey_desk.bundle.js:447
 #: passkeys/public/js/passkey_portal.bundle.js:323
 msgid "Passkey added."
 msgstr ""
@@ -1721,7 +1721,7 @@ msgstr ""
 msgid "Reject logins on a signature-counter regression instead of logging and flagging the credential"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:290
+#: passkeys/public/js/passkey_desk.bundle.js:287
 #: passkeys/public/js/passkey_portal.bundle.js:240
 msgid "Reload"
 msgstr ""
@@ -1954,6 +1954,14 @@ msgstr ""
 
 #: passkeys/public/js/passkey_common.bundle.js:447
 msgid "Still verifying — this can take a moment on a slow connection."
+msgstr ""
+
+#: passkeys/public/js/passkey_desk.bundle.js:267
+msgid "Stop requiring"
+msgstr ""
+
+#: passkeys/public/js/passkey_desk.bundle.js:267
+msgid "Stop requiring a passkey?"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:132
@@ -2787,5 +2795,10 @@ msgstr ""
 #: passkeys/public/js/passkey_desk.bundle.js:209
 #, python-brace-format
 msgid "{0} will be able to sign in with their password, an email link or their other sign-in methods again. Make sure it's really them first: a lost-device story is also how attackers get an administrator to weaken an account."
+msgstr ""
+
+#: passkeys/public/js/passkey_desk.bundle.js:267
+#, python-brace-format
+msgid "{0} won't be asked to add a passkey until you remove this exemption. This is recorded in the Activity Log."
 msgstr ""
 

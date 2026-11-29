@@ -711,6 +711,43 @@ test("desk rename, remove and passkey-only dialogs each offer Cancel; remove and
 	} finally { global.fetch = normalFetch; delete frappeObj.warn; delete frappeObj.boot; }
 });
 
+test("admin recovery: Exempt asks before it calls set_user_exemption, removing an exemption doesn't, and both buttons are secondary", async () => {
+	const warns = [];
+	let view;
+	frappeObj.warn = (title, body, proceed, cta) => { warns.push({ title, body, proceed, cta }); };
+	frappeObj.show_alert = () => {};
+	global.fetch = (url, opts) => {
+		fetchLog.push({ url: String(url), body: {} });
+		return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ message: view }) });
+	};
+	const exemptions = () => fetchLog.filter((f) => f.url.includes("set_user_exemption")).length;
+	frappeObj.boot = { passkeys: { enabled: true, enforcement: { enforcing: true } } };
+	try {
+		view = { exempt: false, in_scope: true, credential_count: 0, grace_used: 1, grace_total: 3, grace_remaining: 2 };
+		fetchLog.length = 0;
+		const admin = fakeEl("div");
+		await frappeObj.passkeys.manage.renderEnforcementAdmin(admin, "user@example.com");
+		const buttons = byClassName(admin, "passkey-enforcement-admin-actions").children;
+		assert.ok(buttons.length === 2 && buttons.every((b) => b.className.includes("btn-default") && !b.className.includes("btn-primary")));
+		buttons[0].click();
+		assert.strictEqual(exemptions(), 0, "nothing changes before the confirm");
+		assert.strictEqual(warns[0].title, "Stop requiring a passkey?");
+		assert.strictEqual(warns[0].body, C.escapeHtml("user@example.com won't be asked to add a passkey until you remove this exemption. This is recorded in the Activity Log."));
+		assert.strictEqual(warns[0].cta, "Stop requiring");
+		warns[0].proceed();
+		assert.strictEqual(exemptions(), 1);
+		await tick();
+
+		view = { exempt: true, in_scope: false, credential_count: 0, grace_used: 0, grace_total: 3, grace_remaining: 3 };
+		const exempted = fakeEl("div");
+		await frappeObj.passkeys.manage.renderEnforcementAdmin(exempted, "user@example.com");
+		byClassName(exempted, "passkey-enforcement-admin-actions").children[0].click();
+		assert.strictEqual(warns.length, 1, "removing an exemption asks nothing");
+		assert.strictEqual(exemptions(), 2);
+		await tick();
+	} finally { global.fetch = normalFetch; delete frappeObj.warn; delete frappeObj.show_alert; delete frappeObj.boot; }
+});
+
 test("desk impersonation: another user's inventory and enforcement recovery offer no write controls", async () => {
 	const view = { exempt: false, in_scope: true, credential_count: 0, grace_used: 1, grace_total: 3, grace_remaining: 2 };
 	global.fetch = (url, opts) => {

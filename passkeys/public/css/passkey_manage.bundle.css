@@ -433,3 +433,11 @@
 	color: inherit;
 	text-decoration: underline;
 }
+
+/* The admin's recovery buttons on another user's record: both secondary, spaced apart. */
+.passkey-enforcement-admin-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--padding-sm, 8px);
+	margin-top: var(--margin-sm, 10px);
+}

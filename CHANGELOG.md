@@ -29,6 +29,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
+- On another user's User record, **Exempt from the passkey requirement** is no longer the main
+  button and asks before it takes effect ("Stop requiring a passkey?"); removing an exemption, which
+  strengthens the account, doesn't ask. Both buttons are secondary and spaced apart.
 - The passkey requirement uses one set of words. The prompt is "Add a passkey to your account", its
   body says whether it can still be put off, and "Remind me later" counts **skips**. The setting
   **Grace sign-ins** is now **Skips allowed**, and its description, the scope's and the incapable

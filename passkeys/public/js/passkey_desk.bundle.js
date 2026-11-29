@@ -256,24 +256,21 @@
 				frappe.msgprint({ title: t("Passkeys"), message: t(M.COPY.enforceAdminFailed), indicator: "orange" });
 			});
 		}
-		var exemptBtn = el("button", "btn btn-xs " + (vm.exemptButtonPrimary ? "btn-primary" : "btn-default"), t(M.COPY[vm.exemptButtonKey]));
-		exemptBtn.type = "button";
-		exemptBtn.addEventListener("click", function () {
-			act(METHODS.setUserExemption, { user: user, exempt: vm.nextExemptValue }, function (next) {
-				return M.format(t(next.exempt ? M.COPY.enforceAdminExemptDone : M.COPY.enforceAdminUnexemptDone), [user]);
-			});
-		});
-		actions.appendChild(exemptBtn);
-
-		var resetBtn = el("button", "btn btn-xs btn-default", t(M.COPY.enforceAdminReset));
-		resetBtn.type = "button";
-		resetBtn.disabled = vm.resetDisabled;
-		resetBtn.addEventListener("click", function () {
+		actions.appendChild(M.button("default", t(M.COPY[vm.exemptButtonKey]), function () {
+			var change = function () {
+				act(METHODS.setUserExemption, { user: user, exempt: vm.nextExemptValue }, function (next) {
+					return M.format(t(next.exempt ? M.COPY.enforceAdminExemptDone : M.COPY.enforceAdminUnexemptDone), [user]);
+				});
+			};
+			// Exempting weakens the account, so it asks first; removing an exemption doesn't.
+			if (vm.exempt) return change();
+			frappe.warn(t("Stop requiring a passkey?"), escapeHtml(M.format(t("{0} won't be asked to add a passkey until you remove this exemption. This is recorded in the Activity Log."), [user])), change, t("Stop requiring"));
+		}));
+		actions.appendChild(M.button("default", t(M.COPY.enforceAdminReset), function () {
 			act(METHODS.resetEnforcementGrace, { user: user }, function (next) {
 				return M.format(t(M.COPY.enforceAdminResetDone), [next.grace_total]);
 			});
-		});
-		actions.appendChild(resetBtn);
+		})).disabled = vm.resetDisabled;
 
 		// The recovery endpoints refuse an impersonated session.
 		if (!M.isImpersonated(boot())) wrap.appendChild(actions);

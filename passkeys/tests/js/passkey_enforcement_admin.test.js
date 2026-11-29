@@ -27,7 +27,6 @@ test("enforcementAdminViewModel: in-scope, no passkey, grace spent", () => {
 	});
 	assert.equal(vm.exempt, false);
 	assert.equal(vm.exemptButtonKey, "enforceAdminExempt"); // offers to exempt
-	assert.equal(vm.exemptButtonPrimary, true);
 	assert.equal(vm.nextExemptValue, true);
 	assert.equal(vm.resetDisabled, false); // grace was spent → reset is live
 	assert.deepEqual(vm.indicator, { color: "orange", textKey: "enforceAdminStateEnforced" });
@@ -39,7 +38,6 @@ test("enforcementAdminViewModel: exempt user flips the button + indicator", () =
 		credential_count: 0, grace_used: 0, grace_total: 3, grace_remaining: 3,
 	});
 	assert.equal(vm.exemptButtonKey, "enforceAdminUnexempt"); // offers to remove exemption
-	assert.equal(vm.exemptButtonPrimary, false);
 	assert.equal(vm.nextExemptValue, false);
 	assert.equal(vm.resetDisabled, true); // nothing spent → reset disabled
 	assert.equal(vm.indicator.color, "green");

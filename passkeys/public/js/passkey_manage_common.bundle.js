@@ -350,7 +350,6 @@
 			graceTotal: cint(state.grace_total),
 			graceRemaining: cint(state.grace_remaining),
 			exemptButtonKey: exempt ? "enforceAdminUnexempt" : "enforceAdminExempt",
-			exemptButtonPrimary: !exempt,
 			nextExemptValue: !exempt,
 			resetDisabled: graceUsed <= 0,
 			indicator: indicator,

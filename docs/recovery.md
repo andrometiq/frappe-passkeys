@@ -53,7 +53,7 @@ If no System Manager can sign in, go to
   every passkey cannot clear it themselves. Clearing it does not create a password;
   the user signs in with whatever other method their account already has.
 - **Exempt a user from the enrollment prompt.** Open the user's **User** form →
-  **Passkeys** section, and click **Exempt from the passkey requirement**. **Reset
+  **Passkeys** section, click **Exempt from the passkey requirement** and confirm. **Reset
   skips** in the same section gives them their **Skips allowed** budget again.
   **Remove the exemption** puts them back in scope. These buttons show while
   a passkey is required from someone.
