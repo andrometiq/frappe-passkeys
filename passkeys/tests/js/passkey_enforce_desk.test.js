@@ -863,6 +863,8 @@ test("admin inventory: an enabled card offers Disable, which confirms and untick
 		assert.strictEqual(byClassName(cards[0], "passkey-rename"), null, "the admin card has no rename or remove");
 		const disable = byClassName(cards[0], "passkey-disable");
 		assert.strictEqual(disable.textContent, "Disable");
+		// Several cards each have a Disable button: its name says which passkey, as text (not markup).
+		assert.strictEqual(disable.getAttribute("aria-label"), "Disable passkey Old <tablet>");
 		disable.click();
 		assert.strictEqual(seen.sets.length, 0, "nothing changes before the confirm");
 		assert.strictEqual(seen.warns[0].title, "Disable Old &lt;tablet&gt;?");

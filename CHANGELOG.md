@@ -29,8 +29,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   website, now says where to add a passkey later.
 - The Passkeys section of another user's User record now offers **Allow password sign-in again**
   (for a passkey-only user) and **Disable** on each enabled passkey, so a lost device can be handled
-  from one page. Turning passkey-only sign-in off is recorded in the Activity Log
-  (`passkeys:passkey_only_cleared`).
+  from one page. Screen readers hear each Disable button with its passkey's name. Turning passkey-only
+  sign-in off is recorded in the Activity Log (`passkeys:passkey_only_cleared`).
 
 ### Changed
 

@@ -780,7 +780,9 @@
 		if (actions) {
 			var row = el("div", "passkey-card-actions");
 			if (actions.onDisable) {
-				row.appendChild(button("default", t("Disable"), actions.onDisable)).classList.add("passkey-disable");
+				var disable = row.appendChild(button("default", t("Disable"), actions.onDisable));
+				disable.classList.add("passkey-disable");
+				disable.setAttribute("aria-label", format(t("Disable passkey {0}"), [vm.label]));
 			}
 			if (actions.onRename) row.appendChild(iconButton("passkey-rename", "pencil", vm.a11y.rename, actions.onRename));
 			if (actions.onDelete) row.appendChild(iconButton("passkey-delete", "trash", vm.a11y.del, actions.onDelete));

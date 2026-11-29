@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 13:27+0553\n"
-"PO-Revision-Date: 2026-11-29 13:27+0553\n"
+"POT-Creation-Date: 2026-11-29 13:30+0553\n"
+"PO-Revision-Date: 2026-11-29 13:30+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -454,12 +454,12 @@ msgstr ""
 msgid "Cannot save: this would leave no passkey-capable login mode enabled while these users have passkey-only sign-in: {0}. Keep a passkey login mode enabled, or turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 msgstr ""
 
-#: passkeys/install.py:172
+#: passkeys/install.py:167
 #, python-brace-format
 msgid "Cannot uninstall passkeys: these users have passkey-only sign-in and would be locked out: {0}. Turn off 'Passkey-only sign-in' on their WebAuthn User Handle records first (WebAuthn User Handle list in Desk, or bench console)."
 msgstr ""
 
-#: passkeys/install.py:163
+#: passkeys/install.py:158
 msgid "Cannot uninstall passkeys: username/password login is disabled and no other login method (Social Login, LDAP, Login with Email Link) is enabled. Enable one in System Settings first."
 msgstr ""
 
@@ -748,6 +748,11 @@ msgstr ""
 
 #: passkeys/public/js/user_passkeys.js:137
 msgid "Disable passkey"
+msgstr ""
+
+#: passkeys/public/js/passkey_manage_common.bundle.js:785
+#, python-brace-format
+msgid "Disable passkey {0}"
 msgstr ""
 
 #: passkeys/posture.py:133
@@ -1734,7 +1739,7 @@ msgstr ""
 msgid "Recounting in the background…"
 msgstr ""
 
-#: passkeys/install.py:316
+#: passkeys/install.py:311
 msgid "Refusing to merge a credential export into live passkey data. Import into an empty installation, or pass allow_existing=True after reviewing conflicts."
 msgstr ""
 
@@ -2178,7 +2183,7 @@ msgstr ""
 msgid "This device can't use passkeys yet — sign in with your password instead."
 msgstr ""
 
-#: passkeys/install.py:427
+#: passkeys/install.py:422
 #, python-brace-format
 msgid "This export restores passkey-only user(s) ({0}), but no passkey login mode is enabled on this site. Enable 'Login with Passkey' in Passkey Settings before importing, or those users would be locked out."
 msgstr ""
@@ -2228,7 +2233,7 @@ msgstr ""
 msgid "This passkey was saved without a fingerprint, face or PIN check. Enter your account password once; after that, the passkey alone signs you in."
 msgstr ""
 
-#: passkeys/install.py:444
+#: passkeys/install.py:439
 msgid "This site has no encryption_key; a credential export cannot be authenticated."
 msgstr ""
 
@@ -2733,7 +2738,7 @@ msgstr ""
 msgid "the dependency check timed out after {0} seconds"
 msgstr ""
 
-#: passkeys/install.py:454
+#: passkeys/install.py:449
 #, python-brace-format
 msgid "{0} belongs to a different site."
 msgstr ""
@@ -2748,22 +2753,22 @@ msgstr ""
 msgid "{0} can sign in with their password again."
 msgstr ""
 
-#: passkeys/install.py:459
+#: passkeys/install.py:454
 #, python-brace-format
 msgid "{0} failed credential-export integrity verification."
 msgstr ""
 
-#: passkeys/install.py:464
+#: passkeys/install.py:459
 #, python-brace-format
 msgid "{0} has an invalid credential-export structure."
 msgstr ""
 
-#: passkeys/install.py:466
+#: passkeys/install.py:461
 #, python-brace-format
 msgid "{0} has inconsistent credential-export counts."
 msgstr ""
 
-#: passkeys/install.py:457
+#: passkeys/install.py:452
 #, python-brace-format
 msgid "{0} has no supported export signature."
 msgstr ""
@@ -2773,7 +2778,7 @@ msgstr ""
 msgid "{0} is disabled and can't be used to sign in."
 msgstr ""
 
-#: passkeys/install.py:450
+#: passkeys/install.py:445
 #, python-brace-format
 msgid "{0} is not a passkeys credential export."
 msgstr ""
@@ -2813,7 +2818,7 @@ msgstr ""
 msgid "{0} passkey(s) of {1} user(s) will stop working on this site."
 msgstr ""
 
-#: passkeys/install.py:452
+#: passkeys/install.py:447
 #, python-brace-format
 msgid "{0} uses an unsupported passkeys export version."
 msgstr ""
