@@ -36,21 +36,17 @@ passkeys don't cover, such as an IP address.
 
 Update the browser or use another device, and open the site at its usual address.
 
-### Passkeys aren't available right now.
-
-The sign-in page couldn't start a passkey sign-in.
-
-Sign in with your password and tell your administrator. Administrators: look in **Error Log** for
-titles starting `passkeys:`; rows appear after up to 15 minutes, once the scheduler runs.
-`passkeys: request host not in configured origins` means the site was opened at an address
-passkeys don't cover (see [Passkey Settings](#passkey-settings) below).
-
 ### Couldn't use a passkey — sign in another way.
 
-The sign-in failed, and the page doesn't say why.
+The sign-in failed, and the page doesn't say why. If it shows as soon as you click
+**Sign in with a passkey**, before any passkey prompt opens, the page couldn't start a passkey
+sign-in: the fault is in the site or the connection, not in your passkey.
 
-Try once more. If it keeps failing, sign in with your password, remove that passkey from
-**My Passkeys** and add it again.
+Try once more. If it keeps failing, sign in with your password and tell your administrator; don't
+remove your passkey, which won't fix it. Administrators: look in **Error Log** for titles starting
+`passkeys:`; rows appear after up to 15 minutes, once the scheduler runs.
+`passkeys: request host not in configured origins` means the site was opened at an address
+passkeys don't cover (see [Passkey Settings](#passkey-settings) below).
 
 ### Too many attempts. Wait a moment, then try again.
 
@@ -59,6 +55,10 @@ shortly.** There were too many tries from your account or your network. People i
 share one internet address, and so share the sign-in limit.
 
 Wait a few minutes and try again.
+
+**Too many attempts. Please try again later.** shows when you confirm with your password: your
+account had 5 wrong passwords in a row there or while finishing a passkey's setup. Those password
+checks stop for up to 15 minutes from the first wrong try. Confirming with a passkey still works.
 
 ### Verifying took too long. Try again.
 
