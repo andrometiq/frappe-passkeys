@@ -255,7 +255,8 @@ def export_credentials(path: str | None = None) -> str | None:
 		return None
 
 	if path is None:
-		filename = "passkeys-credentials-{0}.json".format(now_datetime().strftime("%Y%m%d-%H%M%S"))
+		stamp = now_datetime().strftime("%Y%m%d-%H%M%S")
+		filename = f"passkeys-credentials-{stamp}-{frappe.generate_hash(length=16)}.json"
 		path = frappe.get_site_path("private", "files", filename)
 
 	payload = {

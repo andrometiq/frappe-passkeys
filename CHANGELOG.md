@@ -185,6 +185,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   names (`internal`, `hybrid`, …), at registration and on import, and the upgrade drops anything else
   from stored passkeys. Before, any text the browser sent was stored, where a Desk page could show it
   as markup.
+- The credential export that an uninstall writes to the site's private files now has 16 random
+  characters in its name after the timestamp, so the name can't be guessed from the uninstall time.
 - A site-cache clear no longer resets the app's rate limits or the password-confirmation lock, and
   no longer cancels sign-ins, confirmations and sudo windows under way. They are now kept like the
   OTP-fallback markers; each still expires on its own time, and a Redis flush still removes them.

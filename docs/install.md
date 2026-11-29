@@ -231,14 +231,15 @@ Because dropping the tables would otherwise destroy every enrolled passkey,
 Handle` rows to a single JSON file, then prints its path in the uninstall output:
 
 ```
-passkeys: credentials exported before uninstall -> .../private/files/passkeys-credentials-YYYYMMDD-HHMMSS.json
+passkeys: credentials exported before uninstall -> .../private/files/passkeys-credentials-YYYYMMDD-HHMMSS-<random>.json
 passkeys: to restore them after reinstalling, run in `bench --site <site> console`:
 passkeys:   from passkeys.install import import_credentials; import_credentials("<path>")
 ```
 
 - **Where it lands.** The site's private files —
-  `sites/<site>/private/files/passkeys-credentials-<timestamp>.json`. It is not a
-  web-served public file. The export is skipped (no file, nothing printed) when
+  `sites/<site>/private/files/passkeys-credentials-<timestamp>-<random>.json`. It is not a
+  web-served public file, and no File record points at it; the 16 random characters keep its name
+  from being guessed from the uninstall time. The export is skipped (no file, nothing printed) when
   both tables are empty.
 - **Format and integrity.** The current format is schema version **2**, bound to the originating
   site name and authenticated with **HMAC-SHA256** using a key derived from that site's
@@ -278,7 +279,7 @@ bench --site <site> console
 >>> settings.save()
 >>> frappe.db.commit()
 >>> from passkeys.install import import_credentials
->>> import_credentials("sites/<site>/private/files/passkeys-credentials-<timestamp>.json")
+>>> import_credentials("sites/<site>/private/files/passkeys-credentials-<timestamp>-<random>.json")
 {'credentials_created': 4, 'credentials_skipped': 0, 'credentials_rejected': 0, 'handles_created': 3, 'handles_skipped': 0, 'handles_rejected': 0, 'rejected': []}
 ```
 

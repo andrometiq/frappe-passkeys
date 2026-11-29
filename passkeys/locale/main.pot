@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 23:31+0553\n"
-"PO-Revision-Date: 2026-11-29 23:31+0553\n"
+"POT-Creation-Date: 2026-11-29 23:33+0553\n"
+"PO-Revision-Date: 2026-11-29 23:33+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -1741,7 +1741,7 @@ msgstr ""
 msgid "Re-authentication Window (Seconds)"
 msgstr ""
 
-#: passkeys/install.py:306
+#: passkeys/install.py:307
 msgid "Refusing to merge a credential export into live passkey data. Import into an empty installation, or pass allow_existing=True after reviewing conflicts."
 msgstr ""
 
@@ -2179,7 +2179,7 @@ msgstr ""
 msgid "This device can't use passkeys yet — sign in with your password instead."
 msgstr ""
 
-#: passkeys/install.py:417
+#: passkeys/install.py:418
 #, python-brace-format
 msgid "This export restores passkey-only user(s) ({0}), but no passkey login mode is enabled on this site. Enable 'Login with Passkey' in Passkey Settings before importing, or those users would be locked out."
 msgstr ""
@@ -2229,7 +2229,7 @@ msgstr ""
 msgid "This passkey was saved without a fingerprint, face or PIN check. Enter your account password once; after that, the passkey alone signs you in."
 msgstr ""
 
-#: passkeys/install.py:434
+#: passkeys/install.py:435
 msgid "This site has no encryption_key; a credential export cannot be authenticated."
 msgstr ""
 
@@ -2738,7 +2738,7 @@ msgstr ""
 msgid "the dependency check timed out after {0} seconds"
 msgstr ""
 
-#: passkeys/install.py:444
+#: passkeys/install.py:445
 #, python-brace-format
 msgid "{0} belongs to a different site."
 msgstr ""
@@ -2753,22 +2753,22 @@ msgstr ""
 msgid "{0} can then sign in with any other method their account has, such as a password or an email link, where this site allows them. This doesn't set a password. Make sure it's really them first: a lost-device story is also how attackers get an administrator to weaken an account."
 msgstr ""
 
-#: passkeys/install.py:449
+#: passkeys/install.py:450
 #, python-brace-format
 msgid "{0} failed credential-export integrity verification."
 msgstr ""
 
-#: passkeys/install.py:454
+#: passkeys/install.py:455
 #, python-brace-format
 msgid "{0} has an invalid credential-export structure."
 msgstr ""
 
-#: passkeys/install.py:456
+#: passkeys/install.py:457
 #, python-brace-format
 msgid "{0} has inconsistent credential-export counts."
 msgstr ""
 
-#: passkeys/install.py:447
+#: passkeys/install.py:448
 #, python-brace-format
 msgid "{0} has no supported export signature."
 msgstr ""
@@ -2778,7 +2778,7 @@ msgstr ""
 msgid "{0} is disabled and can't be used to sign in."
 msgstr ""
 
-#: passkeys/install.py:440
+#: passkeys/install.py:441
 #, python-brace-format
 msgid "{0} is not a passkeys credential export."
 msgstr ""
@@ -2818,7 +2818,7 @@ msgstr ""
 msgid "{0} passkey(s) of {1} user(s) will stop working on this site."
 msgstr ""
 
-#: passkeys/install.py:442
+#: passkeys/install.py:443
 #, python-brace-format
 msgid "{0} uses an unsupported passkeys export version."
 msgstr ""

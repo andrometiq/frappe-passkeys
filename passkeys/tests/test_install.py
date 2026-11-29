@@ -202,6 +202,18 @@ class TestCredentialExportImport(PinnedSiteRp, IntegrationTestCase):
 		self.addCleanup(lambda: os.path.exists(path) and os.remove(path))
 		return path
 
+	def test_the_uninstall_export_name_cannot_be_guessed_from_the_time(self):
+		"""No File row holds the export, so its name is the only thing between it and a guess."""
+		make_credential(self._make_user())
+		paths = [install.export_credentials() for _ in range(2)]
+		for path in paths:
+			self.addCleanup(os.remove, path)
+		names = [os.path.basename(path) for path in paths]
+		for name in names:
+			self.assertRegex(name, r"^passkeys-credentials-\d{8}-\d{6}-[0-9a-f]{16}\.json$")
+		self.assertNotEqual(names[0], names[1])
+		self.assertEqual(os.path.dirname(paths[0]), frappe.get_site_path("private", "files"))
+
 	def test_export_import_round_trip(self):
 		user = self._make_user()
 		cred = make_credential(user, sign_count=7, label="Yubikey 5")
