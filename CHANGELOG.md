@@ -19,8 +19,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   `frappe.passkeys_manage_common` no longer has `enforcementAdminViewModel` or the `enforceAdmin*`
   COPY strings. None was documented, but they shipped on these public globals in 15.0.10 / 16.0.10.
   Their only caller, the User form's script, now renders another user's Passkeys section itself: a
-  custom script that called them can copy them from `passkeys/public/js/user_passkeys.js`. The form
-  looks and works as before.
+  custom script that called them can copy them from `passkeys/public/js/user_passkeys.js`, where
+  `renderReadOnlyInventory` is now `renderInventory`. The form looks and works as before.
 - A stored **Passkey RP ID** that is an IP address other than `127.0.0.1`, ends in a number, has a
   wildcard or other punctuation, or has `ß`, `ς` or a zero-width joiner is no longer used, and
   neither is a **Passkey Origins** line whose host is one of these; 15.0.10 and 16.0.10 accepted
