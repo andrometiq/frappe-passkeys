@@ -48,10 +48,15 @@
 		if (BOOTED) return;
 		BOOTED = true;
 		try { if (window.localStorage) localStorage.removeItem(UPSELL_FLAG_KEY); } catch (e) { /* ignore */ }
-		// The /login render carries the mode flags: no rate-limited call stands between a password
-		// submit and the second-factor interceptor.
+		// The /login render carries the mode flags, so no rate-limited call stands between a password
+		// submit and the second-factor interceptor; a page without them asks begin_login.
 		var config = window.frappe.boot && window.frappe.boot.passkeys_login;
-		if (!config || !config.enabled || !config.modes) { removeSelf(); return; }
+		if (config) applyConfig(config);
+		else beginLogin().then(applyConfig);
+	}
+
+	function applyConfig(config) {
+		if (!config || !config.enabled || !config.modes) return removeSelf();
 		state.modes = config.modes;
 		C.ensureLiveRegion(document);
 		if (state.modes.second_factor) installSecondFactorInterception();
@@ -63,11 +68,9 @@
 	document.addEventListener("login_rendered", boot, { once: true });
 	window.addEventListener("pageshow", onPageShow);
 	if (document.readyState === "loading") {
-		document.addEventListener("DOMContentLoaded", function () {
-			setTimeout(function () { if (!BOOTED) boot(); }, 0);
-		});
+		document.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 0); });
 	} else {
-		setTimeout(function () { if (!BOOTED) boot(); }, 0);
+		setTimeout(boot, 0);
 	}
 
 	function onPageShow(event) {
@@ -105,8 +108,7 @@
 		});
 	}
 
-	// First-factor options: {enabled, modes, state_id?, options?}, or null on any failure
-	// (429/5xx/network).
+	// {enabled, modes, state_id?, options?}, or null on any failure (429/5xx/network).
 	function beginLogin() {
 		return C.post(API.begin_login, {}).then(function (res) {
 			return res.ok ? C.unwrapMessage(res.body) : null;
@@ -153,7 +155,7 @@
 
 	function abortConditional() {
 		if (state.conditionalAbort) {
-			try { state.conditionalAbort.abort(); } catch (e) { /* noop */ }
+			state.conditionalAbort.abort();
 			state.conditionalAbort = null;
 		}
 	}

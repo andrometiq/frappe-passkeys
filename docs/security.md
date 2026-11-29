@@ -301,7 +301,8 @@ password attempt.
 The second-factor password step counts each login name separately under the address limit, so an
 office behind one address isn't refused at peak, and a spray of names from one address still meets
 the address limit. The login page gets the mode flags with the page, so a rate-limited
-`begin_login` can't switch off the passkey step.
+`begin_login` can't switch off the passkey step; only a page rendered without them asks
+`begin_login` for them.
 
 *Authenticated endpoints — per-user app counter, keyed on the session user:*
 

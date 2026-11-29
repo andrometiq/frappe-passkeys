@@ -137,7 +137,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   no longer turned away at busy times. The password step allowed 10 sign-ins a minute per address;
   it now allows 60 a minute per address and 10 a minute per login name at one address. The login
   page now gets its passkey settings with the page, so a busy minute can no longer drop the passkey
-  step and leave an enrolled user's password refused.
+  step and leave an enrolled user's password refused. A login page rendered without them (another
+  base template, or an app that replaces the page's boot data) still asks for them as before.
 - Error Log rows for a refused wrong-host request, for failures while loading Desk or a page, and
   the one-time note that the app has gone dormant are now kept; the request's rollback used to
   discard them. They appear after up to 15 minutes, once the scheduler runs, like Frappe's own
