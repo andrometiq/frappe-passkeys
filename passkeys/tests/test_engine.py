@@ -10,9 +10,11 @@ drives the engine verify path with the 35 committed deterministic vectors
 import json
 import secrets
 from pathlib import Path
+from unittest.mock import patch
 
 import cbor2
 import frappe
+from webauthn.helpers.exceptions import WebAuthnException
 
 from passkeys import engine, policy
 from passkeys.tests.compat import IntegrationTestCase
@@ -217,6 +219,36 @@ class TestUnparseableAttestation(IntegrationTestCase):
 						expected_rp_id=RP_ID,
 						expected_origin=ORIGIN,
 					)
+
+
+class TestLibraryErrorIsLogged(IntegrationTestCase):
+	def _verify(self, credential, challenge):
+		return engine.verify_registration(
+			credential=credential, expected_challenge=challenge, expected_rp_id=RP_ID, expected_origin=ORIGIN
+		)
+
+	def test_an_error_that_is_not_the_librarys_own_refusal_goes_to_the_file_log(self):
+		"""An ImportError or AttributeError after a library upgrade would read as "could not be
+		verified" for every user; one warning with the traceback names it. The answer is unchanged."""
+		logger = frappe.logger("passkeys")
+		for raised, logged in (
+			(AttributeError("gone in this version"), True),
+			(WebAuthnException("no"), False),
+		):
+			with self.subTest(raised=type(raised).__name__):
+				challenge = _challenge()
+				credential = SoftAuthenticator().registration(
+					challenge_b64=challenge, rp_id=RP_ID, origin=ORIGIN
+				)
+				with (
+					patch.object(engine.webauthn, "verify_registration_response", side_effect=raised),
+					patch.object(logger, "warning") as warning,
+					self.assertRaises(engine.RegistrationVerificationFailed),
+				):
+					self._verify(credential, challenge)
+				self.assertEqual(warning.call_count, int(logged))
+				if logged:
+					self.assertTrue(warning.call_args.kwargs.get("exc_info"))
 
 
 class TestUvPolicy(IntegrationTestCase):

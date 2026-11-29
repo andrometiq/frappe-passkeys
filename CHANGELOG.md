@@ -289,7 +289,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   requests can't fill Error Log. The request is refused as before.
 - A failed passkey confirmation or registration now always answers `CeremonyFailed`; some failures
   returned internal error names such as `SignCounterViolation`. A registration whose attestation
-  can't be parsed answers `CeremonyFailed` too, instead of a server error and an Error Log row.
+  can't be parsed answers `CeremonyFailed` too, instead of a server error and an Error Log row; when
+  the error isn't one of the WebAuthn library's own refusals, a warning with its traceback goes to
+  `logs/passkeys.log` (`registration verify raised a non-WebAuthn error`).
 - `set_passkey_only_login` treated the form value `enabled=true` as off; it now reads the
   documented boolean forms and refuses anything else.
 - A credential import that fails part-way now restores nothing; it used to leave the passkeys it

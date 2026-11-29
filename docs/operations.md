@@ -230,7 +230,8 @@ scheduler runs. Two errors go to `logs/passkeys.log` (the `passkeys` logger, at 
 Error Log: a failed publication of a `@passkey_protected` action's policy to the cache, and an
 ended-session check that fails after the response (it logs only the error's class). A check skipped
 because the cache is unreachable is a WARNING there, once per worker, and so is each request refused
-for an address outside the configured origins.
+for an address outside the configured origins, and each registration whose verification raised an
+error that isn't the WebAuthn library's own refusal (with its traceback).
 Grant audit lines are also written at INFO to the `passkeys` logger, outside the Activity Log
 transaction. Frappe's default log level drops INFO, so treat the Activity Log as the record
 unless you have raised that logger's level. Entries worth alerting on:
@@ -239,6 +240,9 @@ unless you have raised that logger's level. Entries worth alerting on:
   can send it at will) — a request reached the site on a host outside the configured origins (proxy
   misconfig, domain move, or a clone); the line names the request origin. Diagnose with the
   host-change playbook above.
+- `registration verify raised a non-WebAuthn error` (WARNING, with a traceback) — a passkey
+  registration failed with an error other than the WebAuthn library's own refusal. When every
+  registration logs it (after an upgrade of the `webauthn` package, say), check that package.
 - Grant issued / consumed lines (logger `passkeys`) — the audit trail for the
   action-confirmation primitive.
 

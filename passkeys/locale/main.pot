@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-30 01:47+0553\n"
-"PO-Revision-Date: 2026-11-30 01:47+0553\n"
+"POT-Creation-Date: 2026-11-30 01:50+0553\n"
+"PO-Revision-Date: 2026-11-30 01:50+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -928,7 +928,7 @@ msgstr ""
 msgid "If you don't recognize a recent sign-in, remove it."
 msgstr ""
 
-#: passkeys/engine.py:189 passkeys/engine.py:259
+#: passkeys/engine.py:189 passkeys/engine.py:263
 msgid "Impossible passkey backup state."
 msgstr ""
 
@@ -1363,7 +1363,7 @@ msgstr ""
 msgid "Passkey as Second Factor requires core Two Factor Authentication as a defence-in-depth floor. The final login veto still blocks enrolled users, but this configuration is unsupported."
 msgstr ""
 
-#: passkeys/engine.py:268
+#: passkeys/engine.py:272
 msgid "Passkey backup eligibility changed — the credential is refused."
 msgstr ""
 
@@ -1378,7 +1378,7 @@ msgstr ""
 #: passkeys/ceremony.py:79 passkeys/ceremony.py:152 passkeys/ceremony.py:178
 #: passkeys/ceremony.py:180 passkeys/ceremony.py:183 passkeys/ceremony.py:226
 #: passkeys/ceremony.py:231 passkeys/confirm.py:371 passkeys/confirm.py:378
-#: passkeys/confirm.py:388 passkeys/engine.py:261 passkeys/passkey.py:114
+#: passkeys/confirm.py:388 passkeys/engine.py:265 passkeys/passkey.py:114
 #: passkeys/passkey.py:121 passkeys/passkey.py:124 passkeys/passkey.py:144
 #: passkeys/passkey.py:178 passkeys/passkey.py:186 passkeys/passkey.py:188
 #: passkeys/passkey.py:192 passkeys/passkey.py:199 passkeys/passkey.py:223
@@ -1397,7 +1397,7 @@ msgstr ""
 msgid "Passkey creation was cancelled."
 msgstr ""
 
-#: passkeys/engine.py:196
+#: passkeys/engine.py:200
 msgid "Passkey credential id is too long."
 msgstr ""
 
@@ -1443,7 +1443,7 @@ msgstr ""
 
 #: passkeys/api/registration.py:89 passkeys/api/registration.py:98
 #: passkeys/api/registration.py:114 passkeys/api/registration.py:229
-#: passkeys/engine.py:191
+#: passkeys/engine.py:195
 msgid "Passkey registration could not be verified."
 msgstr ""
 
@@ -1481,11 +1481,11 @@ msgstr ""
 msgid "Passkey sign-in was cancelled."
 msgstr ""
 
-#: passkeys/engine.py:278
+#: passkeys/engine.py:282
 msgid "Passkey signature counter regressed."
 msgstr ""
 
-#: passkeys/engine.py:274
+#: passkeys/engine.py:278
 msgid "Passkey signature counter replay detected."
 msgstr ""
 
@@ -2400,7 +2400,7 @@ msgstr ""
 msgid "Unknown registration flow."
 msgstr ""
 
-#: passkeys/engine.py:200
+#: passkeys/engine.py:204
 msgid "Unsupported passkey algorithm."
 msgstr ""
 

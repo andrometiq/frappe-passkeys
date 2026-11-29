@@ -188,6 +188,10 @@ def verify_registration(
 	except InvalidBackupFlags as exc:  # sibling exception — MUST be its own branch
 		raise BackupFlagViolation(_("Impossible passkey backup state.")) from exc
 	except Exception as exc:  # the library's refusals, and its parsers' raw errors on junk input
+		if not isinstance(exc, WebAuthnException):  # also what a broken library upgrade raises
+			frappe.logger("passkeys").warning(
+				"registration verify raised a non-WebAuthn error", exc_info=True
+			)
 		raise RegistrationVerificationFailed(_("Passkey registration could not be verified.")) from exc
 
 	public_key = verified.credential_public_key
