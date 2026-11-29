@@ -537,7 +537,8 @@ class EnrollmentPolicyValidatorTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(doc.passkey_enforce_scope, "Selected roles")
 		messages = [call.args[0] for call in msgprint.call_args_list]
 		self.assertIn(
-			"System Managers aren't covered unless they hold one of these roles, and theirs are the accounts attackers try first. Tick 'Always require a passkey from System Managers' to include them.",
+			# The popup after a save has no roles beside it; the form banner uses the same msgid.
+			"System Managers aren't covered unless they hold one of the selected roles, and theirs are the accounts attackers try first. Tick 'Always require a passkey from System Managers' to include them.",
 			messages,
 		)
 

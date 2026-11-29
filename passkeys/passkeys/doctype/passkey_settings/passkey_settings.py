@@ -184,7 +184,7 @@ class PasskeySettings(ReadOnlyWhileImpersonated, Document):
 		):
 			frappe.msgprint(
 				_(
-					"System Managers aren't covered unless they hold one of these roles, and theirs are the accounts attackers try first. Tick 'Always require a passkey from System Managers' to include them."
+					"System Managers aren't covered unless they hold one of the selected roles, and theirs are the accounts attackers try first. Tick 'Always require a passkey from System Managers' to include them."
 				),
 				indicator="orange",
 			)

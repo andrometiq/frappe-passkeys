@@ -2009,7 +2009,7 @@ msgstr ""
 
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:187
 #: passkeys/public/js/passkey_manage_common.bundle.js:154
-msgid "System Managers aren't covered unless they hold one of these roles, and theirs are the accounts attackers try first. Tick 'Always require a passkey from System Managers' to include them."
+msgid "System Managers aren't covered unless they hold one of the selected roles, and theirs are the accounts attackers try first. Tick 'Always require a passkey from System Managers' to include them."
 msgstr ""
 
 #: passkeys/public/js/passkey_manage_common.bundle.js:152

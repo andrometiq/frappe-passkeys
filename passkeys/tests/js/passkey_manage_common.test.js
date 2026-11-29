@@ -585,6 +585,10 @@ test("settingsBanners: privileged-always opt-out warns only for Selected roles",
 	};
 	const b = M.settingsBanners(doc, {});
 	assert.ok(b.some((x) => x.key === M.COPY.enforcePrivilegedOutside && x.level === "warning"));
+	// One msgid with the server's save popup (test_settings_boundaries), where no roles are beside it.
+	assert.strictEqual(M.COPY.enforcePrivilegedOutside, "System Managers aren't covered unless they hold one of " +
+		"the selected roles, and theirs are the accounts attackers try first. Tick 'Always require a passkey " +
+		"from System Managers' to include them.");
 	doc.passkey_enforce_privileged_always = 1;
 	assert.ok(!M.settingsBanners(doc, {}).some((x) => x.key === M.COPY.enforcePrivilegedOutside));
 	doc.passkey_enforce_scope = "All users";

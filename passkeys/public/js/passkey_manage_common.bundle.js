@@ -151,7 +151,7 @@
 		quickstartLink: N_("Quickstart"),
 		systemSettingsLink: N_("System Settings"),
 		enforcePrivilegedOutside:
-			N_("System Managers aren't covered unless they hold one of these roles, and theirs are " +
+			N_("System Managers aren't covered unless they hold one of the selected roles, and theirs are " +
 			"the accounts attackers try first. Tick 'Always require a passkey from System Managers' " +
 			"to include them."),
 		enforceEmptyRoles:
