@@ -331,6 +331,9 @@ test("portal confirm: a wrong password marks the message and the field as an err
 	primary(overlay).click();
 	assert.strictEqual(await retry, "right");
 	assert.strictEqual(input.getAttribute("aria-invalid"), "false", "a submit clears the mark");
+	// The engine says nothing between the submit and the answer: no red message lingers meanwhile.
+	assert.strictEqual(box.textContent, "", "a submit clears the message");
+	assert.ok(!box.classList.contains("passkey-confirm-msg--error"), "and its error look");
 	ui.announce("Confirming it's you…");
 	assert.ok(!box.classList.contains("passkey-confirm-msg--error"), "progress text is not an error");
 	pressEscape();

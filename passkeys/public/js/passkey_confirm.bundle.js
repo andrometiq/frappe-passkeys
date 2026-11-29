@@ -192,6 +192,11 @@
 						dialog.set_value("password", "");
 						passwordMessage = "";
 						if (input && input.attr) input.attr("aria-invalid", "false");
+						// The engine says nothing until the answer: no red message stays up meanwhile.
+						if (box) {
+							box.textContent = "";
+							box.classList.toggle("passkey-confirm-msg--error", false);
+						}
 						resolve(value);
 					}
 					dialog.set_primary_action(t("Confirm"), submit);

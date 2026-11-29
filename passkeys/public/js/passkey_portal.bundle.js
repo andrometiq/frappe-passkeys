@@ -166,6 +166,9 @@
 						input.value = "";
 						passwordMessage = "";
 						input.setAttribute("aria-invalid", "false");
+						// The engine says nothing until the answer: no red message stays up meanwhile.
+						error.textContent = "";
+						error.classList.remove("passkey-confirm-msg--error");
 						settle(resolve, value);
 					}
 					modal.actions.appendChild(M.button("primary", t("Confirm"), submit));

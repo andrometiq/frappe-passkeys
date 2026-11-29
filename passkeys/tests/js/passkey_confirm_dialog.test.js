@@ -164,6 +164,9 @@ test("a wrong password marks the message and the field as an error; progress tex
 	Dialog.instances[0].get_primary_btn().handlers.click();
 	await retry;
 	assert.strictEqual(input().attr("aria-invalid"), "false", "a submit clears the mark");
+	// The engine says nothing between the submit and the answer: no red message lingers meanwhile.
+	assert.strictEqual(msgBox().textContent, "", "a submit clears the message");
+	assert.ok(!msgBox().classList.contains("passkey-confirm-msg--error"), "and its error look");
 	ui.announce("Confirming it's you…");
 	assert.ok(!msgBox().classList.contains("passkey-confirm-msg--error"), "progress text is not an error");
 });
