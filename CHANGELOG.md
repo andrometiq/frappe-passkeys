@@ -57,6 +57,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Fixed
 
+- Desk now shows a toast when a passkey is added, renamed or removed, or passkey-only sign-in
+  changes, and says when the passkey prompt was closed. The passkey-required prompt shows progress,
+  a closed prompt and errors inside itself instead of a message over it.
 - Changing the RP ID no longer warns that every passkey stops working when none would. An RP ID
   that doesn't cover the site's address now says that passkeys can't be turned on with it.
 - Disabling a passkey on a site with no outgoing email account no longer shows a red email-setup

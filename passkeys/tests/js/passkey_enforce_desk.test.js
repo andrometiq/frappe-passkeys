@@ -546,6 +546,88 @@ test("desk rename: a refused or dropped rename closes the dialog and says why", 
 	}
 });
 
+// The page's live region and Frappe's toasts, as the desk reports results.
+function watchResults() {
+	const seen = { alerts: [] };
+	const byId = global.document.getElementById;
+	global.document.getElementById = (id) => findNode(global.document.body, (n) => n.id === id);
+	global.document.dispatchEvent = () => {};
+	frappeObj.show_alert = (alert) => seen.alerts.push([alert.message, alert.indicator]);
+	seen.spoken = () => (global.document.getElementById(C.LIVE_REGION_ID) || {}).textContent;
+	seen.stop = () => { global.document.getElementById = byId; delete global.document.dispatchEvent; delete frappeObj.show_alert; };
+	return seen;
+}
+
+test("desk add: success and a closed prompt each show a visible toast, and a closed prompt clears the progress announcement", async () => {
+	const seen = watchResults();
+	let answer;
+	installNavigator({ credentials: { create() {} } });
+	frappeObj.passkeys.headless = { register: () => answer() };
+	try {
+		answer = () => Promise.resolve({});
+		frappeObj.passkeys.manage.triggerAdd({});
+		await tick();
+		assert.deepStrictEqual(seen.alerts, [["Passkey added.", "green"]]);
+		answer = () => Promise.reject(Object.assign(new Error("closed"), { code: "user_cancelled" }));
+		frappeObj.passkeys.manage.triggerAdd({});
+		assert.strictEqual(seen.spoken(), "Follow your device's prompt to add a passkey…");
+		await tick();
+		assert.deepStrictEqual(seen.alerts[1], ["No passkey was added — the prompt was closed.", "blue"]);
+		assert.strictEqual(seen.spoken(), "No passkey was added — the prompt was closed.", "the stale progress line is replaced");
+	} finally { seen.stop(); delete frappeObj.passkeys.headless; }
+});
+
+test("desk gate: progress, a closed prompt and a failure show inside the gate, which stays open", async () => {
+	let fail;
+	installNavigator({ credentials: { create() {} } });
+	frappeObj.passkeys.headless = { register: () => new Promise((resolve, reject) => { fail = reject; }) };
+	frappeObj.msgprint = () => assert.fail("no msgprint stacked over the gate");
+	const line = (d) => findNode(d._body, (n) => n.getAttribute("aria-live") === "polite");
+	try {
+		Dialog.instances.length = 0;
+		mod.showEnforceDialog({ enforcement: { incapable_policy: "degrade" } }, { blocking: true, graceRemaining: 0 });
+		const d = Dialog.instances.at(-1);
+		d._primary.click();
+		assert.strictEqual(line(d).textContent, "Follow your device's prompt to add a passkey…");
+		fail(Object.assign(new Error("closed"), { code: "user_cancelled" }));
+		await tick();
+		assert.strictEqual(line(d).textContent, "No passkey was added — the prompt was closed.");
+		d._primary.click();
+		fail(Object.assign(new Error("add_expired"), { code: "add_expired", message: C.CEREMONY_EXPIRED_MESSAGE }));
+		await tick();
+		assert.strictEqual(line(d).textContent, C.CEREMONY_EXPIRED_MESSAGE, "the reason, inside the gate");
+		assert.strictEqual(d._body.children.filter((n) => n === line(d)).length, 1, "one status line");
+		assert.strictEqual(d.hidden, false, "the gate stays open");
+	} finally { delete frappeObj.passkeys.headless; delete frappeObj.msgprint; }
+});
+
+test("desk remove and rename show their result as a toast", async () => {
+	const seen = watchResults();
+	frappeObj.passkeys.headless = { renameCredential: () => Promise.resolve({}) };
+	frappeObj.passkeys.call = () => Promise.resolve({});
+	frappeObj.warn = (title, body, proceed) => proceed();
+	global.fetch = (url, opts) => String(url).includes(M.MANAGE_METHODS.list)
+		? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ message: ONE_CARD }) })
+		: normalFetch(url, opts);
+	frappeObj.boot = { passkeys: { enabled: true } };
+	try {
+		const root = fakeEl("div");
+		root.classList = { add() {} };
+		await frappeObj.passkeys.manage.renderCards(root, { root });
+		Dialog.instances.length = 0;
+		byClassName(root, "passkey-rename").click();
+		Dialog.instances[0].opts.primary_action({ label: "Work phone" });
+		await tick();
+		byClassName(root, "passkey-delete").click();
+		(Dialog.instances[1] || { opts: { primary_action() {} } }).opts.primary_action();
+		await tick(); await tick();
+		assert.deepStrictEqual(seen.alerts, [["Passkey renamed.", "green"], ["Passkey “Phone” removed.", "green"]]);
+	} finally {
+		seen.stop(); global.fetch = normalFetch;
+		delete frappeObj.passkeys.headless; delete frappeObj.passkeys.call; delete frappeObj.warn; delete frappeObj.boot;
+	}
+});
+
 test("desk impersonation: another user's inventory and enforcement recovery offer no write controls", async () => {
 	const view = { exempt: false, in_scope: true, credential_count: 0, grace_used: 1, grace_total: 3, grace_remaining: 2 };
 	global.fetch = (url, opts) => {

@@ -91,7 +91,7 @@
 			primary_action_label: t("Save"),
 			primary_action: function (values) {
 				frappe.passkeys.headless.renameCredential(vm.name, values.label).then(function () {
-					d.hide(); announce(t("Passkey renamed.")); refresh(opts);
+					d.hide(); toast(t("Passkey renamed.")); refresh(opts);
 				}, function (err) {
 					d.hide(); showFailure(t("Couldn't rename passkey"), err, t("Couldn't rename the passkey."));
 				});
@@ -112,10 +112,10 @@
 				announce(t("Confirming it's you…"));
 				guardedCall(METHODS.del, { name: vm.name }).then(function () {
 					refreshSignalsInSession();
-					announce(t("Passkey removed."));
+					toast(M.format(t("Passkey “{0}” removed."), [vm.label]));
 					refresh(opts);
 				}).catch(function (err) {
-					if (err && err.code === "user_cancelled") return;
+					if (err && err.code === "user_cancelled") return announce("");
 					showFailure(t("Couldn't remove passkey"), err, t("Couldn't remove the passkey."));
 				});
 			},
@@ -137,9 +137,9 @@
 				d.hide();
 				announce(t("Confirming it's you…"));
 				guardedCall(METHODS.setPasskeyOnly, { enabled: desired }).then(function () {
-					announce(desired ? t("Passwordless login is on.") : t("Passwordless login is off."));
+					toast(desired ? t("Passwordless login is on.") : t("Passwordless login is off."));
 				}).catch(function (err) {
-					if (err && err.code === "user_cancelled") return;
+					if (err && err.code === "user_cancelled") return announce("");
 					showFailure(t("Couldn't change passwordless login"), err, t("Couldn't change passwordless login."));
 				}).then(function () { refresh(opts); });
 			},
@@ -151,10 +151,10 @@
 	function triggerAdd(opts) {
 		announce(t("Follow your device's prompt to add a passkey…"));
 		addPasskey().then(function () {
-			announce(t("Passkey added."));
+			toast(t("Passkey added."));
 			refresh(opts);
 		}).catch(function (err) {
-			if (err && err.code === "user_cancelled") return; // the user closed the OS sheet
+			if (err && err.code === "user_cancelled") return toast(t(M.COPY.addCancelled), "blue"); // the user closed the OS sheet
 			showFailure(t("Couldn't add passkey"), err, t(M.COPY.addFailed));
 		});
 	}
@@ -292,9 +292,7 @@
 	function openManagerDialog() {
 		if (!managerDialog) {
 			var d = new frappe.ui.Dialog({ title: t("My Passkeys"), size: "large" });
-			var root = el("div", "passkey-manager");
-			d.$body.get(0).appendChild(root);
-			d._passkeyRoot = root;
+			var root = d._passkeyRoot = d.$body.get(0).appendChild(el("div", "passkey-manager"));
 			// Picks up changes made on another device while the dialog is open.
 			d.add_custom_action(t("Reload"), function () { refresh({ root: root }); });
 			managerDialog = d;
@@ -343,9 +341,7 @@
 	}
 
 	// Set once the boot decision has run, whatever it decided, so specs can assert absence.
-	function markNudgeEvaluated() {
-		document.documentElement.setAttribute("data-passkeys-nudge-evaluated", "true");
-	}
+	function markNudgeEvaluated() { document.documentElement.setAttribute("data-passkeys-nudge-evaluated", "true"); }
 
 	// getClientCapabilities().conditionalCreate is the only reliable signal; unknown ⇒ false.
 	function probeConditionalCreate() {
@@ -450,15 +446,18 @@
 		d.show();
 	}
 
+	// The gate stays open until the add succeeds, so its progress and errors show in its own line.
 	function enforceCreate(d) {
-		announce(t("Follow your device's prompt to add a passkey…"));
+		var body = d.$body.get(0);
+		if (!d._passkeyStatus) (d._passkeyStatus = el("p", "passkey-nudge-body")).setAttribute("aria-live", "polite");
+		var status = function (msg) { d._passkeyStatus.textContent = msg; if (d._passkeyStatus.parentNode !== body) body.appendChild(d._passkeyStatus); };
+		status(t("Follow your device's prompt to add a passkey…"));
 		addPasskey().then(function () {
-			announce(t("Passkey added."));
 			d._acted = true; d.hide(); refresh({});
+			toast(t("Passkey added."));
 		}).catch(function (err) {
-			// A cancelled OS sheet keeps the (possibly blocking) gate open, without scolding.
-			if (err && err.code === "user_cancelled") return;
-			showFailure(t("Couldn't add passkey"), err, t(M.COPY.addFailed));
+			// A closed OS sheet keeps the (possibly blocking) gate open, without scolding.
+			status(err && err.code === "user_cancelled" ? t(M.COPY.addCancelled) : (err && err.message) || t(M.COPY.addFailed));
 		});
 	}
 

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 08:27+0553\n"
-"PO-Revision-Date: 2026-11-29 08:27+0553\n"
+"POT-Creation-Date: 2026-11-29 08:29+0553\n"
+"PO-Revision-Date: 2026-11-29 08:29+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -608,7 +608,6 @@ msgid "Couldn't add a passkey — please try again."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:158
-#: passkeys/public/js/passkey_desk.bundle.js:461
 msgid "Couldn't add passkey"
 msgstr ""
 
@@ -1340,7 +1339,7 @@ msgid "Passkey Settings"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:154
-#: passkeys/public/js/passkey_desk.bundle.js:456
+#: passkeys/public/js/passkey_desk.bundle.js:457
 #: passkeys/public/js/passkey_portal.bundle.js:324
 msgid "Passkey added."
 msgstr ""
@@ -1455,7 +1454,6 @@ msgstr ""
 msgid "Passkey registration could not be verified."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:115
 #: passkeys/public/js/passkey_portal.bundle.js:301
 msgid "Passkey removed."
 msgstr ""
@@ -1492,6 +1490,11 @@ msgstr ""
 
 #: passkeys/public/js/passkey_login.bundle.js:469
 msgid "Passkey verification unavailable"
+msgstr ""
+
+#: passkeys/public/js/passkey_desk.bundle.js:115
+#, python-brace-format
+msgid "Passkey “{0}” removed."
 msgstr ""
 
 #: passkeys/api/credentials.py:174 passkeys/api/credentials.py:186
@@ -1743,7 +1746,7 @@ msgstr ""
 msgid "Reject logins on a signature-counter regression instead of logging and flagging the credential"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:299
+#: passkeys/public/js/passkey_desk.bundle.js:297
 #: passkeys/public/js/passkey_portal.bundle.js:241
 msgid "Reload"
 msgstr ""
