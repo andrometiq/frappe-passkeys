@@ -226,7 +226,7 @@ def _remove_user_form_section():
 # ---------------------------------------------------------------------------
 # Credential export / import — uninstall is never destructive
 # ---------------------------------------------------------------------------
-# The file and the restore steps: docs/install.md.
+# Restore steps: docs/install.md.
 
 
 def _exportable_fieldnames(doctype: str) -> list[str]:
@@ -492,12 +492,16 @@ def _restore_row(doctype: str, row: dict) -> None:
 
 
 def _existing_row_matches(doctype: str, name: str, exported: dict) -> bool:
-	"""Whether a merge target equals the exported row on every field. Skipping on the
-	identifier alone could keep a weaker sign counter, a different public key or a
+	"""Whether a merge target equals the exported row, as an insert stores it, on every field.
+	Skipping on the identifier alone could keep a weaker sign counter, a different public key or a
 	cleared passkey-only flag."""
 	fields = _exportable_fieldnames(doctype)
 	existing = frappe.db.get_value(doctype, name, fields, as_dict=True)
 	if not existing:
 		return False
 	expected = {field: exported.get(field) for field in fields}
+	if doctype == "WebAuthn Credential":
+		from passkeys.passkeys.doctype.webauthn_credential.webauthn_credential import as_inserted
+
+		expected = as_inserted(expected)
 	return json.loads(frappe.as_json(existing)) == json.loads(frappe.as_json(expected))

@@ -280,6 +280,11 @@ class TestCredentialExportImport(PinnedSiteRp, IntegrationTestCase):
 			"WebAuthn Credential", {"user": user}, ["transports", "label"], as_dict=True
 		)
 		self.assertEqual((restored.transports, restored.label), ('["nfc"]', "Key svg onload=alert(1)//"))
+		# A re-run compares the export as the insert cleaned it, so it skips the row it created.
+		summary = install.import_credentials(path, allow_existing=True)
+		self.assertEqual(summary["credentials_created"], 0)
+		self.assertGreaterEqual(summary["credentials_skipped"], 1)
+		self.assertEqual([line for line in summary["rejected"] if repr(user) in line], [])
 
 	def test_allow_existing_rejects_weaker_existing_credential(self):
 		user = self._make_user()

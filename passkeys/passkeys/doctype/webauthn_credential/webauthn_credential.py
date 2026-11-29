@@ -37,6 +37,16 @@ def clean_label(label: str) -> str:
 	return re.sub(r"[<>]", "", strip_html(label)).strip()[:LABEL_MAX_LENGTH]
 
 
+def as_inserted(row: dict) -> dict:
+	"""``row`` with the label and transports an insert stores, which come from the browser."""
+	label = row.get("label")
+	return {
+		**row,
+		"label": clean_label(label) if label else label,
+		"transports": policy.clean_stored_transports(row.get("transports")),
+	}
+
+
 class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 	def validate(self):
 		super().validate()
