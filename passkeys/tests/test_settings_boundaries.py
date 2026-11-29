@@ -279,8 +279,8 @@ class NudgeBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 			frappe.db.set_single_value("Passkey Settings", field, value)
 		flush_settings_cache()
 
-	def _settings(self):
-		return frappe.get_cached_doc("Passkey Settings")
+	def _nudge_eligible(self, user) -> bool:
+		return boot.build_passkeys_boot(user)["nudge_state"]["eligible"]
 
 	def _user(self):
 		user = make_user()
@@ -299,7 +299,7 @@ class NudgeBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 		frappe.db.set_default(f"{user}_passkey_nudge", frappe.as_json(blob), parent=boot.DEFAULTS_PARENT)
 
 	def test_cooldown_boundary_at_exactly_n_days(self):
-		# _cadence_ok gates on `elapsed < cooldown_days*86400`: at/just past the window
+		# _nudge_thresholds_ok gates on `elapsed < cooldown_days*86400`: at/just past the window
 		# is eligible, just inside it is not — proven at a NON-default cooldown.
 		cooldown = 7
 		self._set(passkey_nudge_cooldown_days=cooldown)
@@ -307,11 +307,11 @@ class NudgeBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 
 		just_past = add_to_date(now_datetime(), days=-cooldown, seconds=-5).isoformat()
 		self._seed_nudge(user, declines=1, last_shown=just_past)
-		self.assertTrue(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertTrue(self._nudge_eligible(user))
 
 		just_inside = add_to_date(now_datetime(), days=-cooldown, hours=1).isoformat()
 		self._seed_nudge(user, declines=1, last_shown=just_inside)
-		self.assertFalse(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertFalse(self._nudge_eligible(user))
 
 	def test_cap_boundary_declines_minus_one_vs_cap(self):
 		# `declines >= cap` — cap-1 (cooldown clear) is eligible, exactly cap is not.
@@ -320,10 +320,10 @@ class NudgeBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 		user = self._user()
 
 		self._seed_nudge(user, declines=cap - 1, last_shown=None)
-		self.assertTrue(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertTrue(self._nudge_eligible(user))
 
 		self._seed_nudge(user, declines=cap, last_shown=None)
-		self.assertFalse(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertFalse(self._nudge_eligible(user))
 
 
 # ===========================================================================

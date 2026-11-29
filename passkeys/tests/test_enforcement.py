@@ -106,6 +106,9 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 	def _verdict(self, user, creds=0):
 		return boot.build_enforcement(user, self._settings(), creds)
 
+	def _nudge_eligible(self, user) -> bool:
+		return boot.build_passkeys_boot(user)["nudge_state"]["eligible"]
+
 	def _set_enforced_roles(self, *roles):
 		doc = frappe.get_doc("Passkey Settings")
 		doc.set("passkey_enforce_roles", [{"role": role} for role in roles])
@@ -224,7 +227,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self._set_enforced_roles("Sales User")
 		user = self._user()
 		self.assertEqual(self._verdict(user)["effective"], "off")
-		self.assertFalse(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertFalse(self._nudge_eligible(user))
 
 	def test_everyone_else_nudge_prompts_non_members(self):
 		self._set(
@@ -235,7 +238,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self._set_enforced_roles("Sales User")
 		user = self._user()
 		self.assertEqual(self._verdict(user)["effective"], "nudge")
-		self.assertTrue(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertTrue(self._nudge_eligible(user))
 
 	def test_exempt_takes_everyone_else(self):
 		self._set(passkey_everyone_else="Off", passkey_enforce_privileged_always=1)

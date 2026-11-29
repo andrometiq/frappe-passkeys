@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 17:02+0553\n"
-"PO-Revision-Date: 2026-11-29 17:02+0553\n"
+"POT-Creation-Date: 2026-11-29 17:12+0553\n"
+"PO-Revision-Date: 2026-11-29 17:12+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -2118,7 +2118,7 @@ msgstr ""
 msgid "The signature counter is never written downward."
 msgstr ""
 
-#: passkeys/boot.py:500
+#: passkeys/boot.py:475
 msgid "The unsaved enforcement settings could not be read."
 msgstr ""
 
@@ -2361,7 +2361,7 @@ msgstr ""
 msgid "Unknown enforcement event."
 msgstr ""
 
-#: passkeys/boot.py:472
+#: passkeys/boot.py:447
 msgid "Unknown enforcement preview."
 msgstr ""
 

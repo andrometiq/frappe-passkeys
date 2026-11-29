@@ -237,17 +237,6 @@ def rename_user_state(old: str, new: str, merge: bool) -> None:
 			frappe.db.set_value("DefaultValue", old_row, "defkey", new_key, update_modified=False)
 
 
-def _cadence_ok(user: str, settings, state: dict) -> bool:
-	"""Shared nudge/upsell cadence: a login mode is on, this user's rung is ``nudge``
-	(under ``enforce`` the interstitial owns the surface), and the thresholds hold. The
-	caller applies any credential-count gate."""
-	if not (cint(settings.login_with_passkey) or cint(settings.passkey_as_second_factor)):
-		return False
-	if effective_rung(user, settings) != "nudge":
-		return False
-	return _nudge_thresholds_ok(settings, state)
-
-
 def _nudge_thresholds_ok(settings, state: dict) -> bool:
 	"""Opt-out, prompt cap and cooldown shared by ordinary and degraded nudges."""
 	if cint(state["opt_out"]) or cint(state["declines"]) >= cint(settings.passkey_nudge_max_prompts):
@@ -255,22 +244,6 @@ def _nudge_thresholds_ok(settings, state: dict) -> bool:
 	last_shown = state["last_shown"]
 	cooldown_seconds = cint(settings.passkey_nudge_cooldown_days) * 86400
 	return not last_shown or (now_datetime() - get_datetime(last_shown)).total_seconds() >= cooldown_seconds
-
-
-def nudge_eligible(user: str, settings, credential_count: int, state: dict | None = None) -> bool:
-	"""Enrollment-nudge cadence for a user with no passkey. The client ANDs its own
-	capability detection; cadence is never a client claim."""
-	if cint(credential_count) > 0:
-		return False
-	state = state if state is not None else get_nudge_state(user)
-	return _cadence_ok(user, settings, state)
-
-
-def upsell_eligible(user: str, settings, state: dict | None = None) -> bool:
-	"""Post-hybrid (QR) upsell cadence: the nudge cadence without the zero-credential
-	gate, since the user just signed in with a passkey."""
-	state = state if state is not None else get_nudge_state(user)
-	return _cadence_ok(user, settings, state)
 
 
 def assigned_roles(user: str) -> set[str]:
@@ -369,14 +342,16 @@ def count_users_to_enroll(settings, site_rp_id: str) -> int:
 	return cint(frappe.qb.from_(query).select(Count("*")).run()[0][0]) if query else 0
 
 
-def build_enforcement(user: str, settings, credential_count: int, nudge_state: dict | None = None) -> dict:
+def build_enforcement(
+	user: str, settings, credential_count: int, nudge_state: dict | None = None, *, rung: str | None = None
+) -> dict:
 	"""The server-owned enforcement verdict; the client only ANDs its device-capability
 	probe. ``in_scope`` is the enforce rung (scope match, start date reached, a login mode on);
 	``blocking`` bites an in-scope user with no passkey and no grace left.
 	``incapable_policy`` governs a device that cannot create a passkey — phone/QR
 	enrollment is always offered. ``degrade_nudge_eligible`` applies the nudge
-	thresholds to such a user under Degrade."""
-	effective = effective_rung(user, settings)
+	thresholds to such a user under Degrade. ``rung`` is the caller's ``effective_rung``."""
+	effective = rung if rung is not None else effective_rung(user, settings)
 	incapable_policy = (
 		"block_notify" if settings.passkey_enforce_incapable == "Block + Notify Admin" else "degrade"
 	)
@@ -428,6 +403,9 @@ def build_passkeys_boot(user: str) -> dict:
 	second = bool(cint(settings.passkey_as_second_factor))
 	credential_count = ceremony.count_usable_credentials(user)
 	state = get_nudge_state(user)
+	rung = effective_rung(user, settings)
+	# One cadence for the nudge and the upsell; under enforce the interstitial owns the surface.
+	cadence = rung == "nudge" and _nudge_thresholds_ok(settings, state)
 	return {
 		"enabled": first or second,
 		"modes": {"first_factor": first, "second_factor": second},
@@ -435,15 +413,12 @@ def build_passkeys_boot(user: str) -> dict:
 		"passkey_only_login": cint(
 			frappe.db.get_value("WebAuthn User Handle", {"user": user}, "passkey_only_login")
 		),
-		"nudge_state": {
-			**state,
-			"eligible": nudge_eligible(user, settings, credential_count, state),
-		},
+		"nudge_state": {**state, "eligible": cadence and credential_count == 0},
 		"post_login_method": _post_login_method(user),
 		"impersonated": session.is_impersonated(),
 		"conditional_create": bool(cint(settings.passkey_conditional_create)),
-		"upsell_eligible": upsell_eligible(user, settings, state),
-		"enforcement": build_enforcement(user, settings, credential_count, state),
+		"upsell_eligible": cadence,
+		"enforcement": build_enforcement(user, settings, credential_count, state, rung=rung),
 		"rp_id": policy.resolve_rp_id(settings),
 		"site_rp_id": policy.get_site_rp_id(settings),
 		**(

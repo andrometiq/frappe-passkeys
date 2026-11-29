@@ -15,7 +15,7 @@ from passkeys.errors import ImpersonatedSessionRefused
 from passkeys.install import DEFAULTS_PARENT
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, flush_settings_cache
-from passkeys.tests.factories import make_handle, make_user, sign_in
+from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 
 _NUDGE_KNOBS = (
 	"passkey_enforce_scope",
@@ -59,14 +59,14 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 		)
 		return user
 
-	def _settings(self):
-		return frappe.get_cached_doc("Passkey Settings")
+	def _nudge_eligible(self, user) -> bool:
+		return boot.build_passkeys_boot(user)["nudge_state"]["eligible"]
 
 	# ---- eligibility gate -------------------------------------------------
 
 	def test_fresh_state_zero_credentials_is_eligible(self):
 		user = self._user()
-		self.assertTrue(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertTrue(self._nudge_eligible(user))
 
 	def test_non_mapping_nudge_state_falls_back_to_zero(self):
 		user = self._user()
@@ -80,13 +80,14 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 
 	def test_not_eligible_when_user_already_has_a_credential(self):
 		user = self._user()
-		self.assertFalse(boot.nudge_eligible(user, self._settings(), 1))
+		make_credential(user)
+		self.assertFalse(self._nudge_eligible(user))
 
 	def test_policy_off_disables_the_nudge(self):
 		user = self._user()
 		frappe.db.set_single_value("Passkey Settings", "passkey_everyone_else", "Off")
 		flush_settings_cache()
-		self.assertFalse(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertFalse(self._nudge_eligible(user))
 
 	def test_enforce_policy_suppresses_the_nudge_cadence(self):
 		"""Under an enforcement rung the nudge cadence stands down — the enforcement
@@ -94,7 +95,7 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 		user = self._user()
 		frappe.db.set_single_value("Passkey Settings", "passkey_enforce_scope", "All users")
 		flush_settings_cache()
-		self.assertFalse(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertFalse(self._nudge_eligible(user))
 
 	# ---- cap (max_prompts, knob-referenced) ----------------------
 
@@ -104,21 +105,21 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 			boot.record_nudge_event(user, "shown")
 		state = boot.get_nudge_state(user)
 		self.assertEqual(state["declines"], 3)
-		self.assertFalse(boot.nudge_eligible(user, self._settings(), 0, state))
+		self.assertFalse(self._nudge_eligible(user))
 
 	def test_lowering_the_cap_knob_takes_effect(self):
 		user = self._user()
 		boot.record_nudge_event(user, "shown")  # declines == 1
 		frappe.db.set_single_value("Passkey Settings", "passkey_nudge_max_prompts", 1)
 		flush_settings_cache()
-		self.assertFalse(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertFalse(self._nudge_eligible(user))
 
 	# ---- cooldown (cooldown_days, knob-referenced) ---------------
 
 	def test_cooldown_blocks_within_the_window(self):
 		user = self._user()
 		boot.record_nudge_event(user, "shown")  # last_shown == now
-		self.assertFalse(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertFalse(self._nudge_eligible(user))
 
 	def test_cooldown_elapsed_re_enables(self):
 		user = self._user()
@@ -128,7 +129,7 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 			frappe.as_json({"declines": 1, "last_shown": old, "opt_out": 0}),
 			parent=DEFAULTS_PARENT,
 		)
-		self.assertTrue(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertTrue(self._nudge_eligible(user))
 
 	# ---- opt-out ----------------------------------------------------------
 
@@ -136,7 +137,7 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 		user = self._user()
 		boot.record_nudge_event(user, "opt_out")
 		self.assertEqual(boot.get_nudge_state(user)["opt_out"], 1)
-		self.assertFalse(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertFalse(self._nudge_eligible(user))
 
 	# ---- record_nudge event semantics -------------------------------------
 
@@ -179,7 +180,7 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 			):
 				passkey.record_nudge(event)
 		self.assertIsNone(boot.get_default_value(f"{user}_passkey_nudge"))
-		self.assertTrue(boot.nudge_eligible(user, self._settings(), 0))
+		self.assertTrue(self._nudge_eligible(user))
 		self.assertEqual(state.get_counter(counter), 0)
 
 		frappe.session.data.pop("impersonated_by")

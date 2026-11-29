@@ -122,6 +122,12 @@ class BootInfoTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(info.passkeys["credential_count"], 0)
 		self.assertTrue(info.passkeys["nudge_state"]["eligible"])
 
+	def test_boot_payload_decides_the_rung_once(self):
+		user = self._user()
+		with patch.object(boot, "is_exempt", wraps=boot.is_exempt) as exempt:
+			boot.build_passkeys_boot(user)
+		self.assertEqual(exempt.call_count, 1)
+
 	def test_bootinfo_flags_an_impersonated_session(self):
 		user = self._user()
 		sign_in(user)
