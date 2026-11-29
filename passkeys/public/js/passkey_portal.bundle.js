@@ -476,6 +476,8 @@
 		var copy = row.cloneNode(true);
 		copy.id = "passkey-account-row";
 		copy.querySelector("a").setAttribute("href", "/passkeys");
+		var icon = copy.querySelector("use"); // v16's row has Reset Password's lock icon; v15's has none
+		if (icon) icon.setAttribute("href", "#icon-key");
 		copy.querySelectorAll(".my-account-item, .item-link-text").forEach(function (node) { node.textContent = t("Passkeys"); });
 		var description = copy.querySelector(".my-account-item-desc");
 		if (description) description.textContent = t("Sign in with your fingerprint, face or screen lock");

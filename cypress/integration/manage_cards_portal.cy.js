@@ -36,6 +36,10 @@ chromium_only("passkey management — portal /passkeys", () => {
 			.should("be.visible")
 			.and("contain.text", "Passkeys");
 		cy.get("#passkey-account-row").prev().find("a[href='/update-password']").should("exist");
+		// v16's row carries an icon, cloned from Reset Password's lock; v15's has none.
+		cy.get("#passkey-account-row").then(($row) => {
+			if ($row.find("use").length) expect($row.find("use").attr("href"), "the row's icon").to.eq("#icon-key");
+		});
 	});
 
 	it("mounts the card component into #passkey-portal-root", () => {
