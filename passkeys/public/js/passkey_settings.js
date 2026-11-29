@@ -156,10 +156,14 @@ function rpImpactDialog(impact, value, siteOrigin) {
 	if (impact.start.passkeys) lines.push(__("{0} passkey(s) of {1} user(s) made for {2} will work again.",
 		[impact.start.passkeys, impact.start.users, impact.new_rp_id]));
 	if (impact.new_off && !outside) lines.push(__("Passkeys would be off on this site with this RP ID."));
+	// The server refuses an RP ID with markup characters before this opens. Still, the label is
+	// escaped once: v16's footer button (frappe.ui.button.dress) escapes it, v15's .html() doesn't.
+	var anyway = __("Use {0} anyway", [rpId]);
+	if (!(frappe.ui.button && frappe.ui.button.dress)) anyway = frappe.passkeys_common.escapeHtml(anyway);
 	return {
 		title: outside ? __("Passkeys won't work with this domain") : __("Change the RP ID?"),
 		message: lines.map(function (line) { return frappe.passkeys_common.escapeHtml(line); }).join("<br>"),
-		cta: outside ? frappe.passkeys_common.escapeHtml(__("Use {0} anyway", [rpId])) : stop ? __("Yes, change it") : __("Change it"),
+		cta: outside ? anyway : stop ? __("Yes, change it") : __("Change it"),
 	};
 }
 

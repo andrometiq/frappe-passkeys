@@ -98,6 +98,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Security
 
+- **Passkey RP ID** accepts only letters, digits, hyphens and dots. A value with markup characters
+  (`& < > " '`), an underscore, an empty label or a trailing dot is refused when it is entered, and
+  the refusal no longer repeats the value. Write an international domain in its `xn--` form. The
+  RP-change dialog's "Use … anyway" button shows the RP ID as typed on Frappe v15 and v16.
 - Exempting a user from passkey enforcement, removing the exemption, and resetting a user's grace
   sign-ins now write Activity Log events (`passkeys:enforcement_exemption_granted` / `_removed`,
   `passkeys:enforcement_grace_reset`).

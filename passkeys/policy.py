@@ -17,6 +17,7 @@ from frappe import _
 from frappe.utils import cint
 
 LOCALHOST_HOSTS = ("localhost", "127.0.0.1")
+HOST_LABEL = re.compile(r"[A-Za-z0-9-]+")
 RP_SETTINGS_FIELDS = ("passkey_rp_id", "passkey_origins", "passkey_app_origins")
 WEBAUTHN_IMPORT_TIMEOUT = 30
 WEBAUTHN_IMPORT_STDERR_LIMIT = 4096
@@ -85,9 +86,14 @@ def resolve_rp_id(settings) -> str | None:
 
 
 def validate_rp_id_shape(rp_id: str) -> None:
-	if not rp_id or rp_id.startswith(".") or any(c in rp_id for c in ("/", ":", " ", "@", "?", "#")):
+	"""A bare host name: dot-separated labels of ASCII letters, digits and hyphens. Anything else
+	(a scheme, port or path, markup characters, an empty label) is refused, and the message doesn't
+	echo the value, which may be markup."""
+	if not rp_id or not all(HOST_LABEL.fullmatch(label) for label in rp_id.split(".")):
 		frappe.throw(
-			_("Passkey RP ID must be a bare host name without scheme, port or path: {0}").format(rp_id)
+			_(
+				"Passkey RP ID must be a bare host name such as example.com: letters, digits, hyphens and dots only, with no scheme, port or path. Write an international domain in its xn-- form."
+			)
 		)
 
 

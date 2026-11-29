@@ -91,8 +91,9 @@ test("invalid candidates produce a field error and no confirmation or acknowledg
 });
 test("an RP ID that leaves the site out says passkeys can't be turned on, and a change no passkey depends on doesn't say passkeys stop working", () => {
 	const none = { passkeys: 0, users: 0 };
-	const confirmWith = (frmChanges, message) => {
+	const confirmWith = (frmChanges, message, v16) => {
 		const h = harness();
+		if (v16) h.context.frappe.ui.button = { dress() {} }; // v16's footer buttons escape their own label
 		Object.assign(h.frm, frmChanges);
 		h.context.confirmRpIdChange(h.frm);
 		h.calls[0].callback({ message });
@@ -113,7 +114,9 @@ test("an RP ID that leaves the site out says passkeys can't be turned on, and a 
 	assert.match(zeroBody, /4 passkey\(s\) of 1 user\(s\) made for new.example will work again/);
 	assert.equal(zeroCta, "Change it");
 	const [, , , markupCta] = confirmWith({ _passkey_server_site_origin: "https://erp.example.com", doc: { passkey_rp_id: "<b>x", passkey_origins: "" } }, { ...impact, stop: none, start: none, new_off: true });
-	assert.equal(markupCta, "Use &lt;b&gt;x anyway", "the button label is rendered as HTML, so the typed value is escaped");
+	assert.equal(markupCta, "Use &lt;b&gt;x anyway", "v15 sets the button label with .html(), so the typed value is escaped");
+	const [, , , v16Cta] = confirmWith({ _passkey_server_site_origin: "https://erp.example.com", doc: { passkey_rp_id: "<b>x", passkey_origins: "" } }, { ...impact, stop: none, start: none, new_off: true }, true);
+	assert.equal(v16Cta, "Use <b>x anyway", "v16 escapes the label itself, so it is passed as text: escaped once");
 	const [, stopBody, , stopCta] = confirmWith({}, impact);
 	assert.match(stopBody, /invalidates every existing passkey/);
 	assert.equal(stopCta, "Yes, change it");

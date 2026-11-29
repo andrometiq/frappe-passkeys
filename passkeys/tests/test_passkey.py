@@ -481,6 +481,22 @@ class TestPasskeySettingsValidation(PasskeyTestCase):
 		doc = self._settings(login_with_passkey=1, passkey_rp_id="https://example.com")
 		self.assertRaises(frappe.ValidationError, doc.save)
 
+	def test_an_rp_id_with_a_character_no_host_name_has_is_refused(self):
+		"""The RP ID is shown in dialogs and messages, and a host name holds only letters, digits,
+		hyphens and dots. The RP-change impact check refuses it before any dialog opens."""
+		from passkeys import policy, rp_admin
+
+		for char in "&<>\"'":
+			with self.subTest(char=char):
+				self.assertRaises(frappe.ValidationError, policy.validate_rp_id_shape, f"ex{char}ample.com")
+				self.assertRaises(frappe.ValidationError, rp_admin.rp_id_change_impact, f"ex{char}ample.com")
+		for rp_id in ("example.com", "login.my-site.example", "xn--bcher-kva.example", "localhost"):
+			with self.subTest(rp_id=rp_id):
+				policy.validate_rp_id_shape(rp_id)
+		for rp_id in ("", ".example.com", "example..com", "example.com.", "ex_ample.com", "bücher.example"):
+			with self.subTest(rp_id=rp_id):
+				self.assertRaises(frappe.ValidationError, policy.validate_rp_id_shape, rp_id)
+
 	def test_enable_refuses_without_webauthn(self):
 		doc = self._settings(
 			login_with_passkey=1,
