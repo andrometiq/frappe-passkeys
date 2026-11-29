@@ -109,9 +109,10 @@ deployment:
     [What the app trusts](security.md#what-the-app-trusts).
 
 If a request arrives on a host that is not among the configured origins, the
-begin ceremony fails closed and writes an Error Log entry titled
-`passkeys: request host not in configured origins`, whose message names the request origin and the
-configured list. The Passkey Settings page shows a red mismatch banner when you open it from an
+begin ceremony fails closed and writes a warning to `logs/passkeys.log`,
+`request host not in configured origins: …`, naming the request origin (cut to 200 characters) and
+the configured list. It is not an Error Log row: a guest can send that request as often as the rate
+limit allows. The Passkey Settings page shows a red mismatch banner when you open it from an
 address that isn't a configured origin. See
 [`operations.md`](operations.md) for the host-change playbook.
 

@@ -230,14 +230,18 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   page now gets its passkey settings with the page, so a busy minute can no longer drop the passkey
   step and leave an enrolled user's password refused. A login page rendered without them (another
   base template, or an app that replaces the page's boot data) still asks for them as before.
-- Error Log rows for a refused wrong-host request, for failures while loading Desk or a page, and
-  the one-time note that the app has gone dormant are now kept; the request's rollback used to
+- Error Log rows for failures while loading Desk or a page, and the one-time note that the app has
+  gone dormant are now kept; the request's rollback used to
   discard them. They appear after up to 15 minutes, once the scheduler runs, like Frappe's own
   error snapshots.
 - Behind a proxy that forwards the client address with a port (`1.2.3.4:5678`), passkey sign-in no
   longer fails with a server error.
 - A failed publication of a `@passkey_protected` action's policy to the cache is now logged to
   `logs/passkeys.log`; it was written to Error Log, where the request's rollback discarded it.
+- A request refused because the page's address isn't a configured origin is now a warning in
+  `logs/passkeys.log` (`request host not in configured origins: …`, the origin cut to 200
+  characters), not an Error Log row (`passkeys: request host not in configured origins`), so guest
+  requests can't fill Error Log. The request is refused as before.
 - A failed passkey confirmation or registration now always answers `CeremonyFailed`; some failures
   returned internal error names such as `SignCounterViolation`. A registration whose attestation
   can't be parsed answers `CeremonyFailed` too, instead of a server error and an Error Log row.

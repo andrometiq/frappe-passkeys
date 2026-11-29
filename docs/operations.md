@@ -227,14 +227,16 @@ logged by a refused request, Desk boot or a page render appear after up to 15 mi
 scheduler runs. Two errors go to `logs/passkeys.log` (the `passkeys` logger, at ERROR) instead of
 Error Log: a failed publication of a `@passkey_protected` action's policy to the cache, and an
 ended-session check that fails after the response (it logs only the error's class). A check skipped
-because the cache is unreachable is a WARNING there, once per worker.
+because the cache is unreachable is a WARNING there, once per worker, and so is each request refused
+for an address outside the configured origins.
 Grant audit lines are also written at INFO to the `passkeys` logger, outside the Activity Log
 transaction. Frappe's default log level drops INFO, so treat the Activity Log as the record
 unless you have raised that logger's level. Entries worth alerting on:
 
-- `passkeys: request host not in configured origins` — a request reached the
-  site on a host outside the configured origins (proxy misconfig, domain move,
-  or a clone); the row's message names the request origin. Diagnose with the host-change playbook above.
+- `request host not in configured origins` in `logs/passkeys.log` (WARNING, not Error Log: a guest
+  can send it at will) — a request reached the site on a host outside the configured origins (proxy
+  misconfig, domain move, or a clone); the line names the request origin. Diagnose with the
+  host-change playbook above.
 - Grant issued / consumed lines (logger `passkeys`) — the audit trail for the
   action-confirmation primitive.
 

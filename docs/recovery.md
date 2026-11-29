@@ -191,7 +191,7 @@ using the device right now, also follow
 
 Symptoms include grey cards saying “Made for …, doesn't work on this site”, a site-off notice,
 or a System Manager's RP-scope alert. Off-state login discovery returns disabled without writing
-an Error Log; requests to an untrusted host can still produce a host-mismatch error.
+an Error Log; requests to an untrusted host are refused and logged to `logs/passkeys.log`.
 
 1. A System Manager opens **Passkey Settings → Relying Party** and checks `host_name`, RP ID and
    exact origins. If the change was accidental, restore the original RP and origins: retained,

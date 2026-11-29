@@ -12,7 +12,7 @@ from unittest.mock import patch
 import frappe
 from frappe import auth
 
-from passkeys import boot, ceremony, install, passkey, session, state
+from passkeys import boot, install, passkey, session, state
 from passkeys.shims import login_page, portal_nudge
 from passkeys.tests.compat import IntegrationTestCase
 
@@ -74,11 +74,6 @@ class DeferredErrorLogTest(IntegrationTestCase):
 				"passkeys: login-failure tracking failed",
 				lambda: passkey._track_verify_failure("Administrator"),
 				[_raising(auth, "get_login_attempt_tracker")],
-			),
-			(
-				"passkeys: request host not in configured origins",
-				lambda: ceremony.enforce_request_host([]),
-				[_local("request", SimpleNamespace(headers={"Origin": "https://evil.example.net"}))],
 			),
 			(
 				"passkeys: dormant — core serves passkeys natively",

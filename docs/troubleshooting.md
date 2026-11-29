@@ -45,8 +45,8 @@ sign-in: the fault is in the site or the connection, not in your passkey.
 Try once more. If it keeps failing, sign in with your password and tell your administrator; don't
 remove your passkey, which won't fix it. Administrators: look in **Error Log** for titles starting
 `passkeys:`; rows appear after up to 15 minutes, once the scheduler runs.
-`passkeys: request host not in configured origins` means the site was opened at an address
-passkeys don't cover (see [Passkey Settings](#passkey-settings) below).
+A `request host not in configured origins` warning in `logs/passkeys.log` (not Error Log) means
+the site was opened at an address passkeys don't cover (see [Passkey Settings](#passkey-settings) below).
 
 ### Too many attempts. Wait a moment, then try again.
 

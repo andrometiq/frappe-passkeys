@@ -35,7 +35,6 @@ from passkeys.tests.compat import (
 	WebAuthnAssertMixin,
 	arrange_clean_login_policy,
 	arrange_settings,
-	deferred_error_logs,
 )
 from passkeys.tests.factories import make_user, sign_in
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
@@ -633,23 +632,26 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 					self.assertIsInstance(rejected.exception.__cause__, failure_class)
 		track_verify_failure.assert_not_called()
 
-	def test_host_mismatch_diagnostic_survives_the_refusal_rollback(self):
-		"""A begin whose Origin is not a configured origin fails closed, and its host-mismatch
-		Error Log row outlives the rollback core gives a POST that raised: it waits in core's
-		deferred-insert queue and lands from there."""
+	def test_a_host_mismatch_is_refused_and_logged_to_the_file_log_not_error_log(self):
+		"""A guest can repeat a begin with any Origin, so the refusal writes no Error Log row: one
+		warning line in logs/passkeys.log, with the origin cut to 200 characters, and the typed error."""
 		# reset the request after us so the foreign Origin never leaks into a later test or module
 		self.addCleanup(set_request, method="POST", path="/api/method/passkeys.passkey.begin_login")
-		self._request(
-			"/api/method/passkeys.passkey.begin_login", headers=[("Origin", "https://evil.example.net")]
-		)
-		with deferred_error_logs("passkeys: request host not in configured origins") as records:
-			with self.assertRaises(frappe.AuthenticationError):
-				passkey.begin_login()
-		self.assertEqual(len(records), 1)
-		# what core's deferred-insert job does with it
-		row = frappe.get_doc({**records[0], "doctype": "Error Log"}).insert(ignore_permissions=True)
-		self.addCleanup(frappe.delete_doc, "Error Log", row.name, force=1, ignore_permissions=True)
-		self.assertIn("https://evil.example.net", row.error)
+		origin = "https://evil.example.net/" + "x" * 500
+		self._request("/api/method/passkeys.passkey.begin_login", headers=[("Origin", origin)])
+		logger = frappe.logger("passkeys")
+		with (
+			patch.object(frappe, "log_error") as log_error,
+			patch.object(logger, "warning") as warning,
+			self.assertRaises(frappe.AuthenticationError) as refused,
+		):
+			passkey.begin_login()
+		self.assertEqual(str(refused.exception), "Passkeys aren't set up for this site.")
+		log_error.assert_not_called()
+		warning.assert_called_once()
+		line = warning.call_args.args[0]
+		self.assertIn("https://evil.example.net/", line)
+		self.assertNotIn("x" * 200, line)
 
 	def test_spoofed_host_headers_never_widen_the_accepted_origins_or_rp_id(self):
 		"""RP ID and origins come from pinned settings only, never from the request: an

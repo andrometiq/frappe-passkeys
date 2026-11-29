@@ -36,17 +36,17 @@ LOCKED_CREDENTIAL_FIELDS = (
 def enforce_request_host(origins: list, *, error=frappe.AuthenticationError) -> None:
 	"""Fail-closed host membership. No-ops without an HTTP request (direct-call unit
 	paths): the library's ``expected_origin`` check against clientDataJSON is the
-	binding enforcement; this is the ops-diagnosable pre-check."""
+	binding enforcement; this is the ops-diagnosable pre-check. A guest can send any
+	``Origin`` as often as the rate limit allows, so the refusal goes to the file log
+	(``logs/passkeys.log``), never Error Log."""
 	request = getattr(frappe.local, "request", None)
 	headers = getattr(request, "headers", None)
 	origin = headers.get("Origin") if headers is not None else None
 	if origin is None:
 		return
 	if origin not in origins:
-		frappe.log_error(
-			title="passkeys: request host not in configured origins",
-			message=f"request origin {origin} not in {origins}",
-			defer_insert=True,
+		frappe.logger("passkeys").warning(
+			f"request host not in configured origins: {origin[:200]!r} not in {origins}"
 		)
 		raise error(_("Passkeys aren't set up for this site."))
 
