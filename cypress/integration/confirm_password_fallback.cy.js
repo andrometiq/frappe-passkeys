@@ -82,6 +82,29 @@ chromium_only("passkey action-confirmation — password fallback", () => {
 		);
 	});
 
+	it("shows a wrong password in red and marks the field", () => {
+		cy.login(FALLBACK_USER, FALLBACK_PW);
+		cy.call(SEED_NUDGE, { declines: 0, last_shown: null, opt_out: 1 });
+		cy.visit_desk(FALLBACK_USER);
+		cy.get('html[data-passkeys-nudge-evaluated="true"]', { timeout: 20000 });
+		cy.window().its("frappe.session.user").should("eq", FALLBACK_USER);
+		cy.intercept("POST", "**/api/method/passkeys.confirm.reauth_password").as("reauthPassword");
+		cy.window().then((win) => {
+			win.frappe.passkeys.call(PROBE, { token: "PF-wrong" }).catch(() => {}); // cancelled below
+		});
+		cy.get(".passkey-confirm-pw").should("be.visible").type("not-the-password", { delay: 0 });
+		cy.get(".passkey-confirm-pwgo").click();
+		cy.wait("@reauthPassword");
+		cy.get(".modal.show .passkey-confirm-msg")
+			.should("have.class", "passkey-confirm-msg--error")
+			.and("not.be.empty")
+			.and(($box) => {
+				const [red, green, blue] = getComputedStyle($box[0]).color.match(/\d+/g).map(Number);
+				expect(red, "the message is red").to.be.greaterThan(Math.max(green, blue) + 60);
+			});
+		cy.get(".passkey-confirm-pw").should("have.attr", "aria-invalid", "true").type("{esc}");
+	});
+
 	it("closing the dialog while the password is checked cancels: a wrong one opens nothing, a right one runs nothing", () => {
 		cy.login(FALLBACK_USER, FALLBACK_PW);
 		cy.call(SEED_NUDGE, { declines: 0, last_shown: null, opt_out: 1 });

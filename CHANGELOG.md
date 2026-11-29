@@ -34,6 +34,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
+- A wrong password in the confirmation dialog, on Desk and the website, is shown in red and marks
+  the field invalid (`aria-invalid`); progress text stays grey.
 - On a phone, the Desk passkey prompts stack full-width buttons with the main action on top. The
   website reminder's buttons no longer touch, and the security-posture card gives its text the
   card's width, with its button underneath.

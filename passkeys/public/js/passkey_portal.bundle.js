@@ -155,7 +155,8 @@
 					input.autocomplete = "current-password";
 					modal.body.appendChild(label);
 					modal.body.appendChild(input);
-					var error = el("div", "passkey-confirm-msg", passwordMessage);
+					input.setAttribute("aria-invalid", passwordMessage ? "true" : "false");
+					var error = el("div", "passkey-confirm-msg" + (passwordMessage ? " passkey-confirm-msg--error" : ""), passwordMessage);
 					error.setAttribute("role", "alert");
 					error.setAttribute("aria-live", "assertive");
 					modal.msg = modal.body.appendChild(error);
@@ -164,6 +165,7 @@
 						var value = input.value;
 						input.value = "";
 						passwordMessage = "";
+						input.setAttribute("aria-invalid", "false");
 						settle(resolve, value);
 					}
 					modal.actions.appendChild(M.button("primary", t("Confirm"), submit));
@@ -173,12 +175,18 @@
 					setTimeout(function () { input.focus(); }, 0);
 				});
 			},
-			announce: function (message) { if (modal && modal.msg) modal.msg.textContent = message; else announce(message); },
+			announce: function (message) {
+				if (!modal || !modal.msg) return announce(message);
+				modal.msg.textContent = message;
+				modal.msg.classList.remove("passkey-confirm-msg--error"); // progress, not an error
+			},
 			busy: function () {},
 			passwordError: function (message) {
 				passwordMessage = message;
 				var box = modal && modal.body.querySelector(".passkey-confirm-msg");
-				if (box) box.textContent = message;
+				if (box) { box.textContent = message; box.classList.add("passkey-confirm-msg--error"); }
+				var input = modal && modal.body.querySelector("#passkey-portal-pw");
+				if (input) input.setAttribute("aria-invalid", "true");
 			},
 			done: function () {
 				var region = document.getElementById(C.LIVE_REGION_ID);

@@ -43,7 +43,11 @@ function fakeEl(tag) {
 		removeEventListener(type, fn) { const a = node._listeners[type]; if (a) { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); } },
 		dispatch(type, ev) { (node._listeners[type] || []).slice().forEach((fn) => fn(ev || {})); },
 		click() { node.dispatch("click", {}); },
-		classList: { contains(c) { return node.className.split(" ").includes(c); }, add(c) { node.className += " " + c; } },
+		classList: {
+			contains(c) { return node.className.split(" ").includes(c); },
+			add(c) { node.className += " " + c; },
+			remove(c) { node.className = node.className.split(" ").filter((name) => name !== c).join(" "); },
+		},
 		focus() {},
 		querySelector() { return null; },
 		querySelectorAll(selector) {
@@ -302,6 +306,34 @@ test("portal confirm: password error remains visible on the retry prompt, spoken
 		"spoken once, by the dialog's own alert: not copied to the page's live region");
 	pressEscape();
 	await assert.rejects(retry, (err) => err.code === C.CONFIRM_CODES.USER_CANCELLED);
+});
+
+test("portal confirm: a wrong password marks the message and the field as an error; progress text does not", async () => {
+	global.document = makeDoc();
+	const ui = mod.makeConfirmUI();
+	const context = { action: "myapp.pay", actionLabel: "Pay invoice" };
+	// The fake keeps a re-rendered prompt's old nodes: act on the newest.
+	const primary = (overlay) => findLastNode(overlay, (n) => n.tagName === "BUTTON" && (n.className || "").includes("btn-primary"));
+	const first = ui.collectPassword(context);
+	let overlay = global.document.body.children[0];
+	assert.strictEqual(findNode(overlay, (n) => n.id === "passkey-portal-pw").getAttribute("aria-invalid"), "false");
+	primary(overlay).click();
+	await first;
+
+	ui.passwordError("That password wasn't right. Try again.");
+	const retry = ui.collectPassword(context);
+	overlay = global.document.body.children[0];
+	const input = findLastNode(overlay, (n) => n.id === "passkey-portal-pw"); // the re-rendered prompt's
+	const box = findLastNode(overlay, (n) => (n.className || "").includes("passkey-confirm-msg"));
+	assert.ok(box.classList.contains("passkey-confirm-msg--error"), "the message reads as an error");
+	assert.strictEqual(input.getAttribute("aria-invalid"), "true", "the field is marked invalid");
+	input.value = "right";
+	primary(overlay).click();
+	assert.strictEqual(await retry, "right");
+	assert.strictEqual(input.getAttribute("aria-invalid"), "false", "a submit clears the mark");
+	ui.announce("Confirming it's you…");
+	assert.ok(!box.classList.contains("passkey-confirm-msg--error"), "progress text is not an error");
+	pressEscape();
 });
 
 test("portal confirm: Esc or Cancel after the pick reports the cancel to the engine; done()'s own close does not", async () => {

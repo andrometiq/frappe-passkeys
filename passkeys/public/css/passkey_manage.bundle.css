@@ -472,3 +472,14 @@
 	gap: 0.5rem;
 	margin-top: 0.5rem;
 }
+
+/* A wrong password in the confirmation dialog (Desk and portal) reads as an error. */
+.passkey-confirm-msg.passkey-confirm-msg--error {
+	color: var(--red-600, #c0392b);
+	margin-top: 0.35rem;
+}
+input.passkey-confirm-pw[aria-invalid="true"],
+#passkey-portal-pw[aria-invalid="true"] {
+	border-color: var(--red-500, #e24c4c);
+	box-shadow: 0 0 0 1px var(--red-500, #e24c4c);
+}

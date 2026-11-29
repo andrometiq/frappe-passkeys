@@ -43,11 +43,16 @@ function makeDoc() {
 // A frappe.ui.Dialog-compatible stub: fields, footer actions, and a queryable alert node.
 function makeDialogClass() {
 	function nodeFromHtml(html) {
+		const classes = new Set();
 		const el = {
 			textContent: "", _attrs: {},
 			setAttribute(k, v) { this._attrs[k] = v; },
 			getAttribute(k) { return this._attrs[k]; },
 			removeAttribute(k) { delete this._attrs[k]; },
+			classList: {
+				contains: (c) => classes.has(c),
+				toggle: (c, force) => { if (force) classes.add(c); else classes.delete(c); return !!force; },
+			},
 		};
 		const role = /role="([^"]*)"/.exec(html || "");
 		const live = /aria-live="([^"]*)"/.exec(html || "");
@@ -69,8 +74,9 @@ function makeDialogClass() {
 					get() { return { querySelector: (sel) => (store.html.indexOf(String(sel).replace(/^\./, "")) === -1 ? null : msg) }; },
 				},
 				$input: {
-					className: "", value: "", handlers: {},
+					className: "", value: "", handlers: {}, _attrs: {},
 					addClass(c) { this.className += " " + c; },
+					attr(k, v) { if (v === undefined) return this._attrs[k]; this._attrs[k] = v; return this; },
 					on(type, fn) { this.handlers[type] = fn; },
 					focus() {},
 				},
@@ -136,6 +142,30 @@ test("C3: collectPassword self-creates the dialog on the straight-to-password ro
 	assert.strictEqual(password.df.label, "Password");
 	assert.strictEqual(password.df.hidden, 0);
 	assert.ok(password.$input.className.includes("passkey-confirm-pw"));
+});
+
+test("a wrong password marks the message and the field as an error; progress text does not", async () => {
+	global.document = makeDoc();
+	const Dialog = makeDialogClass();
+	Object.defineProperty(globalThis, "navigator", { configurable: true, value: {}, writable: true });
+	global.window = { frappe: { passkeys_common: C, ui: { Dialog: Dialog } } };
+	delete require.cache[require.resolve("../../public/js/passkey_confirm.bundle.js")];
+	const ui = require("../../public/js/passkey_confirm.bundle.js").makeDialogUI();
+	const msgBox = () => Dialog.instances[0].fields_dict.alert.$wrapper.get(0).querySelector(".passkey-confirm-msg");
+	const input = () => Dialog.instances[0].fields_dict.password.$input;
+
+	ui.collectPassword();
+	ui.passwordError("That password wasn't right. Try again.");
+	assert.ok(msgBox().classList.contains("passkey-confirm-msg--error"), "the message reads as an error");
+	assert.strictEqual(input().attr("aria-invalid"), "true", "the field is marked invalid");
+	const retry = ui.collectPassword();
+	assert.ok(msgBox().classList.contains("passkey-confirm-msg--error"), "the re-rendered prompt keeps the error look");
+	assert.strictEqual(input().attr("aria-invalid"), "true");
+	Dialog.instances[0].get_primary_btn().handlers.click();
+	await retry;
+	assert.strictEqual(input().attr("aria-invalid"), "false", "a submit clears the mark");
+	ui.announce("Confirming it's you…");
+	assert.ok(!msgBox().classList.contains("passkey-confirm-msg--error"), "progress text is not an error");
 });
 
 test("a wrong-password message stays in the re-rendered prompt until the next submit, spoken once by its own alert", async () => {

@@ -99,10 +99,12 @@
 			return out.join("");
 		}
 
-		function showMessage(msg) {
+		// A wrong password reads as an error; progress text never does.
+		function showMessage(msg, isError) {
 			var box = dialog && messageBox();
-			if (box) box.textContent = msg;
-			else C.announce(document, msg);
+			if (!box) return C.announce(document, msg);
+			box.textContent = msg;
+			box.classList.toggle("passkey-confirm-msg--error", !!isError);
 		}
 
 		function primaryBtn() {
@@ -173,11 +175,12 @@
 					var input = dialog.fields_dict.password.$input;
 					if (input && input.addClass) {
 						input.addClass("passkey-confirm-pw");
-						if (input.attr) input.attr("autocomplete", "current-password");
+						if (input.attr) input.attr("autocomplete", "current-password").attr("aria-invalid", passwordMessage ? "true" : "false");
 					}
 					var box = messageBox();
 					if (box) {
 						box.textContent = passwordMessage;
+						box.classList.toggle("passkey-confirm-msg--error", !!passwordMessage);
 						box.setAttribute("role", "alert");
 						box.setAttribute("aria-live", "assertive");
 					}
@@ -188,6 +191,7 @@
 						var value = dialog.get_value("password") || "";
 						dialog.set_value("password", "");
 						passwordMessage = "";
+						if (input && input.attr) input.attr("aria-invalid", "false");
 						resolve(value);
 					}
 					dialog.set_primary_action(t("Confirm"), submit);
@@ -205,7 +209,9 @@
 
 			passwordError: function (msg) {
 				passwordMessage = msg;
-				showMessage(msg);
+				showMessage(msg, true);
+				var input = dialog && dialog.fields_dict.password.$input;
+				if (input && input.attr) input.attr("aria-invalid", "true");
 			},
 
 			announce: showMessage,
