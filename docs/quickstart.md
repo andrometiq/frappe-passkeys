@@ -24,7 +24,7 @@ access, and a System Manager login.
 
    Saving asks System Managers to add a passkey (they can put it off for 3 sign-ins). Everyone
    else gets a reminder they can dismiss; some browsers add a passkey for them on their own after
-   a password sign-in. The **Enrollment** tab changes who is asked. Passwords keep working.
+   a password sign-in to Desk. The **Enrollment** tab changes who is asked. Passwords keep working.
 
    Save. If the form says no Relying Party ID can be resolved, wait a minute for step 2 to take
    effect and save again.

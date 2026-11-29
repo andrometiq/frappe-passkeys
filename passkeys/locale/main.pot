@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 22:49+0553\n"
-"PO-Revision-Date: 2026-11-29 22:49+0553\n"
+"POT-Creation-Date: 2026-11-29 22:58+0553\n"
+"PO-Revision-Date: 2026-11-29 22:58+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -226,7 +226,7 @@ msgstr ""
 #. Description of the 'Conditional Create' (Check) field in DocType 'Passkey
 #. Settings'
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:245
-msgid "After a password sign-in, let the browser save a passkey automatically, where it supports this."
+msgid "After a password sign-in to Desk, let the browser save a passkey automatically, where it supports this. Only for people who would get the reminder (see Prompts)."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:153
@@ -790,7 +790,7 @@ msgstr ""
 #. Description of the 'Notify on OTP Fallback' (Check) field in DocType
 #. 'Passkey Settings'
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:312
-msgid "Email a passkey holder when a passkey second-factor sign-in is finished with a one-time code instead"
+msgid "Email a passkey holder when a passkey second-factor sign-in switches to a one-time code (sent when the code step starts)."
 msgstr ""
 
 #. Description of the 'Notify on Passkey Changes' (Check) field in DocType
@@ -914,7 +914,7 @@ msgstr ""
 #. Description of the 'Re-authentication Window (Seconds)' (Int) field in
 #. DocType 'Passkey Settings'
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:279
-msgid "How long, in seconds, after signing in or confirming it's them that people can add or remove passkeys without confirming again. 600 is 10 minutes."
+msgid "How long, in seconds, after signing in with a password or passkey, or confirming it's them, that people can add or remove passkeys without confirming again. 600 is 10 minutes."
 msgstr ""
 
 #. Description of the 'Skips allowed' (Int) field in DocType 'Passkey Settings'
@@ -1011,22 +1011,22 @@ msgstr ""
 msgid "Leave blank: passkeys then belong to this site's own address. Set it only when people sign in at more than one address under one domain, such as example.com for erp.example.com and hr.example.com. Changing it later stops every existing passkey working until it is changed back."
 msgstr ""
 
-#. Description of the 'Allow OTP Fallback for Passkey Second Factor' (Check)
-#. field in DocType 'Passkey Settings'
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:79
-msgid "Let people finish with their usual one-time code if the passkey step fails."
-msgstr ""
-
 #. Description of the 'Login with Passkey' (Check) field in DocType 'Passkey
 #. Settings'
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:64
 msgid "Let people sign in with a passkey instead of a password. Adds a passkey button to the login page."
 msgstr ""
 
+#. Description of the 'Allow OTP Fallback for Passkey Second Factor' (Check)
+#. field in DocType 'Passkey Settings'
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:79
+msgid "Let people whose roles use two-factor authentication finish with their usual one-time code instead of the passkey."
+msgstr ""
+
 #. Description of the 'Allow First Passkey After Email-Link or Social Sign-in'
 #. (Check) field in DocType 'Passkey Settings'
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:287
-msgid "Lets a user with no enabled passkey, who signed in by email link, social login (such as Google), LDAP or another external sign-in, add a first passkey within the Re-authentication Window. Adding more passkeys still needs a password or passkey confirmation. Works only when Login with Passkey is on"
+msgid "Lets a user with no passkey that works on this site, who signed in by email link, social login (such as Google), LDAP or another external sign-in, add a first passkey within the Re-authentication Window. Adding more passkeys still needs a password or passkey confirmation. Works only when Login with Passkey is on."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:71

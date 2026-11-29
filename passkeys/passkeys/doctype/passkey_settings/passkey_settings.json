@@ -76,7 +76,7 @@
   {
    "default": "1",
    "depends_on": "eval:doc.passkey_as_second_factor",
-   "description": "Let people finish with their usual one-time code if the passkey step fails.",
+   "description": "Let people whose roles use two-factor authentication finish with their usual one-time code instead of the passkey.",
    "fieldname": "passkey_2fa_allow_otp_fallback",
    "fieldtype": "Check",
    "label": "Allow OTP Fallback for Passkey Second Factor"
@@ -242,7 +242,7 @@
   },
   {
    "default": "1",
-   "description": "After a password sign-in, let the browser save a passkey automatically, where it supports this.",
+   "description": "After a password sign-in to Desk, let the browser save a passkey automatically, where it supports this. Only for people who would get the reminder (see Prompts).",
    "fieldname": "passkey_conditional_create",
    "fieldtype": "Check",
    "label": "Conditional Create"
@@ -276,7 +276,7 @@
   },
   {
    "default": "600",
-   "description": "How long, in seconds, after signing in or confirming it's them that people can add or remove passkeys without confirming again. 600 is 10 minutes.",
+   "description": "How long, in seconds, after signing in with a password or passkey, or confirming it's them, that people can add or remove passkeys without confirming again. 600 is 10 minutes.",
    "fieldname": "passkey_reauth_window",
    "fieldtype": "Int",
    "label": "Re-authentication Window (Seconds)"
@@ -284,7 +284,7 @@
   {
    "default": "1",
    "depends_on": "eval:doc.login_with_passkey",
-   "description": "Lets a user with no enabled passkey, who signed in by email link, social login (such as Google), LDAP or another external sign-in, add a first passkey within the Re-authentication Window. Adding more passkeys still needs a password or passkey confirmation. Works only when Login with Passkey is on",
+   "description": "Lets a user with no passkey that works on this site, who signed in by email link, social login (such as Google), LDAP or another external sign-in, add a first passkey within the Re-authentication Window. Adding more passkeys still needs a password or passkey confirmation. Works only when Login with Passkey is on.",
    "fieldname": "passkey_allow_first_enrollment_on_external_login",
    "fieldtype": "Check",
    "label": "Allow First Passkey After Email-Link or Social Sign-in"
@@ -309,7 +309,7 @@
   {
    "default": "0",
    "depends_on": "eval:doc.passkey_as_second_factor && doc.passkey_2fa_allow_otp_fallback",
-   "description": "Email a passkey holder when a passkey second-factor sign-in is finished with a one-time code instead",
+   "description": "Email a passkey holder when a passkey second-factor sign-in switches to a one-time code (sent when the code step starts).",
    "fieldname": "passkey_notify_password_fallback",
    "fieldtype": "Check",
    "label": "Notify on OTP Fallback"
@@ -324,7 +324,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-29 22:50:00.000000",
+ "modified": "2026-11-29 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "Passkeys",
  "name": "Passkey Settings",
