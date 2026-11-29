@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 13:35+0553\n"
-"PO-Revision-Date: 2026-11-29 13:35+0553\n"
+"POT-Creation-Date: 2026-11-29 13:47+0553\n"
+"PO-Revision-Date: 2026-11-29 13:47+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -371,7 +371,7 @@ msgstr ""
 msgid "BS flag; refreshed on every successful assertion"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:471
+#: passkeys/public/js/passkey_login.bundle.js:465
 msgid "Back to sign in"
 msgstr ""
 
@@ -407,7 +407,7 @@ msgstr ""
 #: passkeys/public/js/passkey_confirm.bundle.js:48
 #: passkeys/public/js/passkey_desk.bundle.js:117
 #: passkeys/public/js/passkey_desk.bundle.js:166
-#: passkeys/public/js/passkey_login.bundle.js:769
+#: passkeys/public/js/passkey_login.bundle.js:760
 #: passkeys/public/js/passkey_portal.bundle.js:122
 #: passkeys/public/js/passkey_portal.bundle.js:271
 #: passkeys/public/js/passkey_portal.bundle.js:294
@@ -415,7 +415,7 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:518
+#: passkeys/public/js/passkey_login.bundle.js:512
 msgid "Cancel sign-in"
 msgstr ""
 
@@ -534,7 +534,7 @@ msgid "Configure at least one exact passkey origin or set this site's host_name 
 msgstr ""
 
 #: passkeys/public/js/passkey_confirm.bundle.js:197
-#: passkeys/public/js/passkey_login.bundle.js:374
+#: passkeys/public/js/passkey_login.bundle.js:368
 #: passkeys/public/js/passkey_portal.bundle.js:171
 msgid "Confirm"
 msgstr ""
@@ -544,7 +544,7 @@ msgid "Confirm action"
 msgstr ""
 
 #: passkeys/public/js/passkey_confirm.bundle.js:31
-#: passkeys/public/js/passkey_login.bundle.js:512
+#: passkeys/public/js/passkey_login.bundle.js:506
 #: passkeys/public/js/passkey_portal.bundle.js:106
 msgid "Confirm it's you"
 msgstr ""
@@ -634,7 +634,7 @@ msgstr ""
 msgid "Couldn't load your passkeys."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:495
+#: passkeys/public/js/passkey_login.bundle.js:489
 msgid "Couldn't open verification-code sign-in. Return to sign in or contact your administrator."
 msgstr ""
 
@@ -1169,7 +1169,7 @@ msgstr ""
 msgid "No passkey was added — the prompt was closed."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:587
+#: passkeys/public/js/passkey_login.bundle.js:578
 msgid "No passkey was used. To try again, choose Use a passkey."
 msgstr ""
 
@@ -1262,7 +1262,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:366
+#: passkeys/public/js/passkey_login.bundle.js:360
 msgid "One more step for this passkey"
 msgstr ""
 
@@ -1286,7 +1286,7 @@ msgstr ""
 msgid "Open all of this user's passkeys →"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:484
+#: passkeys/public/js/passkey_login.bundle.js:478
 msgid "Opening verification-code sign-in..."
 msgstr ""
 
@@ -1489,7 +1489,7 @@ msgstr ""
 msgid "Passkey signature counter replay detected."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:467
+#: passkeys/public/js/passkey_login.bundle.js:461
 msgid "Passkey verification unavailable"
 msgstr ""
 
@@ -1609,7 +1609,7 @@ msgstr ""
 msgid "Passkeys aren't set up for this site."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:470
+#: passkeys/public/js/passkey_login.bundle.js:464
 msgid "Passkeys aren't supported on this device, and no verification-code fallback is available. Contact your administrator or return to sign in."
 msgstr ""
 
@@ -1617,7 +1617,7 @@ msgstr ""
 msgid "Passkeys aren't supported on this device."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:469
+#: passkeys/public/js/passkey_login.bundle.js:463
 msgid "Passkeys aren't supported on this device. Use a verification code to finish signing in."
 msgstr ""
 
@@ -1646,11 +1646,11 @@ msgid "Passkeys would be off on this site with this RP ID."
 msgstr ""
 
 #: passkeys/public/js/passkey_confirm.bundle.js:37
-#: passkeys/public/js/passkey_login.bundle.js:371
+#: passkeys/public/js/passkey_login.bundle.js:365
 msgid "Password"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:377
+#: passkeys/public/js/passkey_login.bundle.js:371
 msgid "Password is required."
 msgstr ""
 
@@ -2016,7 +2016,7 @@ msgstr ""
 msgid "System Settings"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:379
+#: passkeys/public/js/passkey_login.bundle.js:373
 msgid "That didn't work — check your password and try again."
 msgstr ""
 
@@ -2024,7 +2024,7 @@ msgstr ""
 msgid "That didn't work — please try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:574
+#: passkeys/public/js/passkey_login.bundle.js:565
 msgid "That didn't work — try your passkey again."
 msgstr ""
 
@@ -2032,7 +2032,7 @@ msgstr ""
 msgid "That passkey can't be used here."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:560
+#: passkeys/public/js/passkey_login.bundle.js:551
 msgid "That passkey couldn't be verified — try again."
 msgstr ""
 
@@ -2233,7 +2233,7 @@ msgstr ""
 msgid "This passkey was made for another address and doesn't work on this site."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:368
+#: passkeys/public/js/passkey_login.bundle.js:362
 msgid "This passkey was saved without a fingerprint, face or PIN check. Enter your account password once; after that, the passkey alone signs you in."
 msgstr ""
 
@@ -2288,8 +2288,8 @@ msgid "Too many attempts. Try again later."
 msgstr ""
 
 #: passkeys/public/js/passkey_common.bundle.js:991
-#: passkeys/public/js/passkey_login.bundle.js:390
-#: passkeys/public/js/passkey_login.bundle.js:576
+#: passkeys/public/js/passkey_login.bundle.js:384
+#: passkeys/public/js/passkey_login.bundle.js:567
 msgid "Too many attempts. Wait a moment, then try again."
 msgstr ""
 
@@ -2404,16 +2404,16 @@ msgstr ""
 msgid "Untick to stop this passkey signing in. The record is kept for the audit trail."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:516
+#: passkeys/public/js/passkey_login.bundle.js:510
 msgid "Use a passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:467
-#: passkeys/public/js/passkey_login.bundle.js:471
+#: passkeys/public/js/passkey_login.bundle.js:461
+#: passkeys/public/js/passkey_login.bundle.js:465
 msgid "Use a verification code"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:517
+#: passkeys/public/js/passkey_login.bundle.js:511
 msgid "Use a verification code instead"
 msgstr ""
 
@@ -2435,7 +2435,7 @@ msgstr ""
 msgid "Use your passkey to confirm — password re-authentication is disabled for this account."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:514
+#: passkeys/public/js/passkey_login.bundle.js:508
 msgid "Use your passkey to finish signing in."
 msgstr ""
 
@@ -2466,12 +2466,12 @@ msgstr ""
 msgid "Users can still sign in without a passkey via: {0}."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:707
+#: passkeys/public/js/passkey_login.bundle.js:698
 msgid "Verifying took too long. Try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:431
-#: passkeys/public/js/passkey_login.bundle.js:691
+#: passkeys/public/js/passkey_login.bundle.js:425
+#: passkeys/public/js/passkey_login.bundle.js:682
 msgid "Verifying…"
 msgstr ""
 
@@ -2487,8 +2487,7 @@ msgstr ""
 msgid "Waiting for your device…"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:541
-#: passkeys/public/js/passkey_login.bundle.js:547
+#: passkeys/public/js/passkey_login.bundle.js:534
 msgid "Waiting for your passkey."
 msgstr ""
 

@@ -181,8 +181,7 @@
 		var promote = false;
 		try { promote = window.localStorage && localStorage.getItem(HINT_KEY) === "1"; } catch (e) { /* ignore */ }
 
-		// After the primary button, first among the alternatives (FIDO UX principle 8); the
-		// used-here hint puts it first.
+		// After the primary button, first among the alternatives (FIDO UX principle 8).
 		var firstAlt = target.mode === "form" ? null
 			: target.mount.querySelector(".btn-login-option, .social-logins, .btn-ldap-login");
 		if (promote && target.mode !== "form") target.mount.insertBefore(btn, target.mount.firstChild);
@@ -209,15 +208,11 @@
 			if (state.busyModal) return; // a click that joined a shared re-begin already opened get()
 			var stateId = state.login.stateId;
 			var options = state.login.options;
-			if (!stateId || !options) {
-				state.login.markSpent(stateId);
-				applyLoginStatus("failed");
-				return;
-			}
-			var publicKey;
+			var publicKey = null;
 			try {
-				publicKey = C.parseRequestOptionsFromJSON(options, window.PublicKeyCredential);
-			} catch (e) {
+				if (stateId && options) publicKey = C.parseRequestOptionsFromJSON(options, window.PublicKeyCredential);
+			} catch (e) { /* unusable options fail below */ }
+			if (!publicKey) {
 				state.login.markSpent(stateId);
 				applyLoginStatus("failed");
 				return;
@@ -279,15 +274,14 @@
 	// ------------------------------------------------------ verify (first factor)
 	function runVerify(cred, ctx, stateId) {
 		var attachment = cred && cred.authenticatorAttachment;
+		state.login.markSpent(stateId);
 		var assertion;
 		try {
 			assertion = C.authAssertionToJSON(cred);
 		} catch (e) {
-			state.login.markSpent(stateId);
 			applyLoginStatus("failed");
 			return;
 		}
-		state.login.markSpent(stateId);
 		var payload = { state_id: stateId, credential: JSON.stringify(assertion) };
 
 		applyLoginStatus("verifying");
@@ -537,14 +531,11 @@
 
 		function usePasskey(root, close, ctxState, isAutomatic) {
 			if (root._passkeyOtpPending) return;
-			if (ctxState.ceremonyPending) {
-				if (!isAutomatic) announce(t("Waiting for your passkey."));
-				return;
-			}
+			if (!isAutomatic) announce(t("Waiting for your passkey."));
+			if (ctxState.ceremonyPending) return;
 			ctxState.ceremonyPending = true;
 			// Closing the dialog or choosing the code cancels the request; its assertion is dropped.
 			var request = ctxState.request = new AbortController();
-			if (!isAutomatic) announce(t("Waiting for your passkey."));
 			Promise.resolve()
 				.then(function () {
 					if (!secondFactorWebAuthnAvailable()) {
@@ -632,8 +623,7 @@
 	// OTP / Password Reset, typed passkey errors route to us, anything else back to core.
 	function composedHandlers(app) {
 		var base = (window.login && window.login.login_handlers) || {};
-		var merged = {};
-		for (var code in base) { if (Object.prototype.hasOwnProperty.call(base, code)) merged[code] = base[code]; }
+		var merged = Object.assign({}, base);
 
 		var base200 = base[200];
 		merged[200] = function (data) {
@@ -658,8 +648,9 @@
 		};
 
 		merged[429] = function (xhr) {
-			if (base[429]) base[429](xhr, (xhr && xhr.responseJSON) || {});
-			if (app.on429) app.on429((xhr && xhr.responseJSON) || {});
+			var data = (xhr && xhr.responseJSON) || {};
+			if (base[429]) base[429](xhr, data);
+			if (app.on429) app.on429(data);
 		};
 
 		return merged;
