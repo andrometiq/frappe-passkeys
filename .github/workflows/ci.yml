@@ -103,6 +103,8 @@ jobs:
           - frappe-branch: version-15
             frappe-ref: 8f801ade016078685c3165c96e38f84f249f5309
             python-version: "3.10.20"
+            # The version-15 tip (15.128.0 on) needs Python 3.11; the pin keeps the line's minimum.
+            upstream-python-version: "3.11.15"
             node-version: "18.20.8"
             mariadb-image: "mariadb:10.6@sha256:b5e45ee3bbf582fb91e4b9447cc3f020fbab2dbcf22970e482df04d6d8ac4e44"
           - frappe-branch: version-16
@@ -135,7 +137,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: ${{ inputs.upstream_tips && matrix.upstream-python-version || matrix.python-version }}
 
       - name: Validate package syntax on this Python
         run: python -m compileall -q -f passkeys
@@ -188,6 +190,8 @@ jobs:
           - frappe-branch: version-15
             frappe-ref: 8f801ade016078685c3165c96e38f84f249f5309
             python-version: "3.10.20"
+            # The version-15 tip (15.128.0 on) needs Python 3.11; the pin keeps the line's minimum.
+            upstream-python-version: "3.11.15"
             node-version: "18.20.8"
             mariadb-image: "mariadb:10.6@sha256:b5e45ee3bbf582fb91e4b9447cc3f020fbab2dbcf22970e482df04d6d8ac4e44"
           - frappe-branch: version-16
@@ -220,7 +224,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: ${{ inputs.upstream_tips && matrix.upstream-python-version || matrix.python-version }}
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
