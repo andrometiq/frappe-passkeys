@@ -194,6 +194,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   names (`internal`, `hybrid`, …), at registration and on import, and the upgrade drops anything else
   from stored passkeys. Before, any text the browser sent was stored, where a Desk page could show it
   as markup.
+- A passkey's last-use address, and the address in the "passkey added" email, is kept only when it
+  is an IP address; anything else the first `X-Forwarded-For` entry carried is left out, and the
+  upgrade blanks stored values that aren't one. A registration's client data is stored re-encoded
+  from the bytes that were verified.
 - With System Settings **Force User to Reset Password** on, the app's own sign-in steps reset an
   expired password only after every factor: a passkey holder gets the reset after the passkey, in
   place of the session, where before it came after the password alone. On Frappe v16 and later the

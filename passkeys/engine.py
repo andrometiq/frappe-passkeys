@@ -216,7 +216,8 @@ def verify_registration(
 		aaguid=str(verified.aaguid or ""),
 		fmt=_enum_value(verified.fmt),
 		attestation_object=bytes_to_base64url(verified.attestation_object),
-		client_data_json=response.get("clientDataJSON", ""),
+		# from the decoded bytes: the decoder skips characters outside the alphabet
+		client_data_json=bytes_to_base64url(base64url_to_bytes(response.get("clientDataJSON", ""))),
 		authenticator_attachment=credential.get("authenticatorAttachment"),
 		credprops_rk=rk,
 		discoverable=_discoverable(rk),

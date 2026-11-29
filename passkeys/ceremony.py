@@ -13,6 +13,7 @@ out on the exact base class."""
 import base64
 import binascii
 import hashlib
+import ipaddress
 import json
 
 import frappe
@@ -52,7 +53,20 @@ def enforce_request_host(origins: list, *, error=frappe.AuthenticationError) -> 
 
 
 def request_ip() -> str | None:
-	return getattr(frappe.local, "request_ip", None)
+	"""The request's address, or ``None`` when it isn't an IP address: core takes the first
+	``X-Forwarded-For`` entry as sent, so it is the client's to fill unless a proxy overwrites it."""
+	address = getattr(frappe.local, "request_ip", None)
+	return address if is_ip_address(address) else None
+
+
+def is_ip_address(value) -> bool:
+	"""An IP address without a scope id: ``ipaddress`` takes ``fe80::1%<anything>``, and ``str()``
+	keeps it."""
+	try:
+		ipaddress.ip_address(value)
+	except ValueError:
+		return False
+	return isinstance(value, str) and "%" not in value
 
 
 def b64url_decode(value: str, *, error=frappe.AuthenticationError) -> bytes:

@@ -8,6 +8,7 @@ from frappe.utils import cint
 
 from passkeys import boot
 from passkeys.patches.v15_0 import clean_stored_labels as labels_patch
+from passkeys.patches.v15_0 import clean_stored_last_used_ip as last_used_ip_patch
 from passkeys.patches.v15_0 import clean_stored_transports as transports_patch
 from passkeys.patches.v15_0 import map_old_enrollment_policy as policy_patch
 from passkeys.patches.v15_0 import rename_first_enrollment_setting as rename_patch
@@ -264,3 +265,33 @@ class TestCleanStoredLabels(IntegrationTestCase):
 			for stored, expected in rows.items():
 				self.assertEqual(frappe.db.get_value("WebAuthn Credential", names[stored], "label"), expected)
 		self.assertEqual(frappe.db.get_value("WebAuthn Credential", names["Laptop"], "modified"), modified)
+
+
+class TestCleanStoredLastUsedIp(IntegrationTestCase):
+	def test_a_stored_last_use_address_that_is_not_an_ip_is_blanked_and_reruns_are_harmless(self):
+		user = make_user(self)
+		rows = {
+			"203.0.113.9": "203.0.113.9",
+			"2001:db8::7": "2001:db8::7",
+			"<img src=x onerror=alert(1)>": None,
+			"fe80::1%<img src=x>": None,
+			"203.0.113.9, 198.51.100.2": None,
+		}
+		names = {}
+		for stored in rows:
+			name = make_credential(user).name
+			frappe.db.set_value("WebAuthn Credential", name, "last_used_ip", stored, update_modified=False)
+			names[stored] = name
+		modified = frappe.db.get_value(
+			"WebAuthn Credential", names["<img src=x onerror=alert(1)>"], "modified"
+		)
+		for _run in range(2):
+			last_used_ip_patch.execute()
+			for stored, expected in rows.items():
+				self.assertEqual(
+					frappe.db.get_value("WebAuthn Credential", names[stored], "last_used_ip"), expected
+				)
+		self.assertEqual(
+			frappe.db.get_value("WebAuthn Credential", names["<img src=x onerror=alert(1)>"], "modified"),
+			modified,
+		)

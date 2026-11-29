@@ -6,3 +6,4 @@ passkeys.patches.v15_0.map_old_enrollment_policy
 passkeys.patches.v15_0.store_defaults_for_zero_limits
 passkeys.patches.v15_0.clean_stored_transports
 passkeys.patches.v15_0.clean_stored_labels
+passkeys.patches.v15_0.clean_stored_last_used_ip

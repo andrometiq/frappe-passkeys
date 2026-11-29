@@ -61,6 +61,17 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 
 	# ---- happy path -------------------------------------------------------
 
+	def test_client_data_is_stored_as_the_bytes_it_decodes_to(self):
+		"""The base64url decoder skips characters outside its alphabet; the stored text is rebuilt
+		from the decoded bytes, as the attestation object is."""
+		begun, credential, _auth = self._register(self._user(), seed="junk-client-data")
+		clean = credential["response"]["clientDataJSON"]
+		credential["response"]["clientDataJSON"] = f'{clean[:10]}<"&;!()>{clean[10:]}'
+		result = registration.verify_registration(begun["state_id"], credential)
+		self.assertEqual(
+			frappe.db.get_value("WebAuthn Credential", result["name"], "client_data_json"), clean
+		)
+
 	def test_full_round_trip_persists_credential(self):
 		user = self._user()
 		begun, credential, _auth = self._register(user)

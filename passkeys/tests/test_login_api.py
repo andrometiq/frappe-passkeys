@@ -17,7 +17,7 @@ from frappe.auth import CookieManager, get_login_attempt_tracker
 from frappe.utils import set_request
 from werkzeug.wrappers import Response
 
-from passkeys import passkey, session, state
+from passkeys import ceremony, passkey, session, state
 from passkeys.api import registration
 from passkeys.errors import (
 	CeremonyExpired,
@@ -152,6 +152,32 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		# sign counter advanced + last-used stamped
 		name = frappe.db.get_value("WebAuthn Credential", {"user": user}, "name")
 		self.assertEqual(frappe.db.get_value("WebAuthn Credential", name, "sign_count"), 5)
+
+	def test_only_an_ip_address_is_stored_as_the_last_use_address(self):
+		"""Core takes the first X-Forwarded-For entry as sent. A value that isn't an IP address (markup,
+		an IPv6 scope id, more than the field's 140 characters) is stored as nothing."""
+		user = self._user()
+		auth, _handle = self._enroll(user)
+		name = frappe.db.get_value("WebAuthn Credential", {"user": user}, "name")
+		for sign_count, address, stored in (
+			(5, "<img src=x onerror=alert(1)>", None),
+			(6, "fe80::1%<img src=x onerror=alert(1)>", None),  # ipaddress parses it, scope id kept
+			(7, "2001:db8::7", "2001:db8::7"),
+		):
+			with self.subTest(address=address):
+				self._ip = address
+				frappe.set_user("Guest")
+				begun, binder = self._begin()
+				self._verify(
+					begun["state_id"], self._assert(auth, begun["options"], sign_count=sign_count), binder
+				)
+				self.assertEqual(frappe.session.user, user)
+				self.assertEqual(frappe.db.get_value("WebAuthn Credential", name, "last_used_ip"), stored)
+		# Over the field's length: checked on the app's own write. Restored at once, before any
+		# Activity Log row reads it.
+		with patch.object(frappe.local, "request_ip", "203.0.113.9" + "x" * 140):
+			ceremony.advance_credential(name, frappe._dict(new_sign_count=8, backup_state=False))
+		self.assertIsNone(frappe.db.get_value("WebAuthn Credential", name, "last_used_ip"))
 
 	def test_passkey_only_user_passwordless_round_trip_seeds_passkey_window(self):
 		"""C1 regression: verify_login's SESSION leg sets
