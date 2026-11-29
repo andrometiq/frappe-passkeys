@@ -134,16 +134,30 @@ secret first (step 5). Then disable its passkeys, run
 ## The enrollment prompt blocks a user
 
 Symptom: after sign-in, "Add a passkey to your account" will not go away. This is a
-prompt after login, not a failed sign-in.
+prompt after login, not a failed sign-in, but **Block + Notify Admin** can still keep someone out
+of the app. Pick the least drastic step that fits:
 
-1. Help the user enroll on a capable device or with a security key.
-2. If they need more time, **Reset skips** on their **User → Passkeys**
-   section. A budget of zero still gives no deferral.
-3. If they cannot enroll, **Exempt from the passkey requirement**. Remove the exemption
-   once they have enrolled.
+1. **They said "I can't set one up here."** With the default *Device cannot create a passkey*
+   (**Degrade to Nudge**) the prompt already let them through as a dismissible nudge (or silently
+   when opted out, capped or cooling down), without emailing administrators. Only **Block + Notify
+   Admin** keeps the gate up; there the button reads **Contact administrator**, because clicking it
+   emails the System Managers.
+2. Help the user enroll on a capable device or with a security key.
+3. If they need more time, **Reset skips** on their **User → Passkeys** section. It restores their
+   full **Skips allowed** budget, so the prompt offers "Remind me later" again. A budget of zero
+   still gives no deferral.
+4. If they cannot enroll, **Exempt from the passkey requirement** there. The exemption is stored
+   per user, not as a role, so a Role Profile can't undo it. The user takes the **Everyone else**
+   rung at once, including a System Manager covered by *Always require a passkey from System
+   Managers*. Remove the exemption once they have enrolled. Each exemption, removal and skips reset
+   is recorded in the Activity Log ([Operations](operations.md#monitoring-the-risk-events)).
+5. If a whole non-privileged group is caught wrongly, set **Require a passkey from** to *Selected
+   roles* and list **Roles** in Passkey Settings. It takes effect at the next sign-in; System
+   Managers stay covered while *Always require a passkey from System Managers* is on.
 
-If every System Manager is stuck in the prompt, see
-[No System Manager can sign in](#no-system-manager-can-sign-in).
+There is no role-wide exemption setting. If every System Manager is stuck in the prompt, see
+[No System Manager can sign in](#no-system-manager-can-sign-in); lifting the requirement for the
+whole site is its last resort, not a way to let one user through.
 
 ## Password login is disabled site-wide
 

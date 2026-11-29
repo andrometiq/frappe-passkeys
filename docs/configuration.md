@@ -112,42 +112,9 @@ to these settings. Non-enforcing policies also turn off **Always require a passk
 Managers**. Users with the legacy **Passkey Enforcement Exempt** role keep their exemption as
 a per-user flag; the role assignments are left in place.
 
-### A user can't get past enforcement — what to do
-
-Enforce is a **post-login interstitial**, not a pre-session authentication block,
-but **Block + Notify Admin** can still prevent useful application access. The
-levers below go from least to most drastic. Pick the narrowest one that fits.
-
-1. **They said "I can't set one up here."** With the default *Device cannot create a
-   passkey* (**Degrade to Nudge**) the interstitial already let them through as a
-   dismissible nudge (or silently when opted out, capped or cooling down), without emailing
-   administrators. Nothing is blocking;
-   help them enroll on a capable device (or issue a security key) when convenient.
-   Only **Block + Notify Admin** keeps the gate up; there the button reads
-   **Contact administrator**, because clicking it emails the System Managers. The
-   fixes below apply then.
-2. **Exempt this one user (one click).** Open the user's **User** form → the
-   **Passkeys** section (System Managers see it on anyone's form). While a passkey
-   is required from someone, it shows two admin actions; click **Exempt
-   from the passkey requirement**. The exemption is stored per user by the app, not as a role,
-   so a Role Profile cannot undo it. The user takes the **Everyone else** rung immediately,
-   including a `System Manager` covered by *Always require a passkey from System Managers*.
-   **Remove the exemption** reverses it. There is no role-wide exemption setting.
-3. **Give them more skips.** In the same section, **Reset skips**
-   restores the user's full number of skips (the *Skips allowed* count) so the
-   interstitial goes back to "Remind me later" instead of blocking. Use it to buy a
-   capable-but-not-right-now user time to enroll. Each exemption, removal and grace reset is
-   recorded in the Activity Log ([Operations](operations.md#monitoring-the-risk-events)).
-4. **Adjust scope or roles.** If a whole non-privileged group is caught wrongly,
-   set **Require a passkey from** to *Selected roles* and list **Roles**.
-   This takes effect on the next sign-in. System Managers stay covered while
-   *Always require a passkey from System Managers* is on.
-5. **If no System Manager can reach Desk,** follow
-   [No System Manager can sign in](recovery.md#no-system-manager-can-sign-in). Lifting the
-   requirement for the whole site is its last resort, not a way to let one user through.
-
-There are no standing role-wide exemptions. Administrators are enforced first by
-default; recovery is an explicit per-user exemption.
+Enforcement is a prompt after sign-in, not a sign-in block, though **Block + Notify Admin** can keep
+someone out of the app. When it stops someone, see
+[The enrollment prompt blocks a user](recovery.md#the-enrollment-prompt-blocks-a-user).
 
 Enforcement, Passkey-only sign-in and disabled password login govern interactive sign-in only;
 API-key and OAuth-token requests are not subject to them (see
