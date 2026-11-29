@@ -141,8 +141,8 @@ prompt after login, not a failed sign-in, but **Block + Notify Admin** can still
 of the app. Pick the least drastic step that fits:
 
 1. **They said "I can't set one up here."** With the default *Device cannot create a passkey*
-   (**Degrade to Nudge**) the button closes the prompt and lets them in without emailing
-   administrators; the prompt comes back the next time Desk loads. It is recorded in the Activity
+   (**Degrade to Nudge**) the button closes the prompt and lets them in without emailing the
+   System Managers; the prompt comes back the next time Desk loads. It is recorded in the Activity
    Log as `passkeys:enforce_incapable_device`; filter on it to see who is getting past the prompt
    without a passkey. A device the browser reports as unable gets a dismissible nudge instead, with
    no record. Only **Block + Notify Admin** keeps the gate up; there the button
