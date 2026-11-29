@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 13:30+0553\n"
-"PO-Revision-Date: 2026-11-29 13:30+0553\n"
+"POT-Creation-Date: 2026-11-29 13:31+0553\n"
+"PO-Revision-Date: 2026-11-29 13:31+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -266,7 +266,7 @@ msgstr ""
 msgid "Allow OTP Fallback for Passkey Second Factor"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:154
+#: passkeys/public/js/user_passkeys.js:155
 msgid "Allow password sign-in"
 msgstr ""
 
@@ -274,7 +274,7 @@ msgstr ""
 msgid "Allow password sign-in again"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:149
+#: passkeys/public/js/user_passkeys.js:150
 msgid "Allow password sign-in again?"
 msgstr ""
 
@@ -1506,6 +1506,11 @@ msgstr ""
 msgid "Passkey-only sign-in"
 msgstr ""
 
+#: passkeys/public/js/user_passkeys.js:152
+#, python-brace-format
+msgid "Passkey-only sign-in is off for {0}."
+msgstr ""
+
 #: passkeys/public/js/passkey_desk.bundle.js:146
 #: passkeys/public/js/passkey_portal.bundle.js:265
 msgid "Passkey-only sign-in is off."
@@ -1530,7 +1535,7 @@ msgid "Passkey-only sign-in: On"
 msgstr ""
 
 #: passkeys/public/js/passkey_portal.bundle.js:476
-#: passkeys/public/js/user_passkeys.js:229
+#: passkeys/public/js/user_passkeys.js:230
 msgid "Passkeys"
 msgstr ""
 
@@ -1974,11 +1979,11 @@ msgstr ""
 msgid "Still signing you in — this can take a moment on a slow connection."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:242
+#: passkeys/public/js/user_passkeys.js:243
 msgid "Stop requiring"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:242
+#: passkeys/public/js/user_passkeys.js:243
 msgid "Stop requiring a passkey?"
 msgstr ""
 
@@ -2748,9 +2753,9 @@ msgstr ""
 msgid "{0} can sign in only with a passkey."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:151
+#: passkeys/public/js/user_passkeys.js:146
 #, python-brace-format
-msgid "{0} can sign in with their password again."
+msgid "{0} can then sign in with any other method their account has, such as a password or an email link, where this site allows them. This doesn't set a password. Make sure it's really them first: a lost-device story is also how attackers get an administrator to weaken an account."
 msgstr ""
 
 #: passkeys/install.py:454
@@ -2828,12 +2833,7 @@ msgstr ""
 msgid "{0} was made for another address and doesn't work on this site."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:146
-#, python-brace-format
-msgid "{0} will be able to sign in with their password, an email link or their other sign-in methods again. Make sure it's really them first: a lost-device story is also how attackers get an administrator to weaken an account."
-msgstr ""
-
-#: passkeys/public/js/user_passkeys.js:240
+#: passkeys/public/js/user_passkeys.js:241
 #, python-brace-format
 msgid "{0} won't be asked to add a passkey until you remove this exemption. This is recorded in the Activity Log."
 msgstr ""

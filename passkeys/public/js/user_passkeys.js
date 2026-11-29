@@ -143,12 +143,13 @@
 		row.appendChild(M.el("div", "", t("Passkey-only sign-in: On")));
 		row.appendChild(M.el("div", "small text-muted", M.format(t("{0} can sign in only with a passkey."), [user])));
 		row.appendChild(M.button("default", t("Allow password sign-in again"), function () {
-			var body = M.format(t("{0} will be able to sign in with their password, an email link or their other " +
-				"sign-in methods again. Make sure it's really them first: a lost-device story is also how attackers " +
-				"get an administrator to weaken an account."), [user]);
+			var body = M.format(t("{0} can then sign in with any other method their account has, such as a " +
+				"password or an email link, where this site allows them. This doesn't set a password. Make sure " +
+				"it's really them first: a lost-device story is also how attackers get an administrator to " +
+				"weaken an account."), [user]);
 			frappe.warn(t("Allow password sign-in again?"), C.escapeHtml(body), function () {
 				frappe.db.set_value("WebAuthn User Handle", handleName, "passkey_only_login", 0).then(function () {
-					toast(M.format(t("{0} can sign in with their password again."), [user]));
+					toast(M.format(t("Passkey-only sign-in is off for {0}."), [user]));
 					rerender();
 				}, rerender);
 			}, t("Allow password sign-in"));

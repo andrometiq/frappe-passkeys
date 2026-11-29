@@ -844,11 +844,15 @@ test("admin inventory: a passkey-only user gets 'Allow password sign-in again', 
 		assert.strictEqual(seen.sets.length, 0, "nothing changes before the confirm");
 		assert.strictEqual(seen.warns[0].title, "Allow password sign-in again?");
 		assert.match(seen.warns[0].body, /a lost-device story is also how attackers get an administrator to weaken an account/);
+		// Site-wide Disable Username/Password Login, or an account without a password, still applies.
+		assert.doesNotMatch(seen.warns[0].body, /will be able to sign in with their password/);
+		assert.match(seen.warns[0].body, /where this site allows them/);
+		assert.match(seen.warns[0].body, /This doesn&#39;t set a password\.|This doesn't set a password\./);
 		assert.strictEqual(seen.warns[0].cta, "Allow password sign-in");
 		seen.warns[0].proceed();
 		assert.deepStrictEqual(seen.sets, [["WebAuthn User Handle", "H1", "passkey_only_login", 0]]);
 		await tick();
-		assert.deepStrictEqual(seen.alerts.map((a) => [a.message, a.indicator]), [["user@example.com can sign in with their password again.", "green"]]);
+		assert.deepStrictEqual(seen.alerts.map((a) => [a.message, a.indicator]), [["Passkey-only sign-in is off for user@example.com.", "green"]]);
 		await tick(); // the re-render after the save
 	} finally { dropAdminStubs(); }
 });
