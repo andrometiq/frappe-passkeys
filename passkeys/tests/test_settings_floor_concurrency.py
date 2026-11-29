@@ -153,13 +153,14 @@ class SettingsFloorConcurrencyTest(PinnedSiteRp, IntegrationTestCase):
 				self.assertIn("only passkey mode", second_result)
 
 	def test_two_factor_floor_holds_across_connections(self):
-		for first, second in (
-			(enable_second_factor, disable_two_factor),
-			(disable_two_factor, enable_second_factor),
+		# Each refusal names core's two-factor setting; Passkey Settings' quotes the label to tick.
+		for first, second, names_two_factor in (
+			(enable_second_factor, disable_two_factor, "Cannot disable Two Factor Authentication"),
+			(disable_two_factor, enable_second_factor, "needs 'Enable Two Factor Auth' ticked"),
 		):
 			with self.subTest(first=first.__name__):
 				self._arrange_both_modes_on(passkey_as_second_factor=0)
 				first_result, second_result = self._interleave(first, second)
 				self.assertEqual(first_result, "success")
 				self.assertTrue(second_result.startswith("refused"), second_result)
-				self.assertIn("Two Factor Authentication", second_result)
+				self.assertIn(names_two_factor, second_result)
