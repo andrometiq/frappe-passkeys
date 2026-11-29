@@ -70,6 +70,13 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 			("https://[example.com]", None, None),  # so does Python before 3.11.4
 			(8000, None, None),  # not text: as if unset
 			(["https://example.com"], None, None),
+			# Not a site origin, so no RP ID either: urlsplit alone would read example.com.
+			("https://exa\tmple.com", None, None),
+			("https://user@example.com", None, None),
+			("https://example.com/path", None, None),
+			("ftp://example.com", None, None),
+			("//example.com", None, None),
+			("https:example.com", None, None),
 		):
 			with self.subTest(host_name=host_name), patch.dict(frappe.conf, {"host_name": host_name}):
 				self.assertEqual(policy.resolve_rp_id({}), rp_id)

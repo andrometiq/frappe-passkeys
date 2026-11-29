@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 20:14+0553\n"
-"PO-Revision-Date: 2026-11-29 20:14+0553\n"
+"POT-Creation-Date: 2026-11-29 20:18+0553\n"
+"PO-Revision-Date: 2026-11-29 20:18+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -521,7 +521,7 @@ msgstr ""
 msgid "Conditional Create is off on this site."
 msgstr ""
 
-#: passkeys/policy.py:233
+#: passkeys/policy.py:222
 msgid "Configure at least one exact passkey origin or set this site's host_name within the RP ID scope."
 msgstr ""
 
@@ -940,17 +940,17 @@ msgstr ""
 msgid "Impossible passkey backup state."
 msgstr ""
 
-#: passkeys/policy.py:325
+#: passkeys/policy.py:314
 #, python-brace-format
 msgid "Invalid Trusted App Origin {0}: only android:apk-key-hash:&lt;hash&gt; entries are supported. iOS needs no entry here; configure the exact HTTPS origin asserted by the iOS app under Passkey Origins."
 msgstr ""
 
-#: passkeys/policy.py:330
+#: passkeys/policy.py:319
 #, python-brace-format
 msgid "Invalid Trusted App Origin {0}: the hash must be an unpadded base64url SHA-256 of the app-signing certificate (43 characters from A-Z a-z 0-9 - _). Use Google's Play app-signing certificate, not the upload key."
 msgstr ""
 
-#: passkeys/policy.py:247
+#: passkeys/policy.py:236
 #, python-brace-format
 msgid "Invalid passkey origin {0}: write each origin as scheme://host[:port] on its own line, with no path, where the host is a host name such as login.example.com, not an IP address or a wildcard."
 msgstr ""
@@ -1296,7 +1296,7 @@ msgstr ""
 msgid "Opening verification-code sign-in..."
 msgstr ""
 
-#: passkeys/policy.py:258
+#: passkeys/policy.py:247
 #, python-brace-format
 msgid "Origin {0} cannot use RP ID {1}: its host must equal the RP ID or be a subdomain of it. Serving multiple unrelated domains requires Related Origin Requests, which is deferred."
 msgstr ""
@@ -1332,7 +1332,7 @@ msgstr ""
 msgid "Passkey RP ID"
 msgstr ""
 
-#: passkeys/policy.py:108
+#: passkeys/policy.py:97
 msgid "Passkey RP ID must be a bare host name such as example.com, with no scheme, port or path, and not an IP address or a wildcard. Type a name with ß, ς or a zero-width joiner in its xn-- form."
 msgstr ""
 
@@ -1430,7 +1430,7 @@ msgstr ""
 msgid "Passkey not required"
 msgstr ""
 
-#: passkeys/policy.py:254
+#: passkeys/policy.py:243
 #, python-brace-format
 msgid "Passkey origin {0} must use HTTPS (http is allowed only for localhost while developer mode is on)"
 msgstr ""

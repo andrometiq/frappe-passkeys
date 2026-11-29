@@ -69,33 +69,22 @@ def _stderr_tail(stderr: bytes | None) -> str:
 
 
 def resolve_rp_id(settings) -> str | None:
-	"""Explicit ``passkey_rp_id``, else the exact host of the site's ``host_name`` —
-	never a derived parent domain; widening is an explicit admin setting. Either one goes
-	through :func:`canonical_host`, so a stored value that isn't a host name turns passkeys
-	off (``None``) instead of raising on a read path."""
+	"""Explicit ``passkey_rp_id``, else the exact host of the site's origin from ``host_name``
+	(:func:`configured_site_origin`) — never a derived parent domain; widening is an explicit
+	admin setting. Both go through :func:`canonical_host`, so a stored value that isn't a host
+	name, or a ``host_name`` that isn't a site origin, turns passkeys off (``None``) instead of
+	raising on a read path."""
 	explicit = normalize_rp_id(settings.get("passkey_rp_id"))
 	if explicit:
 		return canonical_host(explicit)
-
-	host_name = _host_name_config()
-	if not host_name:
-		return None
-	if "//" not in host_name:
-		host_name = "//" + host_name
-	try:
-		parts = urlsplit(host_name)
-		host = parts.hostname
-	except ValueError:
-		return None
-	if not host or "[" in parts.netloc:  # urlsplit drops an IP literal's brackets
-		return None
-	return canonical_host(host)
+	site_origin = configured_site_origin()
+	return urlsplit(site_origin).hostname if site_origin else None
 
 
 def _host_name_config() -> str:
 	"""``host_name`` from site config, trimmed; a value that isn't text counts as unset."""
 	host_name = frappe.conf.get("host_name")
-	return _fold_capital_sigma(host_name.strip()) if isinstance(host_name, str) else ""
+	return host_name.strip() if isinstance(host_name, str) else ""
 
 
 def validate_rp_id_shape(rp_id) -> None:
