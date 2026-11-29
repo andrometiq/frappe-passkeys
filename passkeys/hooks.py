@@ -84,9 +84,21 @@ update_website_context = [
 # Boot: publishes bootinfo.passkeys (see boot.build_passkeys_boot). Every Desk boot.
 extend_bootinfo = ["passkeys.boot.extend_bootinfo"]
 
-# Core OTP login omits usr and clears site cache before the on_login veto consumes this marker.
-# A session the app ended stays ended across a site-cache clear.
-persistent_cache_keys = ["passkeys:otp-fallback:", "passkeys:ended-sessions"]
+# Every TTL-bound state prefix in state.py survives a site-cache clear: the limits, the password
+# lock, ceremonies, uv-setups, grants, sudo windows, skip marks and ended-session marks. Left out, as
+# a clear is meant to drop them: the shared action-policy copies (republished by the code) and the
+# dormant-uninstall advisory (shown once per clear).
+persistent_cache_keys = [
+	"passkeys:otp-fallback:",
+	"passkeys:ended-sessions",
+	"passkeys:ratelimit:",
+	"passkeys:pwfail:",
+	"passkeys:ceremony:",
+	"passkeys:uvsetup:",
+	"passkeys:grant:",
+	"passkeys:sudo:",
+	"passkeys:enforcement-defer:",
+]
 
 # Session lifecycle
 # -----------------

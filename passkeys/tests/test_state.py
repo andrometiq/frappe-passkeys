@@ -48,6 +48,38 @@ class TestStateStore(IntegrationTestCase):
 		self.assertTrue(state.is_session_ended(session_key))
 		self.assertFalse(state.is_session_ended(state.sid_hash(frappe.generate_hash())))
 
+	def test_throttles_and_ceremony_state_survive_site_cache_clear(self):
+		"""Core lets a signed-in user reach a bare frappe.clear_cache(): it must not reset a limit,
+		the password lock, or the state a ceremony, a confirmation or a sudo window lives on."""
+		user = f"state-{frappe.generate_hash()}@example.com"
+		sid = frappe.generate_hash()
+		counter = f"{state.RATE_LIMIT_PREFIX}reauth_password:{user}"
+		self.addCleanup(state.clear_counter, counter)
+		self.addCleanup(state.clear_password_failures, user)
+		self.addCleanup(state.clear_sudo_window, sid)
+		state.bump_counter(counter, 60)
+		state.claim_password_attempt(user)
+		state_id = state.store_ceremony({"v": 1, "type": "login"})
+		setup_id = state.store_uv_setup({"v": 1})
+		state.store_grant("a" * 64, {"v": 1})
+		state.set_sudo_window(sid, {"user": user, "seeded_by": "password"}, ttl=60)
+		self.assertTrue(state.claim_enforcement_defer(user, sid))
+
+		frappe.clear_cache()
+
+		self.assertEqual(state.get_counter(counter), 1)
+		self.assertEqual(state.get_counter(state.PASSWORD_FAILURE_PREFIX + user), 1)
+		self.assertIsNotNone(state.consume_ceremony(state_id))
+		self.assertIsNotNone(state.consume_uv_setup(setup_id))
+		self.assertIsNotNone(state.consume_grant("a" * 64))
+		self.assertIsNotNone(state.get_sudo_window(sid))
+		self.assertFalse(state.claim_enforcement_defer(user, sid))
+
+	def test_every_expiring_state_prefix_is_kept_across_site_cache_clear(self):
+		kept = frappe.get_hooks("persistent_cache_keys")
+		prefixes = [value for name, value in vars(state).items() if name.endswith("_PREFIX")]
+		self.assertEqual([prefix for prefix in prefixes if prefix not in kept], [])
+
 	def test_an_expired_ended_session_mark_counts_as_absent_and_is_dropped(self):
 		name = frappe.cache.make_key(state.ENDED_SESSIONS)
 		expired, fresh = (state.sid_hash(frappe.generate_hash()) for _ in range(2))

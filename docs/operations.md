@@ -32,20 +32,21 @@ This matters for every backup, restore, and deploy.
 - Action-confirmation grants and the "sudo" re-auth windows.
 - The guest browser-binder cookie value hashes and the per-user
   password-failure throttle counters.
-- The rate-limit counters, and the mark that a session already spent its one skip. A flush resets
-  them: the limits start over, and a user may spend a second skip in the same session.
+- The rate-limit counters, and the mark that a session already spent its one skip. A Redis flush
+  resets them: the limits start over, and a user may spend a second skip in the same session.
 - A mark for each session ended by revoking a passkey, keyed by a hash of the session id and
   kept until well after that session would have expired. Every signed-in request costs two
   cache reads; Guest requests none. If the cache can't be reached, the read counts the session
   as not ended (logged once per worker) rather than failing the request.
 
-A Redis flush (or a deploy that clears the cache) cancels only the ceremonies under
-way: the worst case is a user retrying one sign-in. Nothing enrolled is
-lost. Sudo windows and grants simply have to be re-earned. Two prefixes are registered in
-`persistent_cache_keys`. The OTP-fallback one is there because core's stock OTP form omits
-`usr`, causing a site-cache clear before the login veto consumes the marker; the marker keeps its
-TTL and atomic, single-use consumption. The ended-session one keeps those marks across a
-`bench clear-cache` or migrate. Both survive a site-cache clear, not a Redis flush.
+Every item above is registered in `persistent_cache_keys`, so a site-cache clear
+(`bench clear-cache`, migrate, or any other clear)
+leaves it alone: a clear doesn't reset a limit or the password lock, cancel a ceremony, or end a
+sudo window or a grant. Each keeps its TTL, and markers keep their atomic, single-use consumption.
+(Core's stock OTP form omits `usr` and clears the site cache before the login veto consumes the
+OTP-fallback marker.) A Redis flush still removes them all: it cancels only the ceremonies under
+way, the worst case being a user retrying one sign-in; sudo windows and grants have to be
+re-earned, and the limits start over. Nothing enrolled is lost.
 
 ## Before you enable passkeys on a production site
 

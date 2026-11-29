@@ -169,7 +169,8 @@ def is_session_ended(session_key: str) -> bool:
 def bump_counter(name: str, ttl: int) -> int:
 	"""Pinned idiom: ``SET key 0 EX ttl NX`` + ``INCR`` in one pipeline — a
 	worker dying between a naive INCR and EXPIRE would leave an immortal
-	counter. Eviction resetting a counter is accepted: throttles fail open."""
+	counter. A Redis flush or eviction resetting a counter is accepted (throttles fail open); a
+	site-cache clear keeps it (``persistent_cache_keys``)."""
 	key = _make_key(name)
 	pipe = frappe.cache.pipeline()
 	pipe.set(key, 0, ex=ttl, nx=True)
@@ -210,7 +211,7 @@ def claim_enforcement_defer(user: str, sid: str) -> bool:
 def rate_limit_user(name: str, limit: int, ttl: int) -> None:
 	"""Per-user rate limit for signed-in endpoints: core ``@rate_limit`` keys on the IP
 	or a client-controlled form field, never the session user. The ``limit``-th call in
-	the window passes; the next raises 429. Eviction resets it (fails open)."""
+	the window passes; the next raises 429. A flush or eviction resets it (fails open)."""
 	user = frappe.session.user or "Guest"
 	if bump_counter(f"{RATE_LIMIT_PREFIX}{name}:{user}", ttl) > limit:
 		raise frappe.TooManyRequestsError(frappe._("You've hit the rate limit. Please try again shortly."))

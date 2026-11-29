@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 23:18+0553\n"
-"PO-Revision-Date: 2026-11-29 23:18+0553\n"
+"POT-Creation-Date: 2026-11-29 23:26+0553\n"
+"PO-Revision-Date: 2026-11-29 23:26+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -2606,7 +2606,7 @@ msgstr ""
 msgid "You're in — taking you through…"
 msgstr ""
 
-#: passkeys/request_security.py:72 passkeys/state.py:216
+#: passkeys/request_security.py:72 passkeys/state.py:217
 msgid "You've hit the rate limit. Please try again shortly."
 msgstr ""
 
