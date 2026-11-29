@@ -68,6 +68,8 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 			("https://[broken", None, None),
 			("https://[v1.example.com]", None, None),  # urlsplit drops the brackets
 			("https://[example.com]", None, None),  # so does Python before 3.11.4
+			(8000, None, None),  # not text: as if unset
+			(["https://example.com"], None, None),
 		):
 			with self.subTest(host_name=host_name), patch.dict(frappe.conf, {"host_name": host_name}):
 				self.assertEqual(policy.resolve_rp_id({}), rp_id)

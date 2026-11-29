@@ -166,6 +166,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   a closed prompt and errors inside itself instead of a message over it.
 - Changing the RP ID no longer warns that every passkey stops working when none would. An RP ID
   that doesn't cover the site's address now says that passkeys can't be turned on with it.
+- A `host_name` in `site_config.json` that isn't text (a number, say) now counts as unset for
+  passkeys, instead of raising an error wherever passkeys read it.
 - Disabling a passkey on a site with no outgoing email account no longer shows a red email-setup
   error, and Desk now says the passkey is disabled. The email failure still goes to Error Log.
 - With Passkey as Second Factor on, people who share one internet address, such as an office, are

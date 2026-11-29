@@ -521,7 +521,7 @@ msgstr ""
 msgid "Conditional Create is off on this site."
 msgstr ""
 
-#: passkeys/policy.py:220
+#: passkeys/policy.py:226
 msgid "Configure at least one exact passkey origin or set this site's host_name within the RP ID scope."
 msgstr ""
 
@@ -936,17 +936,17 @@ msgstr ""
 msgid "Impossible passkey backup state."
 msgstr ""
 
-#: passkeys/policy.py:312
+#: passkeys/policy.py:318
 #, python-brace-format
 msgid "Invalid Trusted App Origin {0}: only android:apk-key-hash:&lt;hash&gt; entries are supported. iOS needs no entry here; configure the exact HTTPS origin asserted by the iOS app under Passkey Origins."
 msgstr ""
 
-#: passkeys/policy.py:317
+#: passkeys/policy.py:323
 #, python-brace-format
 msgid "Invalid Trusted App Origin {0}: the hash must be an unpadded base64url SHA-256 of the app-signing certificate (43 characters from A-Z a-z 0-9 - _). Use Google's Play app-signing certificate, not the upload key."
 msgstr ""
 
-#: passkeys/policy.py:234
+#: passkeys/policy.py:240
 #, python-brace-format
 msgid "Invalid passkey origin {0}: write each origin as scheme://host[:port] on its own line, with no path, where the host is a host name such as login.example.com, not an IP address or a wildcard."
 msgstr ""
@@ -1282,7 +1282,7 @@ msgstr ""
 msgid "Opening verification-code sign-in..."
 msgstr ""
 
-#: passkeys/policy.py:245
+#: passkeys/policy.py:251
 #, python-brace-format
 msgid "Origin {0} cannot use RP ID {1}: its host must equal the RP ID or be a subdomain of it. Serving multiple unrelated domains requires Related Origin Requests, which is deferred."
 msgstr ""
@@ -1318,7 +1318,7 @@ msgstr ""
 msgid "Passkey RP ID"
 msgstr ""
 
-#: passkeys/policy.py:102
+#: passkeys/policy.py:108
 msgid "Passkey RP ID must be a bare host name such as example.com, with no scheme, port or path, and not an IP address or a wildcard. Type a name with ß, ς or a zero-width joiner in its xn-- form."
 msgstr ""
 
@@ -1416,7 +1416,7 @@ msgstr ""
 msgid "Passkey not required"
 msgstr ""
 
-#: passkeys/policy.py:241
+#: passkeys/policy.py:247
 #, python-brace-format
 msgid "Passkey origin {0} must use HTTPS (http is allowed only for localhost while developer mode is on)"
 msgstr ""

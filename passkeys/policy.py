@@ -77,7 +77,7 @@ def resolve_rp_id(settings) -> str | None:
 	if explicit:
 		return canonical_host(explicit)
 
-	host_name = (frappe.conf.get("host_name") or "").strip()
+	host_name = _host_name_config()
 	if not host_name:
 		return None
 	if "//" not in host_name:
@@ -90,6 +90,12 @@ def resolve_rp_id(settings) -> str | None:
 	if not host or "[" in parts.netloc:  # urlsplit drops an IP literal's brackets
 		return None
 	return canonical_host(host)
+
+
+def _host_name_config() -> str:
+	"""``host_name`` from site config, trimmed; a value that isn't text counts as unset."""
+	host_name = frappe.conf.get("host_name")
+	return host_name.strip() if isinstance(host_name, str) else ""
 
 
 def validate_rp_id_shape(rp_id) -> None:
@@ -191,7 +197,7 @@ def canonical_web_origin(raw: str) -> str | None:
 def configured_site_origin() -> str | None:
 	"""The origin of the trusted ``host_name`` setting. One trailing slash
 	(``https://erp.example.com/``) is tolerated; any other path is refused."""
-	raw = (frappe.conf.get("host_name") or "").strip()
+	raw = _host_name_config()
 	if not raw:
 		return None
 	if "//" not in raw:
