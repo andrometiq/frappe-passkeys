@@ -1150,8 +1150,28 @@ for (const change of ["document", "modified", "dirty"]) {
 		assert.strictEqual(h.frm._passkey_settings_context, undefined, "the response is not applied");
 		assert.ok(h.paints.every((painted) => painted === undefined), "no paint shows it");
 		assert.strictEqual(h.timers.size, 0);
+		assert.strictEqual(counting(h), false, "the poll has ended, so the banner offers Recalculate, not Counting…");
 	});
 }
+
+// buildContext's enforcementCounting: true shows "Counting…" with no Recalculate.
+function counting(h) {
+	h.context.window = { location: { hostname: "example.com", origin: "https://example.com" } };
+	h.context.frappe.boot = {};
+	return h.context.buildContext(h.frm).enforcementCounting;
+}
+
+test("a failed preview poll request retries, and after ten tries the poll ends", () => {
+	const h = previewPollingForm();
+	h.handlers.after_save(h.frm, "Passkey Settings", "Passkey Settings");
+	for (let i = 0; i < 10; i++) {
+		h.tick();
+		assert.strictEqual(counting(h), true, "still counting while it retries");
+		h.calls.at(-1).error({}); // a 429, a 5xx or a dropped connection: frappe.call runs only `error`
+	}
+	assert.strictEqual(h.timers.size, 0);
+	assert.strictEqual(counting(h), false, "Counting… gives way to Recalculate");
+});
 
 
 test("a saved count that is being counted says so and offers no Recalculate", () => {

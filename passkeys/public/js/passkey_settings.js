@@ -203,13 +203,16 @@ function fetchSettingsContext(frm, onContext) {
 	frappe.call({
 		method: "passkeys.passkeys.doctype.passkey_settings.passkey_settings.get_settings_context",
 		callback: function (r) {
-			if (frm.doc !== doc || doc.modified !== modified) return;
+			// A reload or another save since: no result, and the poll (onContext) ends there.
+			if (frm.doc !== doc || doc.modified !== modified) return onContext && onContext(null);
 			var result = request === frm._passkey_context_request && r && r.message;
 			if (onContext) return onContext(result);
 			if (!result) return;
 			frm._passkey_settings_context = result;
 			paintBanners(frm);
 		},
+		// frappe.call runs `callback` only on a 200: a 429, a 5xx or a dropped connection lands here.
+		error: function () { if (onContext) onContext(null); },
 	});
 }
 
