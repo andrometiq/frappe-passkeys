@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 09:15+0553\n"
-"PO-Revision-Date: 2026-11-29 09:15+0553\n"
+"POT-Creation-Date: 2026-11-29 09:18+0553\n"
+"PO-Revision-Date: 2026-11-29 09:18+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -568,10 +568,6 @@ msgstr ""
 msgid "Confirm with your password"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:371
-msgid "Confirm your password once to finish setting up this passkey."
-msgstr ""
-
 #: passkeys/public/js/passkey_confirm.bundle.js:167
 #: passkeys/public/js/passkey_portal.bundle.js:150
 msgid "Confirm your password to continue."
@@ -868,10 +864,6 @@ msgstr ""
 #: passkeys/public/js/passkey_manage_common.bundle.js:118
 #, python-brace-format
 msgid "Exemption removed: {0} needs a passkey again."
-msgstr ""
-
-#: passkeys/public/js/passkey_login.bundle.js:369
-msgid "Finish setting up this passkey"
 msgstr ""
 
 #: passkeys/public/js/passkey_site_alert.bundle.js:30
@@ -1243,6 +1235,10 @@ msgstr ""
 
 #: passkeys/api/credentials.py:187 passkeys/confirm.py:291
 msgid "On"
+msgstr ""
+
+#: passkeys/public/js/passkey_login.bundle.js:369
+msgid "One more step for this passkey"
 msgstr ""
 
 #: passkeys/passkey.py:158
@@ -2208,6 +2204,10 @@ msgstr ""
 #: passkeys/ceremony.py:157 passkeys/passkey.py:129 passkeys/passkey.py:259
 #: passkeys/public/js/passkey_common.bundle.js:460
 msgid "This passkey was made for another address and doesn't work on this site."
+msgstr ""
+
+#: passkeys/public/js/passkey_login.bundle.js:371
+msgid "This passkey was saved without a fingerprint, face or PIN check. Enter your account password once; after that, the passkey alone signs you in."
 msgstr ""
 
 #: passkeys/public/js/passkey_confirm.bundle.js:126

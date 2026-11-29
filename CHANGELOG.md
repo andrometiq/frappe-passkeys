@@ -29,6 +29,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
+- The password step after a passkey sign-in is titled "One more step for this passkey" and says why it
+  asks: the passkey was saved without a fingerprint, face or PIN check, and after this one password the
+  passkey alone signs you in.
 - The two-step sign-in dialog offers **Use a passkey** first and ends with **Cancel sign-in**, after
   **Use a verification code instead**.
 - On another user's User record, **Exempt from the passkey requirement** is no longer the main

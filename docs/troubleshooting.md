@@ -68,7 +68,7 @@ stopped waiting. If this browser was already signed in by then, the page takes y
 Try again. If it keeps happening, tell your administrator. Administrators: look for slow requests
 to `verify_second_factor` or `complete_uv_setup` in the web server logs.
 
-### Finish setting up this passkey
+### One more step for this passkey
 
 This passkey was added without a fingerprint, face, PIN or screen-lock check, so it can't sign in
 on its own yet.

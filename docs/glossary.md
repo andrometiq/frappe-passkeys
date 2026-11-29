@@ -39,6 +39,6 @@ A per-user switch that turns off password, email-link and social sign-in for one
 it on in **My Passkeys** and need at least two passkeys to do so. A System Manager can turn it off
 from the user's **User** record (**Passkeys** section) or their **WebAuthn User Handle**.
 
-### Finish setting up this passkey
+### One more step for this passkey
 Shown when someone signs in without a password using a passkey added without a fingerprint, face,
 PIN or screen-lock check. They enter their password once; after that the passkey works on its own.

@@ -366,9 +366,9 @@
 		if (!setupId) { neutralFail(); return; }
 		var restore = C.captureFocus(document);
 		var dlg = buildDialog({
-			titleText: t("Finish setting up this passkey"),
+			titleText: t("One more step for this passkey"),
 			bodyHtml:
-				"<p>" + escapeHtml(t("Confirm your password once to finish setting up this passkey.")) + "</p>" +
+				"<p>" + escapeHtml(t("This passkey was saved without a fingerprint, face or PIN check. Enter your account password once; after that, the passkey alone signs you in.")) + "</p>" +
 				'<div class="form-group"><label class="form-label" for="passkey-uv-pwd">' +
 				escapeHtml(t("Password")) + '</label>' +
 				'<input type="password" id="passkey-uv-pwd" class="form-control" autocomplete="current-password"></div>' +

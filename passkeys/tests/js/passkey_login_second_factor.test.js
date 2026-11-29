@@ -686,6 +686,15 @@ function openUvSetupDialog(calls) {
 	return { overlay, root, primary, pressEscape };
 }
 
+test("uv setup: the dialog says why it asks for a password, and offers Cancel", () => {
+	const { root, pressEscape } = openUvSetupDialog([]);
+	assert.strictEqual(root.querySelector(".passkey-dialog-title").textContent, "One more step for this passkey");
+	assert.match(root.querySelector(".passkey-dialog-body").innerHTML,
+		/This passkey was saved without a fingerprint, face or PIN check\. Enter your account password once; after that, the passkey alone signs you in\./);
+	assert.deepStrictEqual(lastDialogButtons().map((b) => b.textContent), ["Confirm", "Cancel"]);
+	pressEscape();
+});
+
 test("uv setup: Cancel, Esc and a second Confirm do nothing while the password is checked; after 30 seconds it is aborted and the dialog unlocks", async () => {
 	const clock = useFakeTimers();
 	const calls = [];
