@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 07:56+0553\n"
-"PO-Revision-Date: 2026-11-29 07:56+0553\n"
+"POT-Creation-Date: 2026-11-29 07:57+0553\n"
+"PO-Revision-Date: 2026-11-29 07:57+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -98,7 +98,7 @@ msgstr ""
 msgid "A WebAuthn user handle is immutable."
 msgstr ""
 
-#: passkeys/confirm.py:479
+#: passkeys/confirm.py:478
 msgid "A confirmation action is required."
 msgstr ""
 
@@ -561,7 +561,7 @@ msgstr ""
 msgid "Confirmation didn't complete."
 msgstr ""
 
-#: passkeys/confirm.py:489 passkeys/confirm.py:491
+#: passkeys/confirm.py:488 passkeys/confirm.py:490
 msgid "Confirmation parameters must be an object."
 msgstr ""
 
@@ -1081,7 +1081,7 @@ msgstr ""
 msgid "Minimum days between those prompts. Applies wherever Maximum prompts per user applies."
 msgstr ""
 
-#: passkeys/confirm.py:459
+#: passkeys/confirm.py:458
 msgid "Missing confirmation payload."
 msgstr ""
 
@@ -1960,7 +1960,7 @@ msgstr ""
 msgid "That passkey didn't work — please try again."
 msgstr ""
 
-#: passkeys/confirm.py:450 passkeys/passkey.py:236
+#: passkeys/confirm.py:449 passkeys/passkey.py:236
 msgid "That password didn't match — try again."
 msgstr ""
 
@@ -2071,12 +2071,12 @@ msgstr ""
 msgid "This account signs in with a passkey. Please use your passkey to continue."
 msgstr ""
 
-#: passkeys/confirm.py:457
+#: passkeys/confirm.py:456
 msgid "This action requires a passkey — a password can't confirm it."
 msgstr ""
 
 #: passkeys/confirm.py:204 passkeys/confirm.py:307 passkeys/confirm.py:367
-#: passkeys/confirm.py:432
+#: passkeys/confirm.py:431
 msgid "This action requires a signed-in browser session."
 msgstr ""
 
@@ -2183,7 +2183,7 @@ msgstr ""
 msgid "This user has no passkeys."
 msgstr ""
 
-#: passkeys/confirm.py:446 passkeys/passkey.py:231
+#: passkeys/confirm.py:445 passkeys/passkey.py:231
 msgid "Too many attempts. Please try again later."
 msgstr ""
 
@@ -2336,7 +2336,7 @@ msgstr ""
 msgid "Use named System Manager accounts day to day. Enrol a passkey for Administrator with 'Passkey as Second Factor' on. Restrict Administrator by IP (User → Restrict IP). Set notify_admin_access_to_system_manager in site config to be emailed when Administrator logs in. Keep a strong, vaulted password."
 msgstr ""
 
-#: passkeys/confirm.py:439
+#: passkeys/confirm.py:438
 msgid "Use your passkey to confirm — password re-authentication is disabled for this account."
 msgstr ""
 

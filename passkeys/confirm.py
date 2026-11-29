@@ -421,10 +421,9 @@ def verify_confirmation(state_id: str, credential: object):
 
 @frappe.whitelist(methods=["POST"])
 def reauth_password(pwd: str, action: str | None = None, payload_fingerprint: str | None = None):
-	"""Password fallback. Without ``action`` it seeds the management sudo window (so
-	passkey-less users can enroll); with ``action`` + ``payload_fingerprint`` it mints a
-	``password``-method grant, only for an action that declared
-	``allow_password_fallback=True``."""
+	"""Password fallback. Without ``action`` it seeds the management sudo window (so passkey-less users can
+	enroll); with ``action`` + ``payload_fingerprint`` it mints a ``password``-method grant, only for an
+	action that declared ``allow_password_fallback=True``."""
 	from frappe.utils.password import check_password
 
 	refuse_if_core_native()
