@@ -249,7 +249,8 @@ release again and audit the new hashes.
    each show only that line's version number and Frappe range.
 2. After the push: every CI job passed on both exact commits (a run for an earlier commit doesn't
    count). CI runs every gate in [Development setup](#development-setup).
-3. A full scan of the history being published finds no secrets and no personal data.
+3. A full scan of the history being published finds no secrets and no personal data (for secrets,
+   `gitleaks git --redact --log-opts=--all`, the scan CI runs after the push).
 4. A reviewer who wrote none of it reviews the whole diff since the last release tag. For changes
    written with an AI model, a different model reviews them.
 5. A security pass covers every change in that diff to sign-in, ceremonies, grants, RP ID or origin

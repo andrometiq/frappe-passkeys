@@ -67,8 +67,8 @@ chromium_only("passkey management — accessibility", () => {
 			.and("have.attr", "aria-live", "polite");
 	});
 
-	// openManagerDialog() is the programmatic entry point for CTAs: check the dialog's
-	// a11y (visible, titled, Esc-dismissable) on every Frappe branch.
+	// openManagerDialog() is deprecated (custom-ui.md) but still ships until its removal: check
+	// the dialog's a11y (visible, titled, Esc-dismissable) on every Frappe branch.
 	it("the manager dialog (opened programmatically, e.g. from a CTA) is Esc-dismissable", () => {
 		cy.visit_desk(USER);
 		// Wait for the desk's initial route render to settle before opening the

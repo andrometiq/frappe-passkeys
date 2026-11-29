@@ -38,6 +38,8 @@ these checks, on top of the gates below.
         does not replace them.
   - [ ] Tests cover each surviving method alone, in combination, all off, migration, and rollback.
 - **Native login surface**
+  - [ ] The login bundle loads only on the login page, and only while a passkey mode is on; without
+        WebAuthn the page still works.
   - [ ] Enablement and config reach the page from the server without revealing whether an account
         exists. The app renders `{enabled, modes}` into the page (`frappe.boot.passkeys_login`); a
         native page carries them in its render too, so the second-factor prompt never waits on a
@@ -61,8 +63,9 @@ these checks, on top of the gates below.
   - [ ] Fold into System Settings, keep a linked single, or a hybrid of the two, chosen with core
         maintainers; one owner per stored value, never one setting split across two singles.
   - [ ] Wherever the fields land, the app's validate chain (passkey-only guard, mode floor, RP ID
-        and origin checks, numeric bounds, second-factor floor) and the two whitelisted reads come
-        with them, and the settings client script and posture surfaces follow.
+        and origin checks, numeric bounds, mobile association checks, second-factor floor) and the
+        two whitelisted reads come with them, and the settings client script and posture surfaces
+        follow.
 - **Enrollment-scoped email links**
   - [ ] The current `login_via_key` flow, its rate limits and its host-header hardening
         (CVE-2026-47194) are confirmed at the target ref.
@@ -70,8 +73,8 @@ these checks, on top of the gates below.
         link, and generated URLs use the pinned origin set, never request headers.
   - [ ] The scope is enforced server-side on every request in the scoped session and fails closed;
         setup reuses the existing enrollment surfaces.
-  - [ ] Tests show a scoped link reaches no non-enrollment endpoint, and that expiry, single use and
-        rate limits match login links.
+  - [ ] Tests show a scoped link reaches no non-enrollment endpoint, that expiry, single use and
+        rate limits match login links, and that generated URLs carry only a pinned origin.
 
 ## 3. Existing-core regression gates
 
