@@ -233,7 +233,7 @@ def origin_error(origin: str, rp_id: str | None) -> str | None:
 	shown = escape_html(origin)
 	if not canonical:
 		return _(
-			"Invalid passkey origin {0}: write each origin as scheme://host[:port] on its own line, with no path, where the host is a host name such as login.example.com, not an IP address or a wildcard."
+			"Invalid passkey origin {0}: write each origin as scheme://host[:port] on its own line, with no path, where the host is a host name such as login.example.com, not an IP address or a wildcard. Type a host with ß, ς or a zero-width joiner in its xn-- form."
 		).format(shown)
 	parts = urlsplit(canonical)
 	host = (parts.hostname or "").lower()

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 20:18+0553\n"
-"PO-Revision-Date: 2026-11-29 20:18+0553\n"
+"POT-Creation-Date: 2026-11-29 20:22+0553\n"
+"PO-Revision-Date: 2026-11-29 20:22+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -952,7 +952,7 @@ msgstr ""
 
 #: passkeys/policy.py:236
 #, python-brace-format
-msgid "Invalid passkey origin {0}: write each origin as scheme://host[:port] on its own line, with no path, where the host is a host name such as login.example.com, not an IP address or a wildcard."
+msgid "Invalid passkey origin {0}: write each origin as scheme://host[:port] on its own line, with no path, where the host is a host name such as login.example.com, not an IP address or a wildcard. Type a host with ß, ς or a zero-width joiner in its xn-- form."
 msgstr ""
 
 #: passkeys/public/js/user_passkeys.js:134

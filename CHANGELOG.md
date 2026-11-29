@@ -170,7 +170,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 ### Fixed
 
 - A Passkey Origins line whose host isn't a plain host name is refused with the usual "Invalid passkey
-  origin" message, which now says what the host must be. That covers an IPv6 or other bracketed
+  origin" message, which now says what the host must be, and to type a host with `ß`, `ς` or a
+  zero-width joiner in its `xn--` form. That covers an IPv6 or other bracketed
   address, an empty label, `*`, `%`, `\` and every other punctuation mark but `-`, `_` and `.`, a
   character that turns into one of these, such as `⒈`, and a tab inside the line. Before, some caused
   an internal error on save, and others were saved as an origin no browser sends. Such a line, for example

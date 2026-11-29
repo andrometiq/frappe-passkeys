@@ -157,6 +157,8 @@ class CanonicalWebOriginExamplesTest(unittest.TestCase):
 		self.assertIn("a&lt;b&gt;&amp;&quot;&apos;.example.com", error)
 		self.assertNotIn("<b>", error)
 		self.assertIn("host name", error)
+		# A host a browser reads otherwise is a host name: the message says what to type instead.
+		self.assertIn("xn--", policy.origin_error("https://stra\u00dfe.example", None))
 
 	def test_a_refused_app_origin_is_echoed_escaped(self):
 		"""msgprint renders the message as HTML."""

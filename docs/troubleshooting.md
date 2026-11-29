@@ -126,7 +126,8 @@ bench --site <site> set-config host_name https://erp.example.com
 
 Or enter **Passkey RP ID** on the **Relying Party** tab. A `host_name` that is an IP address
 (`http://10.0.0.5`), or isn't a site address (`scheme://host[:port]`, with no path, user name or
-tab), gives no RP ID: set it to the site's domain, or enter the RP ID.
+tab), gives no RP ID: set it to the site's domain, or enter the RP ID. So does a host with `ß`, `ς`
+or a zero-width joiner unless it is written in its `xn--` form.
 
 While passkeys are off, the passkey requirement is paused and **Passkey-only sign-in** and
 **Passkey as Second Factor** stop applying: those users sign in with their password (and core's
