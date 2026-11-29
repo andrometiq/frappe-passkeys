@@ -6,7 +6,7 @@ themselves is in [`configuration.md`](configuration.md).
 
 ## Supported versions
 
-| Branch | Supported | Why |
+| Frappe | Supported | Branch |
 |---|---|---|
 | **v15** | **v15.108.0 and newer** | Use `version-15`. |
 | **v16** | **v16.18.3 and newer** | Use `version-16`. |
@@ -46,8 +46,11 @@ authentication changes until you enable a mode in Passkey Settings — see the
 
 ### The `before_install` guard
 
-`before_install` (`passkeys/install.py`) refuses the install in one case. It runs before install
-so a refusal leaves **zero** site state.
+`before_install` (`passkeys/install.py`) refuses the install in two cases: a Frappe below the floor
+of its line (see [Supported versions](#supported-versions)), and a Frappe that ships its own passkey
+module. It runs before install so a refusal leaves **zero** site state.
+
+- **Version floor.** A Frappe below v15.108.0 (v15) or v16.18.3 (v16) is refused.
 
 - **Native-module refusal.** If the Frappe tree contains a `frappe.passkey` module, the install aborts
   with:
@@ -81,12 +84,16 @@ deployment:
   parent/registrable domain. If neither `host_name` nor Passkey RP ID resolves,
   enabling a mode fails validation. On multi-tenant shared-suffix hosting, the
   per-site host is the RP ID; it is never the shared base domain.
+  Set `host_name` to the site's `https://` address: scheme, host and optional port, with no path
+  (one trailing slash is fine). An IP address other than 127.0.0.1 gives no RP ID. An `http://`
+  `host_name` inside the RP ID makes every Passkey Settings save with a login mode on fail, even
+  with the https origin listed under Passkey Origins.
 
 - **The public host the browser sees must match the RP ID and origins.** Behind
   a reverse proxy or load balancer:
   - Terminate TLS at, and serve from, the public host that equals the RP ID.
     Passkeys require **HTTPS**; `http://` origins are rejected except
-    `http://localhost` while `developer_mode` is on.
+    `http://localhost` and `http://127.0.0.1` while `developer_mode` is on.
   - Ensure the browser reaches the site on exactly that host. The exact origin parsed from a
     compatible `host_name` is trusted automatically. **The RP ID never creates an implicit
     `https://<rp_id>` origin.** Add every other exact origin (including
@@ -102,9 +109,10 @@ deployment:
     [What the app trusts](security.md#what-the-app-trusts).
 
 If a request arrives on a host that is not among the configured origins, the
-begin ceremony fails closed, writes a structured log line
-(`passkeys: request host … not in configured origins`), and the Passkey Settings
-page shows a red mismatch banner — fail-closed is always diagnosable. See
+begin ceremony fails closed and writes an Error Log entry titled
+`passkeys: request host not in configured origins`, whose message names the request origin and the
+configured list. The Passkey Settings page shows a red mismatch banner when you open it from an
+address that isn't a configured origin. See
 [`operations.md`](operations.md) for the host-change playbook.
 
 ### Password-manager discovery (`/.well-known/passkey-endpoints`)
@@ -170,8 +178,10 @@ the freshly built asset map. (`bench build`'s own Redis invalidation can fail
 silently — if the UI looks stale after an upgrade, run
 `bench --site <site> clear-cache && bench --site <site> clear-website-cache`.)
 
-`bench migrate` runs the app's `after_migrate` hook, which syncs the User-form passkey section. An
-upgrade changes no settings; enabled modes stay enabled.
+`bench migrate` runs the app's patches and its `after_migrate` hook, which syncs the User-form
+passkey section. Enabled modes stay enabled. Patches only carry old values forward (a stored 0 for
+Maximum Passkeys per User or Re-authentication Window becomes 10 or 600, the values it already
+meant); the release's Upgrade notes list each such change.
 
 ## Disable vs uninstall
 
@@ -209,8 +219,9 @@ lockout cases, so you cannot strand your users by accident:
   their replacement sign-in methods before removal. If a user is locked out,
   follow [account recovery](recovery.md#a-user-lost-their-passkey) first.
 
-Once the guards pass, uninstall also deletes the app's per-user nudge state and the User-form
-passkey section, so a later reinstall is a clean slate. Cached challenge /
+Once the guards pass, uninstall also deletes each user's passkey state (prompt history, skips used,
+and any exemption from the passkey requirement) and the User-form passkey section, so a later
+reinstall is a clean slate. Cached challenge /
 grant / sudo state in Redis expires on its own.
 
 ### Credential export on uninstall
@@ -228,7 +239,7 @@ passkeys:   from passkeys.install import import_credentials; import_credentials(
 - **Where it lands.** The site's private files —
   `sites/<site>/private/files/passkeys-credentials-<timestamp>.json`. It is not a
   web-served public file. The export is skipped (no file, nothing printed) when
-  there are no credentials to save.
+  both tables are empty.
 - **Format and integrity.** The current format is schema version **2**, bound to the originating
   site name and authenticated with **HMAC-SHA256** using a key derived from that site's
   `encryption_key`. It is not portable to another site or to a replacement encryption key. The file
@@ -275,8 +286,10 @@ Turn on the same login mode(s) the site ran before. On a site that used only Pas
 Factor, turning on Login with Passkey here adds passwordless sign-in it never had. The RP ID and origins
 are not optional: rows restored under a different RP ID are stale and cannot authenticate there.
 A passkey-only handle cannot be restored unless it has a usable credential under the destination
-RP; the handle floor fails closed. If a row fails, the import restores nothing; repair the
-configuration and run it again. Restoring the original RP/origins makes retained enabled rows usable again. Blank stored RP IDs remain stale; there is no backfill or RP rewrite. By default,
+RP; the handle floor fails closed. If a row raises an error (for example the handle floor), the
+import restores nothing; fix the configuration and run it again. Rows of a missing or disabled user
+are listed under `rejected` while the other rows are restored, so check `credentials_rejected` and
+`handles_rejected`. Restoring the original RP/origins makes retained enabled rows usable again. Blank stored RP IDs remain stale; there is no backfill or RP rewrite. By default,
 `import_credentials` requires **both passkey tables to be empty**. This makes an
 accidental import into a live credential set fail before merging anything. `allow_existing=True` is
 an explicit, operator-reviewed merge mode, not an idempotency convenience: inspect handle ownership
