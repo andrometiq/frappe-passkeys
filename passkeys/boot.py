@@ -473,6 +473,7 @@ def get_draft_settings(draft) -> Document:
 	)
 	if not is_valid:
 		frappe.throw(frappe._("The unsaved enforcement settings could not be read."), frappe.ValidationError)
+	policy.validate_rp_id_shape(draft["passkey_rp_id"])
 	settings.update({field: value for field, value in draft.items() if field != "passkey_enforce_roles"})
 	settings.set("passkey_enforce_roles", [{"role": role} for role in draft["passkey_enforce_roles"]])
 	return settings
