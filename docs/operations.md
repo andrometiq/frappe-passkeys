@@ -210,7 +210,8 @@ Changes to **Passkey Settings** (who, when, old and new value) are in the form's
 
 Structured errors are in **Error Log**; filter its `method` (title) field for `passkeys:`. Rows
 logged by a refused request, Desk boot or a page render appear after up to 15 minutes, once the
-scheduler runs.
+scheduler runs. A failed publication of a `@passkey_protected` action's policy to the cache is the
+exception: it goes to `logs/passkeys.log` (the `passkeys` logger, at ERROR), not to Error Log.
 Grant audit lines are also written at INFO to the `passkeys` logger, outside the Activity Log
 transaction. Frappe's default log level drops INFO, so treat the Activity Log as the record
 unless you have raised that logger's level. Entries worth alerting on:
