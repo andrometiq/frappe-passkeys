@@ -15,9 +15,11 @@ from passkeys import state
 
 
 def rate_limit(*, limit: int, seconds: int, identifier_limit: int | None = None):
-	"""Keep core's per-address limit and add an endpoint-scoped IPv6 /64 counter. With
-	``identifier_limit``, each ``usr`` is also counted per address: retries of one login name stop at
-	``identifier_limit`` without spending the address's ``limit``, which still caps a user-name spray."""
+	"""Count every address in an endpoint-scoped counter of the app's own (an IPv6 address by its /64),
+	with core's per-address limit kept as a second layer: on v15 core keys its counter on the request's
+	``cmd``, which a caller can leave out or vary. With ``identifier_limit``, each ``usr`` is also
+	counted per address: retries of one login name stop at ``identifier_limit`` without spending the
+	address's ``limit``, which still caps a user-name spray."""
 
 	def decorate(function):
 		limited = core_rate_limit(limit=limit, seconds=seconds)(function)
@@ -32,8 +34,7 @@ def rate_limit(*, limit: int, seconds: int, identifier_limit: int | None = None)
 					identifier = str(frappe.form_dict.get("usr") or "").strip().casefold()
 					digest = hashlib.sha256(identifier.encode(errors="surrogatepass")).hexdigest()
 					_spend(f"{counter}:{bucket or address}:{digest}", identifier_limit, seconds)
-				if bucket:
-					_spend(f"{counter}:{bucket}", limit, seconds)
+				_spend(f"{counter}:{bucket or address}", limit, seconds)
 			return limited(*args, **kwargs)
 
 		return wrapper
@@ -43,7 +44,7 @@ def rate_limit(*, limit: int, seconds: int, identifier_limit: int | None = None)
 
 def _ipv6_bucket(address: str) -> str | None:
 	"""The /64 (or mapped IPv4) an IPv6 client counts under; ``None`` for IPv4 or an unparseable
-	``IP:port`` value, which core's per-address limit still counts."""
+	value, which counts as itself."""
 	if ":" not in address:
 		return None
 	try:

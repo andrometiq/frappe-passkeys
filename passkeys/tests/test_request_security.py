@@ -84,13 +84,16 @@ class RequestSecurityTest(IntegrationTestCase):
 
 	def test_a_login_name_spray_from_one_address_meets_the_address_limit(self):
 		"""Distinct login names from one IPv4 address, or from addresses rotated inside one IPv6
-		/64, share the address's 60 a minute: the per-name count never lifts the address limit."""
+		/64, share the address's 60 a minute: the per-name count never lifts the address limit. The
+		calls carry no, an empty or a zero ``cmd`` (an /api/v2 call sets none): v15's core limit keys
+		on ``cmd``, so only the app's own address counter holds them to 60."""
 		from passkeys import passkey
 
 		for attribute in ("request", "request_ip", "form_dict"):
 			self.addCleanup(setattr, frappe.local, attribute, getattr(frappe.local, attribute, None))
 		set_request(method="POST", path="/api/method/passkeys.passkey.login_with_password")
 		ipv4, prefix = _random_ipv4(), _random_ipv6_prefix()
+		cmds = ({}, {"cmd": ""}, {"cmd": 0})
 		sprays = {
 			"ipv4": ([ipv4] * 61, _random_ipv4()),
 			"ipv6 /64": ([f"{prefix}::{index:x}" for index in range(1, 62)], f"{_random_ipv6_prefix()}::1"),
@@ -98,13 +101,15 @@ class RequestSecurityTest(IntegrationTestCase):
 		with patch("frappe.get_cached_doc", return_value=frappe._dict(passkey_as_second_factor=0)):
 			for label, (addresses, other_address) in sprays.items():
 				with self.subTest(spray=label):
-					for address in addresses[:60]:
+					for index, address in enumerate(addresses[:60]):
 						frappe.local.request_ip = address
-						self._form(passkey.login_with_password, usr=frappe.generate_hash(length=10))
+						frappe.local.form_dict = frappe._dict(
+							usr=frappe.generate_hash(length=10), **cmds[index % 3]
+						)
 						with self.assertRaises(frappe.AuthenticationError):
 							passkey.login_with_password("someone", "password")
 					frappe.local.request_ip = addresses[60]
-					self._form(passkey.login_with_password, usr=frappe.generate_hash(length=10))
+					frappe.local.form_dict = frappe._dict(usr=frappe.generate_hash(length=10))
 					with self.assertRaises(frappe.RateLimitExceededError):
 						passkey.login_with_password("someone", "password")
 					frappe.local.request_ip = other_address

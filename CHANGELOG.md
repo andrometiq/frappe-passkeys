@@ -101,6 +101,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Security
 
+- Every guest endpoint's per-address limit is now counted by the app for IPv4 addresses too, as it
+  already was for IPv6, with core's limit kept as a second layer, so each limit counts the same on
+  v15 and v16.
 - **Passkey RP ID** accepts only letters, digits, hyphens and dots. A value with markup characters
   (`& < > " '`), an underscore, an empty label or a trailing dot is refused when it is entered, and
   the refusal no longer repeats the value. Write an international domain in its `xn--` form. The

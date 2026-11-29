@@ -270,9 +270,10 @@ fallback): a per-user failure counter locks after 5 failures for 15 minutes,
 independent of core's login tracker. The primary login leg keeps core's own
 protections only, to avoid an account-lockout denial of service.
 
-**Rate limits, keyed two ways.** Pre-session (guest) endpoints keep core's own
-`@rate_limit` decorator, which keys on **IP** — the only stable identity before a
-session exists. Every authenticated endpoint instead uses a **per-user** app
+**Rate limits, keyed two ways.** Pre-session (guest) endpoints are counted per **IP**, the
+only stable identity before a session exists, in an app counter (an IPv6 address by its /64),
+with core's own `@rate_limit` kept as a second layer. The app counter makes each limit count the
+same on every supported Frappe line. Every authenticated endpoint instead uses a **per-user** app
 counter (a session-user-keyed cache token), because core's IP keying would 429 a
 whole NAT'd office off one busy user and can't attribute abuse to an account. A
 guest ceremony can never reach the per-user endpoints, so the two classes don't
@@ -283,7 +284,7 @@ single-use state is consumed.
 `complete_uv_setup` re-checks that passwordless login is on before it spends a
 password attempt.
 
-*Guest / pre-session endpoints — core `@rate_limit`, IP-keyed:*
+*Guest / pre-session endpoints — IP-keyed (app counter, then core's `@rate_limit`):*
 
 | Endpoint | Limit |
 |---|---|
