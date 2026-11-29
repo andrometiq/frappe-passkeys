@@ -1,6 +1,8 @@
 {
   "middle": 0,
-  "deprecated": [],
+  "deprecated": [
+    "frappe.passkeys.manage.openManagerDialog"
+  ],
   "endpoints": {
     "passkeys.api.credentials.delete_credential": [
       "name"

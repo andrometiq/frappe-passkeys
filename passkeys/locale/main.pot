@@ -877,7 +877,7 @@ msgid "Flagged Reason"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:173
-#: passkeys/public/js/passkey_desk.bundle.js:391
+#: passkeys/public/js/passkey_desk.bundle.js:393
 #: passkeys/public/js/passkey_portal.bundle.js:331
 msgid "Follow your device's prompt to add a passkey…"
 msgstr ""
@@ -1100,7 +1100,7 @@ msgstr ""
 
 #. Label of a standard navbar item
 #. Type: Action
-#: passkeys/hooks.py passkeys/public/js/passkey_desk.bundle.js:200
+#: passkeys/hooks.py passkeys/public/js/passkey_desk.bundle.js:202
 #: passkeys/www/passkeys.html:14 passkeys/www/passkeys.html:19
 msgid "My Passkeys"
 msgstr ""
@@ -1328,7 +1328,7 @@ msgid "Passkey Settings"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:175
-#: passkeys/public/js/passkey_desk.bundle.js:394
+#: passkeys/public/js/passkey_desk.bundle.js:396
 #: passkeys/public/js/passkey_portal.bundle.js:333
 msgid "Passkey added."
 msgstr ""
@@ -1739,7 +1739,7 @@ msgstr ""
 msgid "Refusing to merge a credential export into live passkey data. Import into an empty installation, or pass allow_existing=True after reviewing conflicts."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:205
+#: passkeys/public/js/passkey_desk.bundle.js:207
 msgid "Reload"
 msgstr ""
 
@@ -2557,11 +2557,11 @@ msgstr ""
 msgid "Yes, change it"
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:280
+#: passkeys/public/js/passkey_desk.bundle.js:282
 msgid "You can add a passkey any time from My Passkeys in your user menu."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:279
+#: passkeys/public/js/passkey_desk.bundle.js:281
 msgid "You can add a passkey any time from My Settings: choose View Full Profile, then Passkeys."
 msgstr ""
 
@@ -2569,7 +2569,7 @@ msgstr ""
 msgid "You can add a passkey any time in My Account, under Passkeys."
 msgstr ""
 
-#: passkeys/public/js/passkey_desk.bundle.js:278
+#: passkeys/public/js/passkey_desk.bundle.js:280
 msgid "You can add a passkey any time in My Settings, under Passkeys."
 msgstr ""
 

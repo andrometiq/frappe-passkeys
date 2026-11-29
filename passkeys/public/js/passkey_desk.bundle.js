@@ -1,6 +1,6 @@
 // Desk credential management and enrollment prompts. Publishes `frappe.passkeys.manage`:
 //   renderCards(container, opts)        the caller's own cards
-//   openManagerDialog()                 the "My Passkeys" dialog
+//   openManagerDialog()                 the "My Passkeys" dialog (deprecated)
 //   addPasskey(opts)                    registration (frappe.passkeys.headless.register)
 //   refresh()                           re-render any live surface
 // At Desk boot it runs the enforcement gate / nudge / conditional create / upsell from
@@ -197,6 +197,8 @@
 	var managerDialog = null;
 	function openManagerDialog() {
 		if (!managerDialog) {
+			console.warn("frappe.passkeys.manage.openManagerDialog() is deprecated: link to /passkeys, or render " +
+				"renderCards(container, { root: container }) in your own dialog.");
 			var d = new frappe.ui.Dialog({ title: t("My Passkeys"), size: "large" });
 			var root = el("div", "passkey-manager");
 			d.$body.get(0).appendChild(root);

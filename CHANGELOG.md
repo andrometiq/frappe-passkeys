@@ -111,6 +111,12 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   field suggests a name. Adding a second passkey on a device that already holds one now says to use
   another phone or computer, or a security key.
 
+### Deprecated
+
+- `frappe.passkeys.manage.openManagerDialog()` goes in the next release that raises the middle
+  version number. Link to `/passkeys`, or call
+  `frappe.passkeys.manage.renderCards(container, { root: container })` inside your own dialog.
+
 ### Security
 
 - Every guest endpoint's per-address limit is now counted by the app for IPv4 addresses too, as it

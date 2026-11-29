@@ -29,7 +29,7 @@ building blocks it (and you, if you go lower-level) are built on.
 | `frappe.passkeys.headless` | The markup-free lifecycle API (below). |
 | `frappe.passkeys.confirm(action, params)` | Re-auth ("passkey signing") — resolve a single-use grant for a sensitive action. |
 | `frappe.passkeys.call(method, args)` | Call a `@passkey_protected` method, running the confirmation on demand. |
-| `frappe.passkeys.manage` | The **Desk-only** card renderers (`renderCards`, `openManagerDialog`, `addPasskey`, …). Not needed for a custom UI. |
+| `frappe.passkeys.manage` | The **Desk-only** card renderers (`renderCards`, `addPasskey`, …). Not needed for a custom UI. `openManagerDialog` is deprecated and goes in the next release that raises the middle number: link to `/passkeys`, or render `renderCards(container, { root: container })` in your own dialog. |
 | `frappe.passkeys_common` | Pure helpers: `detectCapabilities`, base64url, the L3 JSON shim, `mapDomException`, `LOGIN_STATES`, `createConfirmEngine`, … |
 | `frappe.passkeys_manage_common` | Pure helpers: `MANAGE_METHODS`, `credentialViewModel`, `providerFor`, the nudge/enforcement decisions. |
 
