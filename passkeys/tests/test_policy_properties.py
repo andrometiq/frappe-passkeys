@@ -142,6 +142,8 @@ class CanonicalWebOriginExamplesTest(unittest.TestCase):
 			"https://1.2.3.0x4",  # a hex number
 			"https://example.0x",
 			"https://10.0.0.5.",  # the number test ignores a trailing dot
+			"https://a\tb.example.com",  # urlsplit drops it, as a browser does; the RP ID refuses it
+			"https://a\nb.example.com",
 		):
 			with self.subTest(origin=origin):
 				self.assertIsNone(policy.canonical_web_origin(origin))
@@ -206,6 +208,9 @@ class CanonicalWebOriginExamplesTest(unittest.TestCase):
 			"a\ufe16b.com",  # NFKC gives "?"
 			"faß.de",
 			"a\u200db.com",
+			"a\tb.com",
+			"a\nb.com",
+			"a\rb.com",
 			"*.example.com",
 			"a%20b.com",
 			"a,b",

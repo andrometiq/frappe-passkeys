@@ -156,9 +156,10 @@ def canonical_host(raw: str) -> str | None:
 
 def canonical_web_origin(raw: str) -> str | None:
 	"""The browser-canonical ``scheme://host[:port]`` form (lower case, default port
-	dropped, as in ``clientDataJSON.origin``), or ``None``."""
+	dropped, as in ``clientDataJSON.origin``), or ``None``. A tab or line break inside it is
+	refused, as in the RP ID, though urlsplit would drop it."""
 	raw = (raw or "").strip()
-	if not raw:
+	if not raw or any(char in "\t\r\n" for char in raw):
 		return None
 	try:
 		parts = urlsplit(raw)
