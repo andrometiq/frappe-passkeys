@@ -45,7 +45,7 @@ A card marked **Synced** is saved in your Apple, Google or password-manager acco
 your other devices signed in to it. **Saved on one device only** means it stays on that one device.
 
 With two passkeys you can also turn on **Passkey-only sign-in**, which turns off password sign-in
-for your account.
+for your account. (It doesn't apply to the Administrator account, whose password keeps working.)
 
 ## Remove a passkey
 

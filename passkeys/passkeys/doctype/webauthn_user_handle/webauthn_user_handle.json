@@ -32,7 +32,7 @@
   },
   {
    "default": "0",
-   "description": "When on, this user can sign in only with a passkey: not with a password, email link or social login. It needs at least one enabled passkey. Untick it to let them use their other sign-in methods again, for example after they lose a device.",
+   "description": "When on, this user can sign in only with a passkey: not with a password, email link or social login. It needs at least one enabled passkey. It doesn't apply to Administrator, whose password still signs in. Untick it to let them use their other sign-in methods again, for example after they lose a device.",
    "fieldname": "passkey_only_login",
    "fieldtype": "Check",
    "in_list_view": 1,
@@ -40,7 +40,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-29 16:00:00.000000",
+ "modified": "2026-11-29 22:30:00.000000",
  "modified_by": "Administrator",
  "module": "Passkeys",
  "name": "WebAuthn User Handle",

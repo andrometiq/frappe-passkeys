@@ -35,8 +35,9 @@ Its signature counter went backwards, which can mean it was copied. By default i
 its owner gets an email. Turn on **Hard-fail on Sign Count Regression** to refuse such sign-ins.
 
 ### Passkey-only sign-in
-A per-user switch that turns off password, email-link and social sign-in for one account. Users turn
-it on in **My Passkeys** and need at least two passkeys to do so. A System Manager can turn it off
+A per-user switch that turns off password, email-link and social sign-in for one account while it
+has a usable passkey. It does not apply to Administrator: the Administrator password still signs in.
+Users turn it on in **My Passkeys** and need at least two passkeys to do so. A System Manager can turn it off
 from the user's **User** record (**Passkeys** section) or their **WebAuthn User Handle**.
 
 ### One more step for this passkey
