@@ -40,10 +40,14 @@ def clean_label(label: str) -> str:
 
 def clean_client_data_json(value: str) -> str:
 	"""A registration's client data as stored: re-encoded from the bytes the WebAuthn library
-	decodes it to (padding added, other characters dropped)."""
+	decodes it to (padding added, other characters dropped), or blank when it doesn't decode."""
 	if not value:
 		return value
-	return base64.urlsafe_b64encode(base64.urlsafe_b64decode(f"{value}===")).rstrip(b"=").decode()
+	try:
+		decoded = base64.urlsafe_b64decode(f"{value}===")
+	except ValueError:  # binascii.Error is one
+		return ""
+	return base64.urlsafe_b64encode(decoded).rstrip(b"=").decode()
 
 
 def as_inserted(row: dict) -> dict:

@@ -307,6 +307,32 @@ class TestCredentialExportImport(PinnedSiteRp, IntegrationTestCase):
 		self.assertGreaterEqual(summary["credentials_skipped"], 2)
 		self.assertEqual([line for line in summary["rejected"] if repr(user) in line], [])
 
+	def test_import_blanks_client_data_it_cannot_decode(self):
+		"""Client data stored before the upgrade that doesn't decode (a partial quantum, a
+		non-ASCII character) is stored blank, so one old row can't stop the import of the rest."""
+		client_data = base64.urlsafe_b64encode(b'{"type":"webauthn.create"}').rstrip(b"=").decode()
+		values = {"abcde": "", "\u00e9": "", client_data: client_data}
+		user = self._make_user()
+		credentials = {make_credential(user).credential_id_sha256: value for value in values}
+		make_handle(user)
+		path = install.export_credentials(self._export_path())
+		with open(path) as fh:
+			data = json.load(fh)
+		for row in data["credentials"]:
+			if row["credential_id_sha256"] in credentials:
+				row["client_data_json"] = credentials[row["credential_id_sha256"]]
+		self._dump(data, path)
+		frappe.db.delete("WebAuthn Credential", {"user": user})
+
+		summary = install.import_credentials(path, allow_existing=True)
+		self.assertEqual(summary["credentials_created"], 3)
+		self.assertEqual([line for line in summary["rejected"] if repr(user) in line], [])
+		for sha256, value in credentials.items():
+			stored = frappe.db.get_value(
+				"WebAuthn Credential", {"credential_id_sha256": sha256}, "client_data_json"
+			)
+			self.assertEqual(stored or "", values[value])
+
 	def test_allow_existing_rejects_weaker_existing_credential(self):
 		user = self._make_user()
 		cred = make_credential(user, sign_count=100)
