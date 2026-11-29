@@ -628,6 +628,32 @@ test("desk remove and rename show their result as a toast", async () => {
 	}
 });
 
+test("desk toasts show a passkey's label as text, never as markup", async () => {
+	const seen = watchResults();
+	const label = "<img src=x onerror=alert(1)>";
+	frappeObj.passkeys.call = () => Promise.resolve({});
+	frappeObj.warn = (title, body, proceed) => proceed();
+	global.fetch = (url, opts) => String(url).includes(M.MANAGE_METHODS.list)
+		? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ message: Object.assign({}, ONE_CARD, { credentials: [Object.assign({}, ONE_CARD.credentials[0], { label })] }) }) })
+		: normalFetch(url, opts);
+	frappeObj.boot = { passkeys: { enabled: true } };
+	try {
+		const root = fakeEl("div");
+		root.classList = { add() {} };
+		await frappeObj.passkeys.manage.renderCards(root, { root });
+		Dialog.instances.length = 0;
+		byClassName(root, "passkey-delete").click();
+		(Dialog.instances[0] || { opts: { primary_action() {} } }).opts.primary_action();
+		await tick(); await tick();
+		assert.deepStrictEqual(seen.alerts, [["Passkey “&lt;img src=x onerror=alert(1)&gt;” removed.", "green"]]);
+		assert.ok(!seen.alerts[0][0].includes("<img"), "no tag reaches show_alert's HTML");
+		assert.strictEqual(seen.spoken(), "Passkey “" + label + "” removed.", "the live region gets the text itself");
+	} finally {
+		seen.stop(); global.fetch = normalFetch;
+		delete frappeObj.passkeys.call; delete frappeObj.warn; delete frappeObj.boot;
+	}
+});
+
 test("desk impersonation: another user's inventory and enforcement recovery offer no write controls", async () => {
 	const view = { exempt: false, in_scope: true, credential_count: 0, grace_used: 1, grace_total: 3, grace_remaining: 2 };
 	global.fetch = (url, opts) => {

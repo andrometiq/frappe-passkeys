@@ -159,7 +159,7 @@ function rpImpactDialog(impact, value, siteOrigin) {
 	return {
 		title: outside ? __("Passkeys won't work with this domain") : __("Change the RP ID?"),
 		message: lines.map(function (line) { return frappe.passkeys_common.escapeHtml(line); }).join("<br>"),
-		cta: outside ? __("Use {0} anyway", [rpId]) : stop ? __("Yes, change it") : __("Change it"),
+		cta: outside ? frappe.passkeys_common.escapeHtml(__("Use {0} anyway", [rpId])) : stop ? __("Yes, change it") : __("Change it"),
 	};
 }
 

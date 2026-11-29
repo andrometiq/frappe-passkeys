@@ -112,6 +112,8 @@ test("an RP ID that leaves the site out says passkeys can't be turned on, and a 
 	assert.match(zeroBody, /^No one has a passkey for the current RP ID yet, so nothing stops working now\./);
 	assert.match(zeroBody, /4 passkey\(s\) of 1 user\(s\) made for new.example will work again/);
 	assert.equal(zeroCta, "Change it");
+	const [, , , markupCta] = confirmWith({ _passkey_server_site_origin: "https://erp.example.com", doc: { passkey_rp_id: "<b>x", passkey_origins: "" } }, { ...impact, stop: none, start: none, new_off: true });
+	assert.equal(markupCta, "Use &lt;b&gt;x anyway", "the button label is rendered as HTML, so the typed value is escaped");
 	const [, stopBody, , stopCta] = confirmWith({}, impact);
 	assert.match(stopBody, /invalidates every existing passkey/);
 	assert.equal(stopCta, "Yes, change it");

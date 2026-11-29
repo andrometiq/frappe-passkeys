@@ -162,8 +162,9 @@
 	function showFailure(title, err, fallback) {
 		frappe.msgprint({ title: title, message: escapeHtml((err && err.message) || fallback), indicator: "orange" });
 	}
+	// show_alert renders HTML, and messages carry labels and user ids: it gets them escaped.
 	function toast(message, indicator) {
-		frappe.show_alert({ message: message, indicator: indicator || "green" });
+		frappe.show_alert({ message: escapeHtml(message), indicator: indicator || "green" });
 		announce(message);
 	}
 
@@ -257,7 +258,7 @@
 			setBusy(true);
 			adminCall(method, args).then(function (next) {
 				paintEnforcementAdmin(container, user, next);
-				frappe.show_alert({ message: doneMessage(next), indicator: "green" });
+				toast(doneMessage(next));
 			}).catch(function () {
 				setBusy(false);
 				frappe.msgprint({ title: t("Passkeys"), message: t(M.COPY.enforceAdminFailed), indicator: "orange" });
