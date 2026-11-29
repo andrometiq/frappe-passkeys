@@ -178,6 +178,8 @@ class CanonicalWebOriginExamplesTest(unittest.TestCase):
 			"bücher.example",
 			"\uff45xample.com",  # fullwidth e
 			"a\u3002b.com",  # ideographic full stop
+			"a\ufe13b.com",  # NFKC gives ":", which urlsplit refuses in a host; IDNA 2003 keeps it
+			"a\ufe16b.com",  # NFKC gives "?"
 			"*.example.com",
 			"a%20b.com",
 			"a,b",

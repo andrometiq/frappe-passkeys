@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 16:34+0553\n"
-"PO-Revision-Date: 2026-11-29 16:34+0553\n"
+"POT-Creation-Date: 2026-11-29 16:44+0553\n"
+"PO-Revision-Date: 2026-11-29 16:44+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -427,7 +427,7 @@ msgstr ""
 msgid "Cannot disable username/password login while Passkey as Second Factor is the only passkey mode: enrolled users would have no way to sign in. Enable Login with Passkey or turn off Passkey as Second Factor in Passkey Settings first."
 msgstr ""
 
-#: passkeys/policy.py:59
+#: passkeys/policy.py:60
 #, python-brace-format
 msgid "Cannot enable passkeys because the WebAuthn dependencies could not be imported: {0}."
 msgstr ""
@@ -529,7 +529,7 @@ msgstr ""
 msgid "Conditional Create is off on this site."
 msgstr ""
 
-#: passkeys/policy.py:206
+#: passkeys/policy.py:209
 msgid "Configure at least one exact passkey origin or set this site's host_name within the RP ID scope."
 msgstr ""
 
@@ -837,7 +837,7 @@ msgstr ""
 msgid "Enter your password to confirm this."
 msgstr ""
 
-#: passkeys/policy.py:62
+#: passkeys/policy.py:63
 #, python-brace-format
 msgid "Error output: {0}"
 msgstr ""
@@ -944,17 +944,17 @@ msgstr ""
 msgid "Impossible passkey backup state."
 msgstr ""
 
-#: passkeys/policy.py:295
+#: passkeys/policy.py:298
 #, python-brace-format
 msgid "Invalid Trusted App Origin {0}: only android:apk-key-hash:<hash> entries are supported. iOS needs no entry here; configure the exact HTTPS origin asserted by the iOS app under Passkey Origins."
 msgstr ""
 
-#: passkeys/policy.py:300
+#: passkeys/policy.py:303
 #, python-brace-format
 msgid "Invalid Trusted App Origin {0}: the hash must be an unpadded base64url SHA-256 of the app-signing certificate (43 characters from A-Z a-z 0-9 - _). Use Google's Play app-signing certificate, not the upload key."
 msgstr ""
 
-#: passkeys/policy.py:220
+#: passkeys/policy.py:223
 #, python-brace-format
 msgid "Invalid passkey origin {0}: write each origin as scheme://host[:port] on its own line, with no path, where the host is a host name such as login.example.com, not an IP address or a wildcard."
 msgstr ""
@@ -1290,7 +1290,7 @@ msgstr ""
 msgid "Opening verification-code sign-in..."
 msgstr ""
 
-#: passkeys/policy.py:231
+#: passkeys/policy.py:234
 #, python-brace-format
 msgid "Origin {0} cannot use RP ID {1}: its host must equal the RP ID or be a subdomain of it. Serving multiple unrelated domains requires Related Origin Requests, which is deferred."
 msgstr ""
@@ -1326,7 +1326,7 @@ msgstr ""
 msgid "Passkey RP ID"
 msgstr ""
 
-#: passkeys/policy.py:98
+#: passkeys/policy.py:99
 msgid "Passkey RP ID must be a bare host name such as example.com, with no scheme, port or path, and not an IP address or a wildcard."
 msgstr ""
 
@@ -1432,7 +1432,7 @@ msgstr ""
 msgid "Passkey not required"
 msgstr ""
 
-#: passkeys/policy.py:227
+#: passkeys/policy.py:230
 #, python-brace-format
 msgid "Passkey origin {0} must use HTTPS (http is allowed only for localhost while developer mode is on)"
 msgstr ""
@@ -2729,17 +2729,17 @@ msgstr ""
 msgid "the Administrator password"
 msgstr ""
 
-#: passkeys/policy.py:49
+#: passkeys/policy.py:50
 #, python-brace-format
 msgid "the Python child process could not start: {0}"
 msgstr ""
 
-#: passkeys/policy.py:52
+#: passkeys/policy.py:53
 #, python-brace-format
 msgid "the dependency check exited with status {0}"
 msgstr ""
 
-#: passkeys/policy.py:45
+#: passkeys/policy.py:46
 #, python-brace-format
 msgid "the dependency check timed out after {0} seconds"
 msgstr ""

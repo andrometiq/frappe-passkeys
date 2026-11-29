@@ -10,6 +10,7 @@ import importlib.util
 import re
 import subprocess
 import sys
+import unicodedata
 from urllib.parse import urlsplit
 
 import frappe
@@ -131,6 +132,8 @@ def canonical_host(raw: str) -> str | None:
 	"""``raw`` as a lower-case ASCII host name (an international one in its ``xn--`` form),
 	or ``None`` for an IP address other than 127.0.0.1, a character no host name has (markup
 	included) or an empty label. The RP ID and the origins share it, so they agree."""
+	if any(char in "/?#@:" for char in unicodedata.normalize("NFKC", raw)):  # as urlsplit refuses
+		return None
 	try:
 		host = raw.encode("idna").decode("ascii").lower()
 	except UnicodeError:
