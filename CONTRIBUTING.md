@@ -22,9 +22,13 @@ enforcement, and a test for every behaviour.
 # Pick the branch you are targeting: develop, version-16, or version-15
 bench get-app --branch develop https://github.com/Andrometiq/frappe-passkeys
 bench --site <site> install-app passkeys
+bench --site <site> set-config allow_tests 1 --parse   # the test runners refuse without it
 cd apps/passkeys
 pre-commit install
 ```
+
+The Cypress suite also needs `bench --site <site> set-config developer_mode 1 --parse`. Without
+`allow_tests` the server wrapper below reports "missing or unrecognized unittest run summary".
 
 Run the suites before you push. CI runs the server and Cypress suites against each reviewed, pinned
 Frappe commit (v15, v16, and develop). The daily Upstream Drift workflow runs `develop` against the
@@ -47,7 +51,8 @@ a single spec still runs.
 The Quickstart spec opens the site at `http://localhost:<port>`, so the bench must serve the test
 site for any host name: run `bench use <site>` before `bench start`. Set the test site's `host_name`
 to the address Cypress opens (CI uses `http://test_site:8000`): an `http://` origin is trusted only
-as the site's own `host_name` origin, or as `http://localhost` under `developer_mode`.
+as the site's own `host_name` origin, or as `http://localhost` or `http://127.0.0.1` under
+`developer_mode`.
 
 The server wrapper compares committed settings and test fixtures with the site's baseline before
 the run and names any changes. It checks cleanup even when tests fail and preserves the suite's
@@ -96,7 +101,7 @@ invariants keep it safe:
 - **It adds no skip-verification path.** Nothing touches `engine.py`; the authenticator emits
   spec-valid payloads that pass the *unmodified* verifier, so a tampered assertion is still rejected.
 - **It skips only the save checks.** A ceremony still trusts a stored origin only when a save would
-  accept it (HTTPS, or `http://localhost` under `developer_mode`), plus the site's own `host_name`
+  accept it (HTTPS, or `http://localhost` and `http://127.0.0.1` under `developer_mode`), plus the site's own `host_name`
   origin; the ceremony-time `expected_origin` check the verifier enforces is fully intact.
 
 **Only on a local or CI bench.** A passkey enrolled through `fake_webauthn.enroll` uses a key
@@ -123,7 +128,7 @@ it never needs a force-push):
 git merge -s ours version-15 version-16 -m "chore: join release lines"   # on develop, keeps develop's tree
 git checkout -B version-15 develop   # then set __version__ = "15.x.y" and frappe = ">=15.108.0,<16.0.0"; commit "chore(release): 15.x.y"
 git checkout -B version-16 develop   # then set __version__ = "16.x.y" and frappe = ">=16.18.3,<17.0.0"; commit "chore(release): 16.x.y"
-bash .github/helper/aaguid_freshness.sh   # provider names fresh enough to ship (docs/aaguid-map.md)
+bash .github/helper/aaguid_freshness.sh   # provider names fresh enough to ship (docs/aaguid-map.md); needs `gh auth login`
 bash .github/helper/public_api_release_check.sh "$(git describe --tags --abbrev=0 --match 'v16.*' version-16)" 16.x.y   # public API kept, or retired as RELEASES.md says
 # Release audit steps 1 and 3-6 (see Releases) on the two release commits; push only if they pass
 git push origin develop version-15 version-16
@@ -229,7 +234,8 @@ that's asked.
 Only maintainers publish releases. A green test run is necessary but not sufficient: tag only
 after the [release audit](#release-audit) says GO. Refresh the provider-name snapshot first
 (`python3 scripts/refresh_aaguid_map.py`, [`docs/aaguid-map.md`](docs/aaguid-map.md)) and run
-`.github/helper/aaguid_freshness.sh` before pushing the release branches; their CI runs it again
+`.github/helper/aaguid_freshness.sh` before pushing the release branches (it calls the GitHub API
+through `gh`: sign in with `gh auth login` first); their CI runs it again
 and fails when the snapshot misses an upstream change older than 30 days.
 
 Pick the version number by [RELEASES.md](RELEASES.md#what-a-version-number-means).
@@ -256,8 +262,8 @@ release again and audit the new hashes.
 
 1. The working tree is clean, and `git diff develop version-15` and `git diff develop version-16`
    each show only that line's version number and Frappe range.
-2. After the push: every CI job passed on both exact commits (a run for an earlier commit doesn't
-   count). CI runs every gate in [Development setup](#development-setup).
+2. After the push: every CI job passed on both exact commits, and the App assets workflow built
+   the archive for each (a run for an earlier commit doesn't count). CI runs every gate in [Development setup](#development-setup).
 3. A full scan of the history being published finds no secrets and no personal data (for secrets,
    `gitleaks git --redact --log-opts=--all`, the scan CI runs after the push).
 4. A reviewer who wrote none of it reviews the whole diff since the last release tag. For changes
