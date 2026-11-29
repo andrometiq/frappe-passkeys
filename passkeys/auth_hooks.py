@@ -6,6 +6,9 @@ the final login veto, the forced password reset of the app's sign-in steps, the 
 password-grant guard and the System Settings guard. On the every-login and System Settings save
 paths, so this module must not import ``webauthn``."""
 
+import functools
+import inspect
+
 import frappe
 from frappe import _
 from frappe.utils import cint
@@ -88,17 +91,29 @@ def get_password_login_restrictions(user: str) -> set[str]:
 
 def reset_expired_password(login_manager, user: str) -> bool:
 	"""Core's forced password reset, for the app's sign-in steps where a session would be minted,
-	after every factor. True when it applies: no session, and the link goes out as this Frappe's
-	own login sends it, by email from v16 and in ``redirect_to`` before."""
+	after every factor. True when it applies: no session, and the link goes out as the site's own
+	Frappe login sends it, by email from Frappe 16.36 and in ``redirect_to`` before."""
 	login_manager.user = user
 	if not login_manager.force_user_to_reset_password():
 		return False
-	emailed = install.frappe_version()[0] >= 16
+	emailed = _is_reset_link_emailed()
 	link = frappe.get_doc("User", user)._reset_password(send_email=emailed, password_expired=True)
 	frappe.local.response["message"] = "Password Reset"
 	if not emailed:
 		frappe.local.response["redirect_to"] = link
 	return True
+
+
+@functools.cache
+def _is_reset_link_emailed() -> bool:
+	"""Whether core's ``LoginManager.login`` emails the reset link (Frappe 16.36 on) instead of
+	returning it. No name or signature marks the difference, so this reads the method's source,
+	once per process: the releases that return the link are frozen code holding the
+	``_reset_password(send_email=False`` call; any other login, a later refactor too, gets the email."""
+	from frappe.auth import LoginManager
+
+	source = "".join(inspect.getsource(LoginManager.login).split())
+	return "_reset_password(send_email=False" not in source
 
 
 def guard_oauth_password_grant(doc, method=None):

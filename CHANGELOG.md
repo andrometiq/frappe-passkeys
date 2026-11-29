@@ -201,9 +201,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   from the bytes that were verified.
 - With System Settings **Force User to Reset Password** on, the app's own sign-in steps reset an
   expired password only after every factor: a passkey holder gets the reset after the passkey, in
-  place of the session, where before it came after the password alone. On Frappe v16 and later the
-  reset link is now emailed to the user, as Frappe's own sign-in sends it, instead of being returned
-  in the response.
+  place of the session, where before it came after the password alone. The reset link now goes out
+  as the site's own Frappe sign-in sends it: emailed to the user from Frappe 16.36, instead of being
+  returned in the response.
 - A user with **Passkey-only sign-in** on can finish a password reset: the password changes and no
   session starts, as for a passkey second-factor user, and the user signs in with a passkey. Before,
   the reset was refused at its last step and the password stayed unchanged.

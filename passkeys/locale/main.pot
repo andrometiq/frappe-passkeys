@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-30 01:57+0553\n"
-"PO-Revision-Date: 2026-11-30 01:57+0553\n"
+"POT-Creation-Date: 2026-11-30 02:43+0553\n"
+"PO-Revision-Date: 2026-11-30 02:43+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -403,11 +403,11 @@ msgstr ""
 msgid "Cancel sign-in"
 msgstr ""
 
-#: passkeys/auth_hooks.py:234
+#: passkeys/auth_hooks.py:249
 msgid "Cannot disable Two Factor Authentication: it is the structural backstop for Passkey as Second Factor. The final login veto remains fail-closed, but the required defence-in-depth floor would be lost. Disable 'Passkey as Second Factor' in Passkey Settings first."
 msgstr ""
 
-#: passkeys/auth_hooks.py:219
+#: passkeys/auth_hooks.py:234
 msgid "Cannot disable username/password login while Passkey as Second Factor is the only passkey mode: enrolled users would have no way to sign in. Enable Login with Passkey or turn off Passkey as Second Factor in Passkey Settings first."
 msgstr ""
 
@@ -438,12 +438,12 @@ msgstr ""
 msgid "Cannot save: this would leave no passkey-capable login mode enabled while these users have passkey-only sign-in: {0}. Keep a passkey login mode enabled, or turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 msgstr ""
 
-#: passkeys/install.py:167
+#: passkeys/install.py:163
 #, python-brace-format
 msgid "Cannot uninstall passkeys: these users have passkey-only sign-in and would be locked out: {0}. Turn off 'Passkey-only sign-in' on their WebAuthn User Handle records first (WebAuthn User Handle list in Desk, or bench console)."
 msgstr ""
 
-#: passkeys/install.py:159
+#: passkeys/install.py:155
 msgid "Cannot uninstall passkeys: username/password login is disabled and no other login method (Social Login, LDAP, Login with Email Link) is enabled. Enable one in System Settings first."
 msgstr ""
 
@@ -1700,7 +1700,7 @@ msgstr ""
 msgid "Password sign-in is enabled."
 msgstr ""
 
-#: passkeys/auth_hooks.py:116
+#: passkeys/auth_hooks.py:131
 msgid "Password sign-in is not allowed for this account. Sign in using the site's login page."
 msgstr ""
 
@@ -1765,7 +1765,7 @@ msgstr ""
 msgid "Re-authentication Window (Seconds)"
 msgstr ""
 
-#: passkeys/install.py:308
+#: passkeys/install.py:304
 msgid "Refusing to merge a credential export into live passkey data. Import into an empty installation, or pass allow_existing=True after reviewing conflicts."
 msgstr ""
 
@@ -2132,7 +2132,7 @@ msgstr ""
 msgid "The passkey “{0}” was removed from your account on {1} and no longer works there. If your phone, computer or password manager still lists it, delete it there too. If you didn't expect this, contact your administrator."
 msgstr ""
 
-#: passkeys/install.py:53
+#: passkeys/install.py:49
 #, python-brace-format
 msgid "The passkeys app needs Frappe {0} or later on this line; this site runs {1}."
 msgstr ""
@@ -2157,15 +2157,15 @@ msgstr ""
 msgid "The user of a WebAuthn User Handle can never change."
 msgstr ""
 
-#: passkeys/install.py:66
+#: passkeys/install.py:62
 msgid "This Frappe installation serves passkeys natively (frappe.passkey). The passkeys app is an upgrade vehicle for sites that predate the native implementation — it cannot be freshly installed on top of it."
 msgstr ""
 
-#: passkeys/auth_hooks.py:60
+#: passkeys/auth_hooks.py:63
 msgid "This account requires a passkey after the password. Please sign in from the passkey login form."
 msgstr ""
 
-#: passkeys/auth_hooks.py:72
+#: passkeys/auth_hooks.py:75
 msgid "This account signs in with a passkey. Please use your passkey to continue."
 msgstr ""
 
@@ -2196,7 +2196,7 @@ msgstr ""
 msgid "This device can't use passkeys yet — sign in with your password instead."
 msgstr ""
 
-#: passkeys/install.py:419
+#: passkeys/install.py:415
 #, python-brace-format
 msgid "This export restores passkey-only user(s) ({0}), but no passkey login mode is enabled on this site. Enable 'Login with Passkey' in Passkey Settings before importing, or those users would be locked out."
 msgstr ""
@@ -2246,7 +2246,7 @@ msgstr ""
 msgid "This passkey was saved without a fingerprint, face or PIN check. Enter your account password once; after that, the passkey alone signs you in."
 msgstr ""
 
-#: passkeys/install.py:436
+#: passkeys/install.py:432
 msgid "This site has no encryption_key; a credential export cannot be authenticated."
 msgstr ""
 
@@ -2751,7 +2751,7 @@ msgstr ""
 msgid "the dependency check timed out after {0} seconds"
 msgstr ""
 
-#: passkeys/install.py:446
+#: passkeys/install.py:442
 #, python-brace-format
 msgid "{0} belongs to a different site."
 msgstr ""
@@ -2766,22 +2766,22 @@ msgstr ""
 msgid "{0} can then sign in with any other method their account has, such as a password or an email link, where this site allows them. This doesn't set a password. Make sure it's really them first: a lost-device story is also how attackers get an administrator to weaken an account."
 msgstr ""
 
-#: passkeys/install.py:451
+#: passkeys/install.py:447
 #, python-brace-format
 msgid "{0} failed credential-export integrity verification."
 msgstr ""
 
-#: passkeys/install.py:456
+#: passkeys/install.py:452
 #, python-brace-format
 msgid "{0} has an invalid credential-export structure."
 msgstr ""
 
-#: passkeys/install.py:458
+#: passkeys/install.py:454
 #, python-brace-format
 msgid "{0} has inconsistent credential-export counts."
 msgstr ""
 
-#: passkeys/install.py:449
+#: passkeys/install.py:445
 #, python-brace-format
 msgid "{0} has no supported export signature."
 msgstr ""
@@ -2791,7 +2791,7 @@ msgstr ""
 msgid "{0} is disabled and can't be used to sign in."
 msgstr ""
 
-#: passkeys/install.py:442
+#: passkeys/install.py:438
 #, python-brace-format
 msgid "{0} is not a passkeys credential export."
 msgstr ""
@@ -2831,7 +2831,7 @@ msgstr ""
 msgid "{0} passkey(s) of {1} user(s) will stop working on this site."
 msgstr ""
 
-#: passkeys/install.py:444
+#: passkeys/install.py:440
 #, python-brace-format
 msgid "{0} uses an unsupported passkeys export version."
 msgstr ""

@@ -68,6 +68,14 @@ stopped waiting. If this browser was already signed in by then, the page takes y
 Try again. If it keeps happening, tell your administrator. Administrators: look for slow requests
 to `verify_second_factor` or `complete_uv_setup` in the web server logs.
 
+### Please setup default outgoing Email Account from Tools > Email Account
+
+Frappe's message, at sign-in, for a user whose password has expired (System Settings **Force User
+to Reset Password**). From Frappe 16.36 the reset link is emailed, so this step needs an outgoing
+Email Account, as Frappe's own sign-in does.
+
+Administrators: set up an outgoing Email Account, then have the user sign in again.
+
 ### One more step for this passkey
 
 This passkey was added without a fingerprint, face, PIN or screen-lock check, so it can't sign in

@@ -160,8 +160,8 @@ ceremonies use Frappe core's `get_encryption_key()`, which creates and saves a k
 
 Under System Settings **Force User to Reset Password**, the app's own sign-in steps reset an
 expired password only after every factor, in place of the session: on the plain-password arm, or
-after the passkey of the two-step sign-in. On Frappe v16 and later the reset link is emailed to the
-user, as Frappe's own sign-in sends it.
+after the passkey of the two-step sign-in. The reset link goes out as the site's own Frappe sign-in
+sends it: emailed to the user from Frappe 16.36, in the response before.
 
 **Password-reset keys rotate a password but do not satisfy a passkey factor.** Frappe core calls
 `login_as` after a successful reset. For an enrolled second-factor user, the app lets the reset

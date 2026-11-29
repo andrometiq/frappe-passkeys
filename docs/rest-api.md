@@ -158,8 +158,8 @@ login name at one IP. Guest.
   `"Logged In"` (System Users) or `"No App"` (Website Users), with `home_page`. An expired
   password (System Settings **Force User to Reset Password**) gets `message: "Password Reset"` and
   no session, but only on the plain arm; a passkey holder gets it from `verify_second_factor`, after
-  the passkey. On Frappe v16 and later the reset link is emailed to the user; on v15 it is in
-  `redirect_to`.
+  the passkey. The reset link goes out as the site's own Frappe login sends it: emailed to the user
+  from Frappe 16.36, in `redirect_to` before.
 - **Errors**: `AuthenticationError` (401, incl. mode-off and bad password — uniform,
   "wrong password ⇒ no challenge"). Under **Disable Username/Password Login** it answers
   `AuthenticationError` ("Password sign-in is turned off for this site.").
@@ -171,8 +171,8 @@ Leg 2: verify the step-up assertion, re-authenticate, mint the session. Source:
 
 - **Args**: `state_id` (the leg-1 `tmp_id`), `credential` (assertion JSON).
 - **Success** `200`: the core login envelope (session minted); for an expired password,
-  `message: "Password Reset"` instead, and no session. On Frappe v16 and later the reset link is
-  emailed to the user; on v15 it is in `redirect_to`.
+  `message: "Password Reset"` instead, and no session. The reset link goes out as the site's own
+  Frappe login sends it: emailed to the user from Frappe 16.36, in `redirect_to` before.
 - **Errors**: on a recoverable failure the `401 CeremonyExpired` body **re-arms** —
   it carries a fresh `state_id` + `verification.options` (three attempts total: the initial
   attempt plus at most two re-arms); their
