@@ -76,6 +76,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Fixed
 
+- After the passkey prompt that opens with the two-step sign-in dialog closes or is refused, the
+  dialog says no passkey was used and how to try again. On the portal, the confirmation's progress
+  and failure messages now show inside its dialog, where screen readers hear them, instead of in the
+  page's live region that the dialog hides; a finished confirmation clears that region.
 - Desk now shows a toast when a passkey is added, renamed or removed, or passkey-only sign-in
   changes, and says when the passkey prompt was closed. The passkey-required prompt shows progress,
   a closed prompt and errors inside itself instead of a message over it.

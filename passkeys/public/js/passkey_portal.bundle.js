@@ -129,6 +129,8 @@
 					freshModal();
 					pendingReject = reject;
 					appendConfirmationContext(modal.body, opts);
+					// The prompt's progress and failures, inside the aria-modal dialog (outside it they're pruned).
+					(modal.msg = modal.body.appendChild(el("div", "passkey-confirm-msg"))).setAttribute("aria-live", "polite");
 					modal.actions.appendChild(M.button("primary", t("Confirm with passkey"), function () { settle(resolve, "passkey"); }));
 					if (opts.canPassword) {
 						modal.actions.appendChild(M.button("default", t("Use your password instead"), function () { settle(resolve, "password"); }));
@@ -156,7 +158,7 @@
 					var error = el("div", "passkey-confirm-msg", passwordMessage);
 					error.setAttribute("role", "alert");
 					error.setAttribute("aria-live", "assertive");
-					modal.body.appendChild(error);
+					modal.msg = modal.body.appendChild(error);
 					modal.actions.innerHTML = "";
 					function submit() {
 						var value = input.value;
@@ -171,7 +173,7 @@
 					setTimeout(function () { input.focus(); }, 0);
 				});
 			},
-			announce: announce,
+			announce: function (message) { if (modal && modal.msg) modal.msg.textContent = message; else announce(message); },
 			busy: function () {},
 			passwordError: function (message) {
 				passwordMessage = message;
@@ -179,6 +181,8 @@
 				if (box) box.textContent = message;
 			},
 			done: function () {
+				var region = document.getElementById(C.LIVE_REGION_ID);
+				if (region) region.textContent = ""; // nothing stale stays in the page's live region
 				pendingReject = null;
 				cancelCeremony = null;
 				if (!modal) return;

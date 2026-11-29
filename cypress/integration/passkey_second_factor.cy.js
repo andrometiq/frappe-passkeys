@@ -105,7 +105,7 @@ chromium_only("password → passkey second factor", () => {
 		cy.assert_logged_user(SF_USER);
 	});
 
-	it("keeps the dialog silent when the browser refuses the automatic sheet, and the OTP fallback completes sign-in", () => {
+	it("says how to try again when the browser refuses the automatic sheet, and the OTP fallback completes sign-in", () => {
 		let fallbackTmpId;
 		cy.intercept_frappe_method("passkeys.passkey.fallback_to_otp", "fallback_otp");
 		cy.intercept_frappe_method("login", "core_otp", (req, body) => {
@@ -129,7 +129,9 @@ chromium_only("password → passkey second factor", () => {
 		});
 		cy.window().its("__passkey_sf_gets").should("eq", 1);
 		cy.get(".passkey-dialog").should("be.visible");
-		cy.get(".passkey-dialog .passkey-dialog-error").should("have.text", "");
+		cy.get(".passkey-dialog .passkey-dialog-error")
+			.should("have.text", "No passkey was used. To try again, choose Use a passkey.")
+			.and("have.class", "passkey-dialog-error--progress");
 		cy.contains(".passkey-dialog button", "Use a passkey").should("be.visible").and("not.be.disabled");
 		// the secondary action exists only because passkey_2fa_allow_otp_fallback
 		// is on AND the user is OTP-capable (server-gated).

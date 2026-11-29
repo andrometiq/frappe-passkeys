@@ -101,7 +101,7 @@ test("second factor: the passkey sheet opens when the dialog does, with no click
 	assert.deepStrictEqual(states, ["state-auto"], "the assertion was verified without a click");
 });
 
-test("second factor: a refused or cancelled automatic sheet leaves today's dialog, silently", async () => {
+test("second factor: a refused or cancelled automatic sheet keeps the dialog and says how to try again, as progress, not an error", async () => {
 	for (const name of ["NotAllowedError", "SecurityError"]) {
 		let gets = 0;
 		install({
@@ -114,8 +114,10 @@ test("second factor: a refused or cancelled automatic sheet leaves today's dialo
 		const { root, primary } = lastDialog();
 		await tick(); await tick();
 		assert.strictEqual(gets, 1, name + ": the automatic sheet was tried");
-		assert.strictEqual(root.querySelector(".passkey-dialog-error").textContent, "", name + ": no error text");
-		assert.deepStrictEqual(announced, [], name + ": nothing announced for a prompt the browser may never show");
+		const line = root.querySelector(".passkey-dialog-error");
+		assert.strictEqual(line.textContent, "No passkey was used. To try again, choose Use a passkey.", name);
+		assert.ok(line.className.includes("passkey-dialog-error--progress"), name + ": not painted as an error");
+		assert.deepStrictEqual(announced, [], name + ": the dialog's own line speaks it, not the page's live region");
 		assert.strictEqual(global.document.body.appended.length, before + 1, name + ": only this dialog opened");
 		const labels = lastDialogButtons().map((b) => b.textContent);
 		assert.ok(labels.includes("Use a passkey") && labels.includes("Use a verification code instead"),

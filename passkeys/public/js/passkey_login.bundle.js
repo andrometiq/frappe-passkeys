@@ -533,15 +533,12 @@
 			ctxState: ctxState,
 		});
 		openDialog(dlg);
-		// The sheet opens without a click; a refused or cancelled try leaves the dialog as it is.
+		// The sheet opens without a click; a refused or cancelled try leaves the dialog open and says so.
 		usePasskey(dlg.root, dlg.close, ctxState, true);
 
 		function usePasskey(root, close, ctxState, isAutomatic) {
 			if (root._passkeyOtpPending) return;
-			if (ctxState.ceremonyPending) {
-				if (!isAutomatic) announce(t("Waiting for your passkey."));
-				return;
-			}
+			if (ctxState.ceremonyPending) { if (!isAutomatic) announce(t("Waiting for your passkey.")); return; }
 			ctxState.ceremonyPending = true;
 			// Closing the dialog or choosing the code cancels the request; its assertion is dropped.
 			var request = ctxState.request = new AbortController();
@@ -583,7 +580,8 @@
 				.catch(function (err) {
 					ctxState.ceremonyPending = false;
 					dlg.setLocked(false);
-					if (isAutomatic || request.signal.aborted) return;
+					if (request.signal.aborted) return;
+					if (isAutomatic) return setDialogError(root, t("No passkey was used. To try again, choose Use a passkey."), true);
 					var m = C.mapDomException(err);
 					if (m.code === "not_supported") {
 						close();

@@ -244,6 +244,22 @@ test("portal confirm: the lead is a sentence whatever the action's label", async
 	await assert.rejects(password, (err) => err.code === C.CONFIRM_CODES.USER_CANCELLED);
 });
 
+test("portal confirm: the passkey prompt's progress shows inside the dialog, not in the page's live region outside it", async () => {
+	global.document = bannerDoc();
+	C.announce(global.document, "That password wasn't right. Try again.");
+	const region = () => findNode(global.document.body, (n) => n.id === C.LIVE_REGION_ID);
+	const ui = mod.makeConfirmUI();
+	const choice = ui.chooseMethod({ action: "myapp.pay", actionLabel: "Pay invoice" });
+	const box = findNode(global.document.body, (n) => n.className === "passkey-confirm-msg");
+	assert.strictEqual(box.getAttribute("aria-live"), "polite");
+	ui.announce("Waiting for your passkey…");
+	assert.strictEqual(box.textContent, "Waiting for your passkey…");
+	assert.strictEqual(region().textContent, "That password wasn't right. Try again.", "nothing goes to the region the aria-modal dialog hides");
+	choice.catch(() => {});
+	ui.done();
+	assert.strictEqual(region().textContent, "", "done leaves nothing stale on the page");
+});
+
 test("portal confirm: direct password route opens and Esc rejects instead of hanging", async () => {
 	global.document = makeDoc();
 	const ui = mod.makeConfirmUI();
