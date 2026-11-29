@@ -408,13 +408,28 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(cint(result["enforcement_state"]["grace_used"]), 0)
 		self.assertFalse(frappe.db.exists("DefaultValue", {"defkey": f"{user}_passkey_enforce"}))
 
+	def test_an_escape_from_the_required_prompt_under_degrade_is_recorded_and_emails_no_one(self):
+		self._set(passkey_enforce_grace_logins=0)
+		user = self._user()
+		sign_in(user)
+		with (
+			patch.object(notifications, "_system_manager_emails", return_value=["mgr@example.com"]),
+			patch("frappe.sendmail") as mock_send,
+		):
+			passkey.record_enforcement("incapable")
+		mock_send.assert_not_called()
+		sign_in("Administrator")
+		self.assertEqual(
+			activity_log_count({"user": user, "content": "passkeys:enforce_incapable_device"}), 1
+		)
+
 	def test_blocking_incapable_report_is_still_applicable(self):
 		self._set(passkey_enforce_grace_logins=0, passkey_enforce_incapable="Block + Notify Admin")
 		user = self._user()
 		sign_in(user)
 		with patch.object(notifications, "record_enforcement_incapable") as report_incapable:
 			passkey.record_enforcement("incapable")
-		report_incapable.assert_called_once_with(user)
+		report_incapable.assert_called_once_with(user, notify_admins=True)
 
 	def test_incapable_under_block_notify_records_admin_advisory(self):
 		self._set(passkey_enforce_incapable="Block + Notify Admin")
@@ -430,7 +445,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 
 	def test_incapable_admin_advisory_is_deduped_within_the_window(self):
 		# A single incapable user must not flood admins: the client once-guard resets per
-		# page load, so the server dedups the email to one per user per 24h — but the
+		# browser session, so the server dedups the email to one per user per 24h — but the
 		# Activity Log risk event (telemetry) still records on every report.
 		self._set(passkey_enforce_incapable="Block + Notify Admin")
 		user = self._user()

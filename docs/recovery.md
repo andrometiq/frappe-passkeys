@@ -139,9 +139,10 @@ of the app. Pick the least drastic step that fits:
 
 1. **They said "I can't set one up here."** With the default *Device cannot create a passkey*
    (**Degrade to Nudge**) the prompt already let them through as a dismissible nudge (or silently
-   when opted out, capped or cooling down), without emailing administrators. Only **Block + Notify
-   Admin** keeps the gate up; there the button reads **Contact administrator**, because clicking it
-   emails the System Managers.
+   when opted out, capped or cooling down), without emailing administrators. Each use is recorded in
+   the Activity Log as `passkeys:enforce_incapable_device`; filter on it to see who is getting past
+   the prompt without a passkey. Only **Block + Notify Admin** keeps the gate up; there the button
+   reads **Contact administrator**, because clicking it emails the System Managers.
 2. Help the user enroll on a capable device or with a security key.
 3. If they need more time, **Reset skips** on their **User → Passkeys** section. It restores their
    full **Skips allowed** budget, so the prompt offers "Remind me later" again. A budget of zero

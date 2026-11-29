@@ -875,10 +875,15 @@
 		var storage = null;
 		try { storage = window.sessionStorage || null; } catch (e) { /* storage denied */ }
 		var once = createSessionEventRecorder(storage);
-		var incapableReported = false;
-		function recordEnforcement(event) {
-			return post(MANAGE_METHODS.recordEnforcement, { event: event });
+		function recordOnce(key, event) {
+			return once(key, function () {
+				return post(MANAGE_METHODS.recordEnforcement, { event: event }).then(function (res) {
+					if (!res || !res.ok) throw new Error("record_enforcement_failed");
+					return res;
+				});
+			}).catch(function () {});
 		}
+		function sessionUser() { return (window.frappe.session || {}).user; }
 		return {
 			// Resolves the response, or null on a transport failure (never rejects).
 			recordNudge: function (event) {
@@ -886,20 +891,13 @@
 			},
 			// "Remind me later": one grace login per verdict, however often it is sent.
 			recordEnforcementDefer: function (boot, decision) {
-				var session = window.frappe.session;
 				var verdict = Object.assign({}, boot && boot.enforcement, { graceRemaining: decision.graceRemaining });
-				return once(enforcementDeferKey(session && session.user, verdict), function () {
-					return recordEnforcement(ENFORCE_EVENTS.DEFER).then(function (res) {
-						if (!res || !res.ok) throw new Error("record_enforcement_failed");
-						return res;
-					});
-				}).catch(function () {});
+				return recordOnce(enforcementDeferKey(sessionUser(), verdict), ENFORCE_EVENTS.DEFER);
 			},
-			// Once per page, so a repeated escape never sends the admin a second email.
+			// Once per browser session: on the portal the prompt comes back on every page.
 			reportIncapableOnce: function () {
-				if (incapableReported) return;
-				incapableReported = true;
-				recordEnforcement(ENFORCE_EVENTS.INCAPABLE).catch(function () {});
+				var key = "passkey_enforcement_incapable:" + encodeURIComponent(String(sessionUser() || "current"));
+				return recordOnce(key, ENFORCE_EVENTS.INCAPABLE);
 			},
 		};
 	}

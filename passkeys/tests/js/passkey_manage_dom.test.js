@@ -134,17 +134,30 @@ test("passkeyOnlyRow: snaps back and asks; needs two usable passkeys to turn on"
 	assert.strictEqual(byClass(M.passkeyOnlyRow(on, () => {}), "passkey-only-toggle").disabled, undefined, "turning it off is always allowed");
 });
 
-test("createEnrollmentEvents: one defer per verdict, one incapable report per page", async () => {
+test("createEnrollmentEvents: one defer per verdict, one incapable report per browser session", async () => {
 	const posts = [];
-	const events = M.createEnrollmentEvents((method, body) => {
+	const post = (method, body) => {
 		posts.push([method, body.event]);
 		return Promise.resolve({ ok: true });
-	});
-	const boot = { enforcement: { policy: "Enforce" } };
-	await events.recordEnforcementDefer(boot, { graceRemaining: 2 });
-	await events.recordEnforcementDefer(boot, { graceRemaining: 2 });
-	events.reportIncapableOnce();
-	events.reportIncapableOnce();
+	};
+	const stored = {};
+	global.window.sessionStorage = {
+		getItem: (key) => (key in stored ? stored[key] : null),
+		setItem: (key, value) => { stored[key] = String(value); },
+		removeItem: (key) => { delete stored[key]; },
+	};
+	try {
+		const events = M.createEnrollmentEvents(post);
+		const boot = { enforcement: { policy: "Enforce" } };
+		await events.recordEnforcementDefer(boot, { graceRemaining: 2 });
+		await events.recordEnforcementDefer(boot, { graceRemaining: 2 });
+		await events.reportIncapableOnce();
+		await events.reportIncapableOnce();
+		// The portal prompt comes back on every page: the next page load shares the session.
+		await M.createEnrollmentEvents(post).reportIncapableOnce();
+	} finally {
+		delete global.window.sessionStorage;
+	}
 	assert.deepStrictEqual(posts, [
 		[M.MANAGE_METHODS.recordEnforcement, M.ENFORCE_EVENTS.DEFER],
 		[M.MANAGE_METHODS.recordEnforcement, M.ENFORCE_EVENTS.INCAPABLE],

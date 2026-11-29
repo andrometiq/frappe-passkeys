@@ -208,14 +208,14 @@
   },
   {
    "default": "3",
-   "description": "How many sign-ins someone covered can put off the request, with “Remind me later” or by closing it (one skip per sign-in). 0 = it can't be put off, though under Degrade to Nudge “I can't set one up here” still lets them past it.",
+   "description": "How many sign-ins someone covered can put off the request, with “Remind me later” or by closing it (one skip per sign-in). 0 = it can't be put off, though under Degrade to Nudge “I can't set one up here” still lets them past it; each use is recorded in the Activity Log.",
    "fieldname": "passkey_enforce_grace_logins",
    "fieldtype": "Int",
    "label": "Skips allowed"
   },
   {
    "default": "Degrade to Nudge",
-   "description": "For someone whose device can't make a passkey and who can't use a phone instead. Degrade to Nudge: they're let in and reminded later; nobody is locked out. Block + Notify Admin: they can't get past the request on that device, and System Managers are emailed.",
+   "description": "For someone whose device can't make a passkey and who can't use a phone instead, or who says so with “I can't set one up here” once their skips are used. Degrade to Nudge: they're let in and reminded later; nobody is locked out. Block + Notify Admin: they can't get past the request on that device, and System Managers are emailed. Either way, it is recorded in the Activity Log.",
    "fieldname": "passkey_enforce_incapable",
    "fieldtype": "Select",
    "label": "Device cannot create a passkey",
@@ -324,7 +324,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-29 20:00:00.000000",
+ "modified": "2026-11-29 20:30:00.000000",
  "modified_by": "Administrator",
  "module": "Passkeys",
  "name": "Passkey Settings",

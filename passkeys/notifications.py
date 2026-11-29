@@ -137,15 +137,17 @@ def record_risk_event(event: str, user: str, detail: str | None = None) -> None:
 		frappe.log_error(title="passkeys: risk-event email failed")
 
 
-def record_enforcement_incapable(user: str) -> None:
-	"""Record an incapable-device report and email the System Managers, at most once per
-	user per :data:`INCAPABLE_NOTIFY_WINDOW_SEC`."""
+def record_enforcement_incapable(user: str, *, notify_admins: bool = True) -> None:
+	"""Record an incapable-device report; under Block + Notify Admin also email the System
+	Managers, at most once per user per :data:`INCAPABLE_NOTIFY_WINDOW_SEC`."""
 	try:
 		_activity_log(
 			user, RISK_ENFORCE_INCAPABLE, f"Passkey enforcement: {user}'s device cannot create a passkey"
 		)
 	except Exception:
 		frappe.log_error(title="passkeys: enforcement-incapable audit failed")
+	if not notify_admins:
+		return
 	try:
 		frappe.db.get_value("User", user, "name", for_update=True)
 		if _incapable_notified_recently(user):

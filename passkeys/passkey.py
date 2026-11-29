@@ -608,7 +608,7 @@ def record_nudge(event: str):
 def record_enforcement(event: str):
 	"""Fold an enforcement event into the caller's server-side grace state. ``defer``
 	("Remind me later") spends one grace login, once per session; ``incapable`` (the device
-	cannot create a passkey) alerts the admins under ``Block + Notify Admin``."""
+	cannot create a passkey) is recorded and, under ``Block + Notify Admin``, alerts the admins."""
 	refuse_if_core_native()
 	user = session.require_authed_user()
 	session.refuse_impersonated_session()
@@ -626,12 +626,11 @@ def record_enforcement(event: str):
 		and state.claim_enforcement_defer(user, frappe.session.sid)
 	):
 		return {"enforcement_state": boot.record_enforcement_defer(user)}
-	if (
-		event == "incapable"
-		and verdict["reason"] in ("grace", "blocking")
-		and verdict["incapable_policy"] == "block_notify"
-	):
-		notifications.record_enforcement_incapable(user)
+	# Degrade offers the escape only on the blocking prompt.
+	notifies_admins = verdict["incapable_policy"] == "block_notify"
+	reported = ("grace", "blocking") if notifies_admins else ("blocking",)
+	if event == "incapable" and verdict["reason"] in reported:
+		notifications.record_enforcement_incapable(user, notify_admins=notifies_admins)
 	return {"enforcement_state": boot.get_enforcement_state(user)}
 
 
