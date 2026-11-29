@@ -364,9 +364,9 @@ itself, so the user confirms without a click while your dialog shows what is bei
    user picks passkey, the engine calls neither `busy` nor `announce`.
 5. `signal` is aborted when `chooseMethod` resolves `"password"` while the prompt is open, or
    rejects, or when you call `cancel()` (the user closed the dialog). After a password pick that
-   closed an open prompt, `collectPassword` gets no `usePasskey`. Pass it to `navigator.credentials.get` so the prompt
-   closes with your dialog; an assertion that arrives after that is never verified. After a
-   `"passkey"` pick, only `cancel()` stops the prompt.
+   closed an open prompt, `collectPassword` gets no `usePasskey`. Pass `signal` to
+   `navigator.credentials.get` so the prompt closes with your dialog; an assertion that arrives after
+   that is never verified. After a `"passkey"` pick, only `cancel()` stops the prompt.
 
 Every gesture gets `{ signal }`: the prompt the engine opens by itself, and the one the user's
 `"passkey"` pick starts, with or without the option. Pass it to `navigator.credentials.get`, as in
