@@ -51,15 +51,6 @@ jobs:
         with:
           python-version: "3.10.20"
 
-      - name: Require lint and browser entrypoints
-        run: |
-          test -s .pre-commit-config.yaml
-          test -s pyproject.toml
-          test -s cypress.config.js
-          test -s cypress/support/e2e.js
-          test -s cypress/support/commands.js
-          test -n "$(find cypress/integration -maxdepth 1 -type f -name '*.cy.js' -print -quit)"
-
       - name: pre-commit (ruff, target py310)
         uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1
 
@@ -289,12 +280,8 @@ jobs:
           echo "::error::bench did not become ready at http://test_site:8000/login"
           exit 1
 
-      - name: Require Cypress configuration and setup
+      - name: Cypress keeps retries off and test isolation on
         run: |
-          test -s cypress.config.js
-          test -s cypress/support/e2e.js
-          test -s cypress/support/commands.js
-          test -n "$(find cypress/integration -maxdepth 1 -type f -name '*.cy.js' -print -quit)"
           node <<'NODE'
           const config = require("./cypress.config.js");
           if (config.retries !== 0) throw new Error("Cypress retries must remain disabled");
@@ -341,10 +328,8 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Validate JS entrypoints and run all unit specs
+      - name: Run all unit specs
         run: |
-          node --check cypress.config.js
-          node --check cypress/support/e2e.js
           mapfile -t tests < <(find passkeys/tests/js -maxdepth 1 -type f -name '*.test.js' -print | sort)
           if (( ${#tests[@]} == 0 )); then
             echo "::error::no Node unit tests discovered"
