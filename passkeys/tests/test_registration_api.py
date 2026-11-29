@@ -11,7 +11,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import set_request
 
-from passkeys import state
+from passkeys import passkey, state
 from passkeys.api import registration
 from passkeys.errors import (
 	CeremonyExpired,
@@ -200,6 +200,16 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 
 		self.assertNotIn(disabled.credential_id, result["signal"]["credential_ids"])
 		self.assertEqual(result["signal"]["credential_ids"], [credential["id"]])
+
+	def test_registration_and_get_signal_data_send_the_same_signal(self):
+		user = self._user()
+		make_credential(user)
+		begun, credential, _auth = self._register(user, seed="signal-parity")
+
+		result = registration.verify_registration(begun["state_id"], credential)
+
+		self.assertEqual(len(result["signal"]["credential_ids"]), 2)
+		self.assertEqual(passkey.get_signal_data(), result["signal"])
 
 	def test_duplicate_credential_id_rejected(self):
 		user = self._user()

@@ -140,7 +140,7 @@ def verify_registration(state_id: str, credential: object, label: str | None = N
 			"rp_id": record["rp_id"],
 		}
 	)
-	handle = _insert_verified_credential(doc, settings, record.get("authorization"))
+	_insert_verified_credential(doc, settings, record.get("authorization"))
 	# out-of-band "passkey added" notice: the compensating control for registration hijack
 	notifications.notify_credential_added(
 		user, doc.label, ip=ceremony.request_ip(), is_conditional_create=flow == "conditional_create"
@@ -149,18 +149,7 @@ def verify_registration(state_id: str, credential: object, label: str | None = N
 		"name": doc.name,
 		"label": doc.label,
 		# signalAllAcceptedCredentials + signalCurrentUserDetails for the new passkey
-		"signal": {
-			"rp_id": doc.rp_id,
-			"user_handle": handle.handle,
-			"credential_ids": frappe.get_all(
-				"WebAuthn Credential",
-				filters={"user": user, "enabled": 1, "rp_id": doc.rp_id},
-				pluck="credential_id",
-				order_by="creation asc",
-			),
-			"name": user,
-			"display_name": frappe.db.get_value("User", user, "full_name") or user,
-		},
+		"signal": ceremony.get_signal_payload(user, doc.rp_id),
 	}
 
 
@@ -252,7 +241,7 @@ def _get_or_create_handle(user: str):
 def _insert_verified_credential(doc, settings, authorization: str | None = None):
 	"""Atomically re-check authorization and the per-user cap under the User lock, then
 	persist."""
-	handle = _get_or_create_handle(doc.user)
+	_get_or_create_handle(doc.user)
 	credentials = _user_credentials(doc.user, for_update=True)
 	ceremony.require_current_rp({"rp_id": doc.rp_id}, error=CeremonyExpired)
 	# Several external-login ceremonies can begin while the census is zero; only one may
@@ -275,7 +264,6 @@ def _insert_verified_credential(doc, settings, authorization: str | None = None)
 		frappe.db.release_savepoint(REGISTRATION_INSERT_SAVEPOINT)
 		raise CeremonyFailed(_("This passkey is already registered."))
 	frappe.db.release_savepoint(REGISTRATION_INSERT_SAVEPOINT)
-	return handle
 
 
 def _default_label(result) -> str:

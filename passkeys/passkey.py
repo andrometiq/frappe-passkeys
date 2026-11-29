@@ -590,19 +590,7 @@ def get_signal_data():
 	user = session.require_authed_user()
 	state.rate_limit_user("get_signal_data", 60, 60)
 	site_rp_id = policy.get_site_rp_id()
-	if site_rp_id is None:
-		return None
-	return {
-		"rp_id": site_rp_id,
-		"user_handle": frappe.db.get_value("WebAuthn User Handle", {"user": user}, "handle"),
-		"credential_ids": frappe.get_all(
-			"WebAuthn Credential",
-			filters={"user": user, "enabled": 1, "rp_id": site_rp_id},
-			pluck="credential_id",
-		),
-		"name": user,
-		"display_name": frappe.db.get_value("User", user, "full_name") or user,
-	}
+	return None if site_rp_id is None else ceremony.get_signal_payload(user, site_rp_id)
 
 
 @frappe.whitelist(methods=["POST"])

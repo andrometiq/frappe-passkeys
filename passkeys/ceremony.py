@@ -103,6 +103,23 @@ def count_usable_credentials(user: str, *, site_rp_id=None) -> int:
 	return len(usable_credentials(user, fields=("name",), site_rp_id=site_rp_id))
 
 
+def get_signal_payload(user: str, rp_id: str) -> dict:
+	"""``{rp_id, user_handle, credential_ids, name, display_name}`` for the WebAuthn Signal API:
+	``user``'s enabled credentials for ``rp_id``, oldest first."""
+	return {
+		"rp_id": rp_id,
+		"user_handle": frappe.db.get_value("WebAuthn User Handle", {"user": user}, "handle"),
+		"credential_ids": frappe.get_all(
+			"WebAuthn Credential",
+			filters={"user": user, "enabled": 1, "rp_id": rp_id},
+			pluck="credential_id",
+			order_by="creation asc",
+		),
+		"name": user,
+		"display_name": frappe.db.get_value("User", user, "full_name") or user,
+	}
+
+
 def require_current_rp(record, *, error) -> None:
 	if not record.get("rp_id") or record["rp_id"] != policy.get_site_rp_id(policy.read_rp_settings()):
 		raise error(_("That took too long — please try again."))

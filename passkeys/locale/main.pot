@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 17:12+0553\n"
-"PO-Revision-Date: 2026-11-29 17:12+0553\n"
+"POT-Creation-Date: 2026-11-29 17:53+0553\n"
+"PO-Revision-Date: 2026-11-29 17:53+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -517,7 +517,7 @@ msgstr ""
 msgid "Conditional Create"
 msgstr ""
 
-#: passkeys/api/registration.py:177
+#: passkeys/api/registration.py:166
 msgid "Conditional Create is off on this site."
 msgstr ""
 
@@ -726,7 +726,7 @@ msgstr ""
 msgid "Device cannot create a passkey"
 msgstr ""
 
-#: passkeys/api/registration.py:287
+#: passkeys/api/registration.py:275
 msgid "Device passkey"
 msgstr ""
 
@@ -1298,7 +1298,7 @@ msgstr ""
 msgid "Other addresses people sign in at, one per line, each starting with https://, such as https://hr.example.com. Each must be on the Passkey RP ID or a subdomain of it. Leave blank for a one-address site."
 msgstr ""
 
-#: passkeys/api/registration.py:288
+#: passkeys/api/registration.py:276
 msgid "Passkey"
 msgstr ""
 
@@ -1364,9 +1364,9 @@ msgstr ""
 msgid "Passkey confirmation isn't available here."
 msgstr ""
 
-#: passkeys/ceremony.py:65 passkeys/ceremony.py:121 passkeys/ceremony.py:147
-#: passkeys/ceremony.py:149 passkeys/ceremony.py:152 passkeys/ceremony.py:195
-#: passkeys/ceremony.py:200 passkeys/confirm.py:371 passkeys/confirm.py:378
+#: passkeys/ceremony.py:65 passkeys/ceremony.py:138 passkeys/ceremony.py:164
+#: passkeys/ceremony.py:166 passkeys/ceremony.py:169 passkeys/ceremony.py:212
+#: passkeys/ceremony.py:217 passkeys/confirm.py:371 passkeys/confirm.py:378
 #: passkeys/confirm.py:388 passkeys/engine.py:258 passkeys/passkey.py:112
 #: passkeys/passkey.py:119 passkeys/passkey.py:122 passkeys/passkey.py:142
 #: passkeys/passkey.py:176 passkeys/passkey.py:184 passkeys/passkey.py:186
@@ -1374,7 +1374,7 @@ msgstr ""
 #: passkeys/passkey.py:224 passkeys/passkey.py:246 passkeys/passkey.py:255
 #: passkeys/passkey.py:388 passkeys/passkey.py:394 passkeys/passkey.py:397
 #: passkeys/passkey.py:433 passkeys/passkey.py:435 passkeys/passkey.py:486
-#: passkeys/passkey.py:491 passkeys/passkey.py:668 passkeys/passkey.py:671
+#: passkeys/passkey.py:491 passkeys/passkey.py:656 passkeys/passkey.py:659
 msgid "Passkey could not be verified."
 msgstr ""
 
@@ -1421,12 +1421,12 @@ msgstr ""
 msgid "Passkey origin {0} must use HTTPS (http is allowed only for localhost while developer mode is on)"
 msgstr ""
 
-#: passkeys/api/registration.py:264
+#: passkeys/api/registration.py:253
 msgid "Passkey registration could not be completed. Re-authenticate and begin again."
 msgstr ""
 
 #: passkeys/api/registration.py:89 passkeys/api/registration.py:98
-#: passkeys/api/registration.py:114 passkeys/api/registration.py:240
+#: passkeys/api/registration.py:114 passkeys/api/registration.py:229
 #: passkeys/engine.py:189
 msgid "Passkey registration could not be verified."
 msgstr ""
@@ -1534,7 +1534,7 @@ msgstr ""
 msgid "Passkeys are not configured for this site."
 msgstr ""
 
-#: passkeys/api/registration.py:170
+#: passkeys/api/registration.py:159
 msgid "Passkeys are not enabled."
 msgstr ""
 
@@ -2039,7 +2039,7 @@ msgstr ""
 msgid "That password wasn't right. Try again."
 msgstr ""
 
-#: passkeys/api/registration.py:93 passkeys/ceremony.py:108
+#: passkeys/api/registration.py:93 passkeys/ceremony.py:125
 #: passkeys/confirm.py:376 passkeys/passkey.py:116 passkeys/passkey.py:219
 #: passkeys/passkey.py:242 passkeys/passkey.py:391 passkeys/passkey.py:489
 #: passkeys/public/js/passkey_common.bundle.js:331
@@ -2202,7 +2202,7 @@ msgstr ""
 msgid "This passkey can't complete a passwordless sign-in. Please verify another way."
 msgstr ""
 
-#: passkeys/api/registration.py:276
+#: passkeys/api/registration.py:265
 msgid "This passkey is already registered."
 msgstr ""
 
@@ -2210,7 +2210,7 @@ msgstr ""
 msgid "This passkey was flagged: it may have been copied."
 msgstr ""
 
-#: passkeys/ceremony.py:157 passkeys/passkey.py:129 passkeys/passkey.py:259
+#: passkeys/ceremony.py:174 passkeys/passkey.py:129 passkeys/passkey.py:259
 #: passkeys/public/js/passkey_common.bundle.js:460
 msgid "This passkey was made for another address and doesn't work on this site."
 msgstr ""
@@ -2357,7 +2357,7 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: passkeys/passkey.py:631
+#: passkeys/passkey.py:619
 msgid "Unknown enforcement event."
 msgstr ""
 
@@ -2561,7 +2561,7 @@ msgstr ""
 msgid "You can add a passkey any time in My Settings, under Passkeys."
 msgstr ""
 
-#: passkeys/api/registration.py:219
+#: passkeys/api/registration.py:208
 #, python-brace-format
 msgid "You have reached the maximum of {0} passkeys."
 msgstr ""
