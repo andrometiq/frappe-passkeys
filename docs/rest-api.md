@@ -3,7 +3,8 @@
 For integrators with **no JavaScript asset** — a native mobile app or a separate
 single-page app. Every operation performed by the shipped UI and the
 [headless JS API](custom-ui.md) goes through these whitelisted endpoints; this
-page is the raw contract.
+page is the raw contract. The System Manager endpoints behind the settings form and the User form
+are at the end.
 
 If you *can* load a script, prefer [`custom-ui.md`](custom-ui.md) — the headless API
 handles the base64url encoding, the L3 JSON shapes, CSRF, and the retry contracts for
@@ -38,8 +39,9 @@ before you build; a native app additionally needs [`mobile-apps.md`](mobile-apps
   `PasskeyServedByCore` (417 — the app has stood down for native core).
 - **Auth / CSRF**: authenticated endpoints need a logged-in browser session **and**
   `X-Frappe-CSRF-Token: <frappe.csrf_token>` on the POST. Guest login endpoints are
-  CSRF-exempt but bound to an `HttpOnly` `passkey_binder` cookie the server sets on
-  `begin_login` and checks on every `verify_*` — run the whole ceremony in one
+  CSRF-exempt but bound to a `passkey_binder` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`,
+  max-age 900 s) the server sets on `begin_login` and `login_with_password` and checks on every
+  `verify_*`, on `complete_uv_setup` and on `fallback_to_otp` — run the whole ceremony in one
   first-party browser/client context so the cookie rides along.
 - **Interactive authenticator required**: these are ceremony transport endpoints, not a
   server-to-server authentication API. A client must drive a platform, roaming, or cross-device
@@ -103,7 +105,9 @@ Source: `passkeys/passkey.py:verify_login`. Rate limit: **10 / 60 s / IP**. Gues
 - **Errors** (all `401`, match on `exc_type`):
   - `CeremonyExpired` — the `state_id` was consumed/expired or its RP is no longer current.
     Call `begin_login` again and run a **fresh** `get()` (never re-POST the same assertion).
-  - `UnknownCredential` — the assertion references no live credential (for example, removed).
+  - `UnknownCredential` — the assertion references no live credential (for example, removed), or
+    it carries no `userHandle`. Call `signalUnknownCredential` only when your assertion had a
+    non-empty `userHandle`.
   - `CredentialNotForThisSite` — the existing credential was made for another RP. Show the
     refusal without calling `signalUnknownCredential`; it could work again after an RP revert.
   - `UVSetupRequired` — a UV=1 assertion against a credential that has not completed
@@ -123,6 +127,7 @@ Rate limit: **5 / 300 s / IP**. Guest.
 - **Args**: `setup_id` (from the `UVSetupRequired` body), `pwd` (string).
 - **Success** `200`: the core login envelope (session minted).
 - **Errors**: `CeremonyExpired` (401, including a missing/changed RP in setup state);
+  `CredentialNotForThisSite` (401, the passkey was made for another RP; don't Signal it);
   `AuthenticationError` (401, incl. wrong password — throttled at 5 / 900 s / user).
 
 ---
@@ -149,9 +154,11 @@ login name at one IP. Guest.
   idiom). When `verification.method == "Passkey"`, `verification.options` is the
   assertion request and `verification.fallback.otp` says whether a one-time-code
   fallback is offered; otherwise it is core's OTP/SMS/Email envelope, or a plain
-  `"Logged In"` (System Users) or `"No App"` (Website Users), with `home_page`.
+  `"Logged In"` (System Users) or `"No App"` (Website Users), with `home_page`. An expired
+  password returns `message: "Password Reset"` with `redirect_to`.
 - **Errors**: `AuthenticationError` (401, incl. mode-off and bad password — uniform,
-  "wrong password ⇒ no challenge").
+  "wrong password ⇒ no challenge"). Under **Disable Username/Password Login** it answers
+  `AuthenticationError` ("Password sign-in is turned off for this site.").
 
 ### `passkeys.passkey.verify_second_factor`
 
@@ -212,15 +219,16 @@ Rate limit: **20 / 3600 s / user**.
   Inject the `credProps` extension into `options` before `create()` so the
   discoverable state is reported.
 - **Errors**: `401 PasskeyConfirmationRequired` when no sudo window is live — the
-  body carries `action` (`"passkeys.manage"`), `payload_fingerprint`, and `methods`
-  (⊆ `["passkey","password"]`). Run the `passkeys.manage`
+  body carries `action` (`"passkeys.manage"`), `payload_fingerprint` (null), and `methods`
+  (`["passkey","password"]`). Run the `passkeys.manage`
   [confirmation](#authenticated--action-confirmation-passkey-signing), then retry
   `begin_registration`; the retry passes on the window the confirmation opened, and no grant header
   is checked. `conditional_create` is allowed only inside the window a **password sign-in** opened,
   and only while **Conditional Create** is on. A confirmation or password re-auth never satisfies it,
   so don't retry: fall back to the explicit flow. Also `ValidationError`
-  (`passkey_max_per_user` reached; passkeys not configured), and `CeremonyFailed` (401) for
-  `conditional_create` while **Conditional Create** is off.
+  (`passkey_max_per_user` reached; passkeys not configured; an unknown `flow`), and
+  `CeremonyFailed` (401) for `conditional_create` while **Conditional Create** is off, when both
+  login modes are off ("Passkeys are not enabled."), or for a page origin that isn't configured.
 
 ### `passkeys.api.registration.verify_registration`
 
@@ -244,7 +252,9 @@ Rate limit: **20 / 3600 s / user**.
   for that response RP. Use it rather than a cached boot RP.
 - **Errors**: `401 CeremonyExpired`; `CeremonyFailed` (401 — already registered /
   could-not-verify / a `conditional_create` ceremony after **Conditional Create** was turned
-  off; the user stays signed in).
+  off / both login modes turned off / a page origin that isn't configured; the user stays signed
+  in); `ValidationError` when the user reached `passkey_max_per_user` meanwhile (the cap is checked
+  again here).
 
 ---
 
@@ -345,6 +355,9 @@ Mint UV-required assertion options bound to an action (+ optional payload).
 	  A protected call publishes this policy to site-scoped Redis before returning its 401, so a
 	  subsequent begin/reauth request may land on another worker. Unknown action IDs fail closed and
 	  do not offer password fallback.
+- **Errors**: `CeremonyFailed` (401) when the site has no working RP ID or the page origin isn't
+  configured; `ValidationError` for an empty `action` or both `params` and `payload_hash`; `429`
+  past 30 / 300 s.
 
 ### `passkeys.confirm.verify_confirmation`
 
@@ -355,7 +368,9 @@ Verify the UV assertion, mint the grant.
   `X-Passkey-Grant: <token>` on the retried protected call.
 - **Errors**: `CeremonyExpired` for consumed/expired state or an RP change before grant minting.
   `CeremonyFailed` covers an assertion outside the ceremony allowlist or one that fails
-  verification. If `CredentialNotForThisSite` is returned, the confirmation UI treats it as a
+  verification, state that belongs to another user or session, an assertion without user
+  verification, and a passkey whose UV setup is unfinished while this session's window wasn't
+  opened by a password sign-in or `reauth_password`. If `CredentialNotForThisSite` is returned, the confirmation UI treats it as a
   failed confirmation, with no unknown-credential Signal.
 
 ### `passkeys.confirm.reauth_password`
@@ -365,10 +380,12 @@ Password fallback: seed a sudo window (bare `pwd`) or mint an action grant
 fallback). Rate limit: **5 / 300 s / user**.
 
 - **Args**: `pwd`, `action` (optional), `payload_fingerprint` (optional).
-- **Success** `200`: `{"message": {"grant": "…"}}` (with `action`) or a seeded window.
+- **Success** `200`: `{"message": {"grant": "…"}}` with `action`; without it the window is seeded
+  and the answer is `{"message": {"seeded": true}}`.
 - **Errors**: `CeremonyFailed` (401) for a wrong password, the 15-minute lockout after 5 wrong
   passwords, password re-auth turned off for this account, or an action that needs a passkey;
-  the reason is in `_server_messages`. `429` past 5 / 300 s.
+  the reason is in `_server_messages`. `ValidationError` for an `action` without
+  `payload_fingerprint`. `429` past 5 / 300 s.
 
 Confirmation offers passkeys only when the user has usable credentials. Password re-auth is
 refused under site-wide password disable only while a usable credential exists; a signed-in
@@ -386,11 +403,14 @@ permit password sign-in or change a passkey-only switch without a passkey grant.
   use the response's `rp_id`. A valid payload with `credential_ids: []` is
   different from null and may signal the empty list.
   Rate limit: 60 / 60 s / user. Source: `passkeys/passkey.py:get_signal_data`.
-- **`passkeys.passkey.record_nudge`** — folds an enrollment-nudge event
-  (`"shown"` / `"declined"` / `"opt_out"`) into per-user cadence state. `shown` counts toward the
+- **`passkeys.passkey.record_nudge`** (`event`) — folds an enrollment-nudge event
+  (`"shown"` / `"declined"` / `"opt_out"`) into per-user cadence state and returns
+  `{"nudge_state": …}`. `shown` counts toward the
   prompt cap (send it only after the prompt renders) and `opt_out` stops future prompts, so the
   cadence depends on both. Rate limit: 30 / 3600 s / user.
-- **`passkeys.passkey.record_enforcement`** — records `"defer"` or `"incapable"`. A defer spends
+- **`passkeys.passkey.record_enforcement`** (`event`) — records `"defer"` or `"incapable"` and
+  returns `{"enforcement_state": …}`. For both endpoints an unknown event is `ValidationError`, and
+  an impersonated session is refused (`ImpersonatedSessionRefused`). A defer spends
   at most one skip per user/session, atomically across tabs/workers, while the server's
   current verdict allows skips. Events from users who are exempt, not covered, or already have a
   passkey leave enforcement state unchanged. Incapability alerts require the applicable Block + Notify
@@ -449,6 +469,10 @@ no sudo required. Impersonated sessions receive `ImpersonatedSessionRefused` (40
 - `get_settings_context` (**30 / 60 s / user**) adds
   `stale_passkeys: {site_rp_id, passkeys, users, removable}`, or null when no operational RP exists.
   Counts include disabled stale rows; `removable` excludes flagged rows.
+- `get_security_posture` (**30 / 60 s / user**) returns the security-posture verdict the settings
+  page shows; its shape is in [Security](security.md#rate-limits-and-enumeration).
+- `count_enforcement_draft(draft)` (**20 / 60 s / user**) counts how many people an unsaved
+  enforcement choice (the form's values, as JSON) covers who have no passkey yet. Nothing is saved.
 
 ### Boot contract
 
@@ -459,6 +483,23 @@ both modes are off, otherwise `{reason, status, rp_id, site_host, suggested_rp_i
 Passkey RP ID that isn't a host name), `host_outside_rp`, `no_valid_origins` or null. A null reason
 needs no banner. Origins and the site host come from configuration, never a caller's headers. `site_rp_id` describes operational scope separately from
 the login mode switches.
+
+---
+
+## System Manager — per-user passkey requirement
+
+Under `passkeys.enforcement_admin` (append the method name), POST, **System Manager** only. The
+User form's **Passkeys** section uses them; payloads are in
+[Security](security.md#rate-limits-and-enumeration).
+
+- `get_user_enforcement_admin(user)` (**60 / 60 s / user**) — one user's requirement state. A read.
+- `set_user_exemption(user, exempt)` (**30 / 3600 s / user**) — exempt the user, or remove the
+  exemption; `exempt` takes the same boolean forms as `set_passkey_only_login`. Returns the
+  refreshed state and writes an Activity Log event.
+- `reset_enforcement_grace(user)` (**30 / 3600 s / user**) — **Reset skips**: gives the user their
+  full **Skips allowed** budget again. Returns the refreshed state and writes an Activity Log event.
+
+The two writes refuse an impersonated session (`ImpersonatedSessionRefused`).
 
 ---
 
