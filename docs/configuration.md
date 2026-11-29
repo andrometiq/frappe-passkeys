@@ -136,7 +136,7 @@ API-key and OAuth-token requests are not subject to them (see
 Authentication turned on. The app guards this pairing from **both** sides:
 
 - **Enabling passkey 2FA** requires System Settings → *Enable Two Factor
-  Authentication* to already be on. Saving Passkey Settings with
+  Auth* to already be on. Saving Passkey Settings with
   `passkey_as_second_factor` on while core 2FA is off is refused. The reason:
   the app relies on core's 2FA machinery as a structural floor in addition to its
   own login veto.
@@ -145,7 +145,7 @@ Authentication turned on. The app guards this pairing from **both** sides:
 
 - **Disabling core Two Factor Authentication** is refused while
   `passkey_as_second_factor` is on. Attempting to turn *Enable Two Factor
-  Authentication* from on to off in System Settings throws, because it would
+  Auth* from on to off in System Settings throws, because it would
   silently evaporate the backstop while the passkey-2FA UI kept working. Turn off
   "Passkey as Second Factor" in Passkey Settings first.
 
