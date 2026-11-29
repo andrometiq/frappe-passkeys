@@ -14,63 +14,30 @@ from unittest.mock import patch
 import frappe
 
 from passkeys import __version__, boot
-from passkeys.install import DEFAULTS_PARENT
 from passkeys.shims import portal_nudge
-from passkeys.tests.committed_state import delete_fixture
-from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, flush_settings_cache
+from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, arrange_settings
 from passkeys.tests.factories import make_user
 from passkeys.www import passkeys as passkeys_page
 from passkeys.www.passkeys import PORTAL_CSS, PORTAL_JS
-
-RP_ID = "example.com"
-
-_SETTINGS_FIELDS = (
-	"passkey_rp_id",
-	"passkey_origins",
-	"login_with_passkey",
-	"passkey_as_second_factor",
-	"passkey_enforce_scope",
-	"passkey_enforce_privileged_always",
-	"passkey_everyone_else",
-	"passkey_nudge_max_prompts",
-	"passkey_nudge_cooldown_days",
-)
 
 
 class PortalNudgeContextTest(PinnedSiteRp, IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		settings = frappe.get_doc("Passkey Settings")
-		settings.passkey_rp_id = RP_ID
-		settings.passkey_origins = "https://example.com"
-		settings.login_with_passkey = 1  # a first-factor mode on ⇒ any-mode gate true
-		settings.passkey_as_second_factor = 0
-		settings.passkey_enforce_scope = "No one"
-		settings.passkey_enforce_privileged_always = 0
-		settings.passkey_everyone_else = "Nudge"
-		settings.passkey_nudge_max_prompts = 3
-		settings.passkey_nudge_cooldown_days = 30
-		settings.save(ignore_permissions=True)
-		flush_settings_cache()
-		self.addCleanup(self._restore)
+		arrange_settings(
+			self,
+			login_with_passkey=1,  # a first-factor mode on ⇒ any-mode gate true
+			passkey_as_second_factor=0,
+			passkey_enforce_scope="No one",
+			passkey_enforce_privileged_always=0,
+			passkey_everyone_else="Nudge",
+			passkey_nudge_max_prompts=3,
+			passkey_nudge_cooldown_days=30,
+		)
 		self.addCleanup(frappe.set_user, "Administrator")
 
-	def _restore(self):
-		frappe.set_user("Administrator")
-		for field in _SETTINGS_FIELDS:
-			frappe.db.set_single_value("Passkey Settings", field, self._snapshot.get(field) or 0)
-		flush_settings_cache()
-
 	def _user(self) -> str:
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		self.addCleanup(
-			frappe.db.delete, "DefaultValue", {"parent": DEFAULTS_PARENT, "defkey": f"{user}_passkey_nudge"}
-		)
-		return user
+		return make_user(self)
 
 	def _ctx(self, path="app/dashboard", **kw):
 		"""A minimal website-render context: ``get_website_settings`` always seeds
@@ -174,9 +141,7 @@ class PortalNudgeContextTest(PinnedSiteRp, IntegrationTestCase):
 
 	# (c) both modes off ⇒ nothing appended (the any-mode gate).
 	def test_modes_off_ships_no_bundle(self):
-		frappe.db.set_single_value("Passkey Settings", "login_with_passkey", 0)
-		frappe.db.set_single_value("Passkey Settings", "passkey_as_second_factor", 0)
-		flush_settings_cache()
+		arrange_settings(self, login_with_passkey=0, passkey_as_second_factor=0)
 		user = self._user()
 		frappe.set_user(user)
 		ctx = self._ctx()

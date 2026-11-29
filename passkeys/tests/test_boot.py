@@ -13,9 +13,7 @@ from unittest.mock import patch
 import frappe
 
 from passkeys import boot, passkey, state
-from passkeys.install import DEFAULTS_PARENT
-from passkeys.tests.committed_state import delete_fixture
-from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, flush_settings_cache
+from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, arrange_settings
 from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 
 RP_ID = "example.com"
@@ -24,48 +22,20 @@ RP_ID = "example.com"
 class BootInfoTest(PinnedSiteRp, IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		settings = frappe.get_doc("Passkey Settings")
-		settings.passkey_rp_id = RP_ID
-		settings.passkey_origins = "https://example.com"
-		settings.login_with_passkey = 1
-		settings.passkey_as_second_factor = 0
-		settings.passkey_enforce_scope = "No one"
-		settings.passkey_enforce_privileged_always = 0
-		settings.passkey_everyone_else = "Nudge"
-		settings.passkey_nudge_max_prompts = 3
-		settings.passkey_nudge_cooldown_days = 30
-		settings.save(ignore_permissions=True)
-		flush_settings_cache()
-		self.addCleanup(self._restore)
+		arrange_settings(
+			self,
+			login_with_passkey=1,
+			passkey_as_second_factor=0,
+			passkey_enforce_scope="No one",
+			passkey_enforce_privileged_always=0,
+			passkey_everyone_else="Nudge",
+			passkey_nudge_max_prompts=3,
+			passkey_nudge_cooldown_days=30,
+		)
 		self.addCleanup(frappe.set_user, "Administrator")
 
-	def _restore(self):
-		sign_in("Administrator")
-		for field in (
-			"passkey_rp_id",
-			"passkey_origins",
-			"passkey_app_origins",
-			"login_with_passkey",
-			"passkey_as_second_factor",
-			"passkey_enforce_scope",
-			"passkey_enforce_privileged_always",
-			"passkey_everyone_else",
-			"passkey_nudge_max_prompts",
-			"passkey_nudge_cooldown_days",
-		):
-			frappe.db.set_single_value("Passkey Settings", field, self._snapshot.get(field))
-		flush_settings_cache()
-
 	def _user(self) -> str:
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		self.addCleanup(
-			frappe.db.delete, "DefaultValue", {"parent": DEFAULTS_PARENT, "defkey": f"{user}_passkey_nudge"}
-		)
-		return user
+		return make_user(self)
 
 	# ---- extend_bootinfo shape -------------------------------------
 
@@ -205,9 +175,7 @@ class BootInfoTest(PinnedSiteRp, IntegrationTestCase):
 		user = self._user()
 		for first, second in ((0, 0), (1, 0), (0, 1)):
 			with self.subTest(first=first, second=second):
-				frappe.db.set_single_value("Passkey Settings", "login_with_passkey", first)
-				frappe.db.set_single_value("Passkey Settings", "passkey_as_second_factor", second)
-				flush_settings_cache()
+				arrange_settings(self, login_with_passkey=first, passkey_as_second_factor=second)
 				payload = boot.build_passkeys_boot(user)
 				self.assertEqual(payload["nudge_state"]["eligible"], bool(first or second))
 				self.assertEqual(payload["upsell_eligible"], bool(first or second))
@@ -226,11 +194,7 @@ class BootInfoTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(resolve.call_count, 1)
 		self.assertEqual(data["credential_ids"], [current.credential_id])
 		self.assertEqual(data["rp_id"], RP_ID)
-		original = frappe.db.get_single_value("Passkey Settings", "passkey_app_origins")
-		self.addCleanup(frappe.db.set_single_value, "Passkey Settings", "passkey_app_origins", original)
-		frappe.db.set_single_value("Passkey Settings", "passkey_app_origins", "")
-		frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", "outside.test")
-		flush_settings_cache()
+		arrange_settings(self, passkey_app_origins="", passkey_rp_id="outside.test")
 		with patch.dict(frappe.conf, {"host_name": "https://example.com"}):
 			self.assertIsNone(passkey.get_signal_data())
 
@@ -260,13 +224,7 @@ class BootInfoTest(PinnedSiteRp, IntegrationTestCase):
 		]
 		for rp, host, origins, apps, status, reason in cases:
 			with self.subTest(status=status, reason=reason, host=host):
-				for field, value in (
-					("passkey_rp_id", rp),
-					("passkey_origins", origins),
-					("passkey_app_origins", apps),
-				):
-					frappe.db.set_single_value("Passkey Settings", field, value)
-				flush_settings_cache()
+				arrange_settings(self, passkey_rp_id=rp, passkey_origins=origins, passkey_app_origins=apps)
 				with patch.dict(frappe.conf, {"host_name": host, "developer_mode": 0}):
 					regular = boot.build_passkeys_boot(user)
 					manager = boot.build_passkeys_boot("Administrator")
@@ -278,8 +236,7 @@ class BootInfoTest(PinnedSiteRp, IntegrationTestCase):
 				self.assertEqual(regular["site_rp_id"], manager["site_rp_id"])
 
 	def test_rp_alert_is_null_when_modes_are_disabled(self):
-		frappe.db.set_single_value("Passkey Settings", "login_with_passkey", 0)
-		flush_settings_cache()
+		arrange_settings(self, login_with_passkey=0)
 		self.assertIsNone(boot.build_passkeys_boot("Administrator")["rp_alert"])
 
 

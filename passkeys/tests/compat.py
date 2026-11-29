@@ -160,10 +160,7 @@ def arrange_mode_floor(testcase):
 	``WebAuthn User Handle`` refuses ``passkey_only_login`` unless a global passkey
 	login mode is enabled (``lock_passkey_mode_floor``). A fresh site has both modes
 	off, so a test that mints a flagged handle (or toggles ``set_passkey_only_login``)
-	without arranging the floor throws. Snapshot ``login_with_passkey``, enable it,
-	flush the settings cache, and register LIFO cleanup that restores the captured
-	value first and flushes second — the same idiom as the arranged modules
-	(``test_passkey_only_veto`` / ``test_lockout_race`` / ``test_passkey``)."""
+	without arranging the floor throws."""
 	arrange_settings(testcase, login_with_passkey=1)
 
 

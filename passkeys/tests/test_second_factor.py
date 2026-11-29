@@ -35,8 +35,8 @@ from passkeys.tests.compat import (
 	IntegrationTestCase,
 	WebAuthnAssertMixin,
 	arrange_saveable_system_settings,
-	bust_system_settings_cache,
-	flush_settings_cache,
+	arrange_settings,
+	keep_settings,
 )
 from passkeys.tests.factories import make_user, sign_in
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
@@ -55,28 +55,28 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		frappe.local.flags.pop("passkey_login", None)
-		self._settings_snap = frappe.db.get_singles_dict("Passkey Settings")
-		self._ss_2fa = frappe.db.get_single_value("System Settings", "enable_two_factor_auth")
-		self._ss_method = frappe.db.get_single_value("System Settings", "two_factor_method")
-		self._ss_disable = frappe.db.get_single_value("System Settings", "disable_user_pass_login")
-
-		self._set_system_2fa(enabled=1, method="OTP App", disable_pass=0)
-		settings = frappe.get_doc("Passkey Settings")
-		settings.passkey_rp_id = RP_ID
-		settings.passkey_origins = ORIGIN
-		settings.login_with_passkey = 0
-		settings.passkey_as_second_factor = 1
-		settings.passkey_2fa_allow_otp_fallback = 0
-		settings.passkey_sign_count_hard_fail = 0
-		settings.save(ignore_permissions=True)
-		self._sync_settings()
+		arrange_settings(
+			self,
+			doctype="System Settings",
+			enable_two_factor_auth=1,
+			two_factor_method="OTP App",
+			disable_user_pass_login=0,
+		)
+		arrange_settings(
+			self,
+			passkey_rp_id=RP_ID,
+			passkey_origins=ORIGIN,
+			login_with_passkey=0,
+			passkey_as_second_factor=1,
+			passkey_2fa_allow_otp_fallback=0,
+			passkey_sign_count_hard_fail=0,
+		)
 
 		# a role that carries core 2FA, so should_run_2fa(user) is True for the
 		# users we opt in (drives pwd retention + OTP fallback availability).
 		self._role = self._ensure_2fa_role()
 
 		self._ip = frappe.generate_hash(length=12)
-		self.addCleanup(self._restore)
 
 	def tearDown(self):
 		# Session creation commits these fixtures before the class-end rollback.
@@ -86,22 +86,6 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		frappe.db.sql("delete from `tabWebAuthn User Handle` where user like 'passkey-test-%%'")
 		for user in frappe.get_all("User", filters={"email": ["like", "passkey-test-%"]}, pluck="name"):
 			delete_fixture("User", user, force=1, ignore_permissions=True, delete_permanently=True)
-
-	# -- settings plumbing --------------------------------------------------
-
-	def _set_system_2fa(self, *, enabled, method=None, disable_pass=0):
-		frappe.db.set_single_value("System Settings", "enable_two_factor_auth", enabled)
-		if method is not None:
-			frappe.db.set_single_value("System Settings", "two_factor_method", method)
-		frappe.db.set_single_value("System Settings", "disable_user_pass_login", disable_pass)
-		bust_system_settings_cache()
-
-	def _sync_settings(self):
-		flush_settings_cache()
-
-	def _set_passkey_setting(self, field, value):
-		frappe.db.set_single_value("Passkey Settings", field, value)
-		self._sync_settings()
 
 	def _ensure_2fa_role(self) -> str:
 		name = "Passkey 2FA Test Role"
@@ -124,38 +108,11 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 			frappe.db.set_value("Role", name, "two_factor_auth", 1, update_modified=False)
 		return name
 
-	def _restore(self):
-		sign_in("Administrator")
-		self._set_system_2fa(
-			enabled=self._ss_2fa or 0,
-			method=self._ss_method or "OTP App",
-			disable_pass=self._ss_disable or 0,
-		)
-		for field in (
-			"login_with_passkey",
-			"passkey_as_second_factor",
-			"passkey_2fa_allow_otp_fallback",
-			"passkey_rp_id",
-			"passkey_origins",
-			"passkey_sign_count_hard_fail",
-		):
-			# Text singles must not be restored as the truthy string "0".
-			default = "" if field in {"passkey_rp_id", "passkey_origins"} else 0
-			frappe.db.set_single_value("Passkey Settings", field, self._settings_snap.get(field) or default)
-		self._sync_settings()
-
 	# -- fixtures -----------------------------------------------------------
 
 	def _user(self, *, otp_capable=False) -> str:
-		user = make_user()
-		self.addCleanup(
-			frappe.db.delete,
-			"DefaultValue",
-			{"parent": "__2fa", "defkey": ["in", [user + "_otplogin", user + "_otpsecret"]]},
-		)
-		update_password(user, PWD)
+		user = make_user(self, password=PWD, roles=(self._role,) if otp_capable else ())
 		if otp_capable:
-			frappe.get_doc("User", user).add_roles(self._role)
 			# force the OTP-App verification path away from the email branch
 			# (twofactor stores this Default under parent="__2fa")
 			from frappe.twofactor import set_default
@@ -266,7 +223,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 	def test_mode_off_refuses_before_authentication(self):
 		user = self._user()
 		self._enroll(user)  # enroll while a mode is still on
-		self._set_passkey_setting("passkey_as_second_factor", 0)
+		arrange_settings(self, passkey_as_second_factor=0)
 		with self.assertRaises(frappe.AuthenticationError):
 			self._leg1(user, PWD)
 
@@ -419,7 +376,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 			with self.subTest(hard_fail=hard_fail, stored=stored, asserted=asserted):
 				frappe.cache.delete_keys("rl:")
 				frappe.set_user("Guest")
-				self._set_passkey_setting("passkey_sign_count_hard_fail", hard_fail)
+				arrange_settings(self, passkey_sign_count_hard_fail=hard_fail)
 				frappe.db.set_value(
 					"WebAuthn Credential", name, {"sign_count": stored, "flagged": 0}, update_modified=False
 				)
@@ -442,7 +399,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 	def test_password_change_between_legs_blocks_session(self):
 		# pwd is cached only under the fallback conjunction (2FA-capable + knob on)
-		self._set_passkey_setting("passkey_2fa_allow_otp_fallback", 1)
+		arrange_settings(self, passkey_2fa_allow_otp_fallback=1)
 		user = self._user(otp_capable=True)
 		auth = self._enroll(user)
 		resp, binder = self._leg1(user, PWD)
@@ -512,7 +469,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		"""A complete leg-one record retyped to another ceremony is refused by both leg-two
 		consumers before any assertion or OTP hand-off. Counter 0 keeps each case clear of
 		the replay check."""
-		self._set_passkey_setting("passkey_2fa_allow_otp_fallback", 1)
+		arrange_settings(self, passkey_2fa_allow_otp_fallback=1)
 		user = self._user(otp_capable=True)
 		auth = self._enroll(user)
 		for ceremony_type in ("login", "confirm", "register"):
@@ -535,7 +492,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		over a passwordless challenge, or another flow's leg-one state, mints nothing. The same
 		assertion then signs in passwordless, for a core-2FA user with both modes on, with no
 		second-factor step."""
-		self._set_passkey_setting("login_with_passkey", 1)
+		arrange_settings(self, login_with_passkey=1)
 		user = self._user(otp_capable=True)
 		auth = self._enroll(user)
 
@@ -641,16 +598,9 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		attacker = self._user()
 		victim = self._user()
 		self._enroll(victim)
-		self.addCleanup(
-			self._set_passkey_setting,
-			"passkey_allow_first_enrollment_on_external_login",
-			frappe.db.get_single_value(
-				"Passkey Settings", "passkey_allow_first_enrollment_on_external_login"
-			),
-		)
-		self._set_passkey_setting("passkey_as_second_factor", 0)
-		self._set_passkey_setting("login_with_passkey", 1)
-		self._set_passkey_setting("passkey_allow_first_enrollment_on_external_login", 1)
+		arrange_settings(self, passkey_as_second_factor=0)
+		arrange_settings(self, login_with_passkey=1)
+		arrange_settings(self, passkey_allow_first_enrollment_on_external_login=1)
 
 		link = _generate_temporary_login_link(victim, expiry=10)
 		key = parse_qs(urlparse(link).query)["key"][0]
@@ -743,7 +693,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 	# ======================================================================
 
 	def test_otp_fallback_on_completes_via_core_otp(self):
-		self._set_passkey_setting("passkey_2fa_allow_otp_fallback", 1)
+		arrange_settings(self, passkey_2fa_allow_otp_fallback=1)
 		user = self._user(otp_capable=True)
 		self._enroll(user)
 		resp, binder = self._leg1(user, PWD)
@@ -763,7 +713,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		asserts only the core-OTP hand-off; this pins that the risk-event row is real."""
 		from passkeys import notifications
 
-		self._set_passkey_setting("passkey_2fa_allow_otp_fallback", 1)
+		arrange_settings(self, passkey_2fa_allow_otp_fallback=1)
 		user = self._user(otp_capable=True)
 		self._enroll(user)
 		resp, binder = self._leg1(user, PWD)
@@ -776,7 +726,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 	def test_otp_fallback_off_is_refused_server_side(self):
 		# knob OFF: no downgrade offered in the envelope AND a direct call refused
-		self._set_passkey_setting("passkey_2fa_allow_otp_fallback", 0)
+		arrange_settings(self, passkey_2fa_allow_otp_fallback=0)
 		user = self._user(otp_capable=True)
 		self._enroll(user)
 		resp, binder = self._leg1(user, PWD)
@@ -788,7 +738,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 	def test_failed_passkey_then_otp_fallback_still_completes(self):
 		# a failed leg-2 re-arm must not destroy the OTP-fallback capability
-		self._set_passkey_setting("passkey_2fa_allow_otp_fallback", 1)
+		arrange_settings(self, passkey_2fa_allow_otp_fallback=1)
 		user = self._user(otp_capable=True)
 		auth = self._enroll(user)
 		resp, binder = self._leg1(user, PWD)
@@ -807,7 +757,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		browser never starts core's OTP sign-in in this one."""
 		from passkeys import notifications
 
-		self._set_passkey_setting("passkey_2fa_allow_otp_fallback", 1)
+		arrange_settings(self, passkey_2fa_allow_otp_fallback=1)
 		user = self._user(otp_capable=True)
 		self._enroll(user)
 		for wrong in (None, frappe.generate_hash()):
@@ -848,7 +798,13 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 	def test_floor_forward_settings_refuse_enabling_without_core_2fa(self):
 		# forward half: Passkey Settings validator refuses passkey_as_second_factor
 		# while core enable_two_factor_auth is off
-		self._set_system_2fa(enabled=0, method="OTP App")
+		arrange_settings(
+			self,
+			doctype="System Settings",
+			enable_two_factor_auth=0,
+			two_factor_method="OTP App",
+			disable_user_pass_login=0,
+		)
 		doc = frappe.get_doc("Passkey Settings")
 		doc.passkey_as_second_factor = 1
 		# The refusal says how to fix it: tick core's checkbox, or untick this one.
@@ -871,17 +827,14 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		arrange_saveable_system_settings(self)
 		# On a site without language/time_zone, arrange_saveable_system_settings commits in its
 		# cleanup, which runs after these restores; put both saved flags back before that commit.
-		original = frappe.db.get_single_value("System Settings", "login_with_email_link")
-		self.addCleanup(frappe.db.set_single_value, "System Settings", "login_with_email_link", original)
-		disabled = frappe.db.get_single_value("System Settings", "disable_user_pass_login")
-		self.addCleanup(frappe.db.set_single_value, "System Settings", "disable_user_pass_login", disabled)
+		keep_settings(self, "login_with_email_link", "disable_user_pass_login", doctype="System Settings")
 		ss = frappe.get_doc("System Settings")
 		ss.login_with_email_link = 1  # core requires a surviving login path first
 		ss.disable_user_pass_login = 1
 		with self.assertRaisesRegex(frappe.ValidationError, "only passkey mode"):
 			ss.save(ignore_permissions=True)
 		self.assertEqual(frappe.db.get_single_value("System Settings", "disable_user_pass_login"), 0)
-		self._set_passkey_setting("login_with_passkey", 1)
+		arrange_settings(self, login_with_passkey=1)
 		ss = frappe.get_doc("System Settings")
 		ss.login_with_email_link = 1
 		ss.disable_user_pass_login = 1
@@ -1001,14 +954,14 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		for valid in (False, True):
 			with self.subTest(valid=valid):
 				frappe.set_user("Administrator")
-				self._set_passkey_setting("passkey_rp_id", RP_ID)
+				arrange_settings(self, passkey_rp_id=RP_ID)
 				user = self._user()
 				auth = self._enroll(user, seed=str(valid))
 				response, binder = self._leg1(user, PWD)
 				credential = self._assert(auth, response["verification"]["options"])
 				if not valid:
 					credential["response"]["signature"] = b64url(b"invalid")
-				self._set_passkey_setting("passkey_rp_id", "changed.example.com")
+				arrange_settings(self, passkey_rp_id="changed.example.com")
 				with patch.object(passkey, "_mint_session") as mint, self.assertRaises(CeremonyExpired):
 					self._leg2(response["tmp_id"], credential, binder)
 				mint.assert_not_called()
@@ -1030,10 +983,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 					self.assertNotIn("verification", response)
 
 	def test_off_begin_login_has_no_cookie_or_error_log(self):
-		original = frappe.db.get_single_value("Passkey Settings", "passkey_app_origins")
-		self.addCleanup(frappe.db.set_single_value, "Passkey Settings", "passkey_app_origins", original)
-		self._set_passkey_setting("passkey_origins", "")
-		self._set_passkey_setting("passkey_app_origins", "")
+		arrange_settings(self, passkey_origins="", passkey_app_origins="")
 		self._request("/api/method/passkeys.passkey.begin_login")
 		with (
 			patch.dict(frappe.conf, {"host_name": "https://outside.test"}),
@@ -1074,6 +1024,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 		def change_after_reauthentication(record):
 			reauthenticate(record)
+			# Straight to the database, cache untouched: the mint re-reads the RP from there.
 			frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", "changed.example.com")
 
 		with (

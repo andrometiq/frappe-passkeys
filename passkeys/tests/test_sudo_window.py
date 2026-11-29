@@ -14,7 +14,6 @@ from frappe.utils import set_request
 
 from passkeys import session, state
 from passkeys.errors import PasskeyConfirmationRequired
-from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
 	IntegrationTestCase,
 	PinnedSiteRp,
@@ -47,11 +46,7 @@ class SudoWindowTest(PinnedSiteRp, IntegrationTestCase):
 		frappe.local.form_dict.pop("cmd", None)
 
 	def _user(self) -> str:
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		return user
+		return make_user(self)
 
 	# ---- seeding at on_session_creation ----------------------------
 

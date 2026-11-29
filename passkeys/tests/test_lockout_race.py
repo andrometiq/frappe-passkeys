@@ -325,11 +325,7 @@ class LockingReadTest(_SweptBase):
 		return frappe.session.sid
 
 	def _user(self) -> str:
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		return user
+		return make_user(self)
 
 	def _locking_reads(self) -> list[str]:
 		return [query for query in self.captured if "for update" in query.lower()]

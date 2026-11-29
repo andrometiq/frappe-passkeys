@@ -14,12 +14,11 @@ import frappe
 from frappe.utils import cint
 
 from passkeys import install
-from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
 	IntegrationTestCase,
 	PinnedSiteRp,
 	arrange_mode_floor,
-	bust_system_settings_cache,
+	arrange_settings,
 	flush_settings_cache,
 )
 from passkeys.tests.factories import make_credential, make_handle, make_user
@@ -137,36 +136,8 @@ class TestCoreHandoverCapability(unittest.TestCase):
 
 
 class TestUninstallGuards(PinnedSiteRp, IntegrationTestCase):
-	def setUp(self):
-		super().setUp()
-		self._disable_user_pass_login = cint(
-			frappe.db.get_single_value("System Settings", "disable_user_pass_login")
-		)
-		self._login_with_email_link = cint(
-			frappe.db.get_single_value("System Settings", "login_with_email_link")
-		)
-
-	def tearDown(self):
-		self._set_ss("disable_user_pass_login", self._disable_user_pass_login)
-		self._set_ss("login_with_email_link", self._login_with_email_link)
-		super().tearDown()
-
-	def _set_ss(self, field, value):
-		"""Toggle a System Settings login field AND bust both caches. Anything that
-		reads ``frappe.get_system_settings`` while a toggle is live caches the whole
-		singles dict on ``frappe.local.system_settings``; the runner's thread-local
-		restore does NOT clear that attribute, so a stale ``disable_user_pass_login=1``
-		would leak into later modules and trip ``_guard_last_login_method`` there
-		(mirrors ``test_management_p6._set_disable`` / ``test_second_factor._set_system_2fa``)."""
-		frappe.db.set_single_value("System Settings", field, value)
-		bust_system_settings_cache()
-
 	def _make_user(self) -> str:
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		return user
+		return make_user(self)
 
 	def test_blocks_while_any_user_is_passkey_only(self):
 		user = self._make_user()
@@ -182,8 +153,8 @@ class TestUninstallGuards(PinnedSiteRp, IntegrationTestCase):
 		install.before_uninstall()  # must not raise
 
 	def test_blocks_when_no_login_method_would_survive(self):
-		self._set_ss("disable_user_pass_login", 1)
-		self._set_ss("login_with_email_link", 0)
+		arrange_settings(self, doctype="System Settings", disable_user_pass_login=1)
+		arrange_settings(self, doctype="System Settings", login_with_email_link=0)
 		if frappe.db.exists("Social Login Key", {"enable_social_login": 1}) or cint(
 			frappe.db.get_single_value("LDAP Settings", "enabled")
 		):
@@ -191,7 +162,7 @@ class TestUninstallGuards(PinnedSiteRp, IntegrationTestCase):
 
 		self.assertRaises(frappe.ValidationError, install.before_uninstall)
 
-		self._set_ss("login_with_email_link", 1)
+		arrange_settings(self, doctype="System Settings", login_with_email_link=1)
 		install.before_uninstall()  # must not raise
 
 	def test_uninstall_deletes_passkeys_default_rows(self):
@@ -213,7 +184,7 @@ class TestCredentialExportImport(PinnedSiteRp, IntegrationTestCase):
 		arrange_mode_floor(self)  # floor for flagged handles + the flagged-handle import insert
 
 	def _make_user(self) -> str:
-		user = make_user()
+		user = make_user(self)
 		# Restored rows (import_credentials inserts) are not tracked by the User
 		# force-delete cascade, so purge the WebAuthn rows explicitly — a leaked
 		# passkey_only_login=1 handle would poison the uninstall-lockout guards.
@@ -223,7 +194,6 @@ class TestCredentialExportImport(PinnedSiteRp, IntegrationTestCase):
 	def _purge_user(self, user: str) -> None:
 		frappe.db.delete("WebAuthn Credential", {"user": user})
 		frappe.db.delete("WebAuthn User Handle", {"user": user})
-		delete_fixture("User", user, force=1, ignore_permissions=True, delete_permanently=True)
 
 	def _export_path(self) -> str:
 		path = frappe.get_site_path(

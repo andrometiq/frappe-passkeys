@@ -19,7 +19,6 @@ from passkeys.errors import (
 	ImpersonatedSessionRefused,
 	PasskeyConfirmationRequired,
 )
-from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
 	REQUEST_HOST_URL_CONF,
 	SPOOFED_BASE_URL,
@@ -27,7 +26,7 @@ from passkeys.tests.compat import (
 	SPOOFED_HOST_HEADERS,
 	IntegrationTestCase,
 	activity_log_count,
-	flush_settings_cache,
+	arrange_settings,
 	is_signed_out_by_frappe,
 )
 from passkeys.tests.factories import make_credential, make_user, sign_in
@@ -40,34 +39,11 @@ ORIGIN = "https://example.com"
 class RegistrationCeremonyTest(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		settings = frappe.get_doc("Passkey Settings")
-		settings.passkey_rp_id = RP_ID
-		settings.passkey_origins = ORIGIN
-		settings.login_with_passkey = 1
-		settings.save(ignore_permissions=True)
-		flush_settings_cache()
-		self.addCleanup(self._restore_settings)
+		arrange_settings(self, passkey_rp_id=RP_ID, passkey_origins=ORIGIN, login_with_passkey=1)
 		self.addCleanup(frappe.set_user, "Administrator")
 
-	def _restore_settings(self):
-		for field in (
-			"login_with_passkey",
-			"passkey_as_second_factor",
-			"passkey_rp_id",
-			"passkey_origins",
-			"passkey_allow_first_enrollment_on_external_login",
-			"passkey_notify_on_change",
-		):
-			frappe.db.set_single_value("Passkey Settings", field, self._snapshot.get(field) or 0)
-		flush_settings_cache()
-
 	def _user(self) -> str:
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		return user
+		return make_user(self)
 
 	def _seed_sudo(self, user, seeded_by="password"):
 		state.set_sudo_window(frappe.session.sid, {"user": user, "seeded_by": seeded_by}, ttl=600)
@@ -308,15 +284,7 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 	def test_verify_rechecks_cap_against_current_credentials(self):
 		"""A ceremony begun below the cap cannot insert after another credential wins."""
 		user = self._user()
-		frappe.db.set_single_value("Passkey Settings", "passkey_max_per_user", 1)
-		self.addCleanup(
-			frappe.db.set_single_value,
-			"Passkey Settings",
-			"passkey_max_per_user",
-			self._snapshot.get("passkey_max_per_user") or 10,
-		)
-		flush_settings_cache()
-		self.addCleanup(flush_settings_cache)
+		arrange_settings(self, passkey_max_per_user=1)
 
 		begun, credential, _auth = self._register(user, seed="stale-cap")
 		make_credential(user)
@@ -399,13 +367,9 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 	def test_conditional_create_needs_the_setting_on(self):
 		"""Off is enforced by the server, so a caller can't pick the calmer "your browser saved a
 		passkey" email on a site that turned Conditional Create off."""
-		saved = frappe.db.get_single_value("Passkey Settings", "passkey_conditional_create")
-		self.addCleanup(flush_settings_cache)
-		self.addCleanup(frappe.db.set_single_value, "Passkey Settings", "passkey_conditional_create", saved)
 
 		def turn(value):
-			frappe.db.set_single_value("Passkey Settings", "passkey_conditional_create", value)
-			flush_settings_cache()
+			arrange_settings(self, passkey_conditional_create=value)
 
 		user = self._user()
 		sign_in(user)
@@ -426,8 +390,7 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 	def test_added_email_says_when_the_browser_saved_the_passkey(self):
 		"""A Conditional Create passkey (the browser saved it after a password sign-in) gets its
 		own "added" wording; an explicit add keeps the plain one. Both say where to remove it."""
-		frappe.db.set_single_value("Passkey Settings", "passkey_notify_on_change", 1)
-		flush_settings_cache()
+		arrange_settings(self, passkey_notify_on_change=1)
 		page = '(<a href="https://erp.example.com/passkeys">https://erp.example.com/passkeys</a>)'
 		expected = {
 			"explicit": "A new passkey “Laptop” was just added to your account on erp.example.com"
@@ -461,16 +424,8 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 		login must never silently mint general enrollment power."""
 		user = self._user()
 		sign_in(user)
-		# the allow knob defaults on; pin it explicitly + restore (setUp does not).
-		self.addCleanup(flush_settings_cache)
-		self.addCleanup(
-			frappe.db.set_single_value,
-			"Passkey Settings",
-			"passkey_allow_first_enrollment_on_external_login",
-			self._snapshot.get("passkey_allow_first_enrollment_on_external_login") or 0,
-		)
-		frappe.db.set_single_value("Passkey Settings", "passkey_allow_first_enrollment_on_external_login", 1)
-		flush_settings_cache()
+		# the allow knob defaults on; pin it explicitly.
+		arrange_settings(self, passkey_allow_first_enrollment_on_external_login=1)
 
 		# direction 1 — zero credentials + external window → first enrollment is allowed,
 		# and the external-login-bootstrap risk event is recorded.
@@ -499,8 +454,7 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 		# Impersonation seeds an external window, which would otherwise pass the
 		# first-enrollment bootstrap for a user with no passkey.
 		user = self._user()
-		frappe.db.set_single_value("Passkey Settings", "passkey_allow_first_enrollment_on_external_login", 1)
-		flush_settings_cache()
+		arrange_settings(self, passkey_allow_first_enrollment_on_external_login=1)
 		begun, credential, _auth = self._register(user, seeded_by="external")
 		frappe.session.data.impersonated_by = "Administrator"
 		self.addCleanup(frappe.session.data.pop, "impersonated_by", None)
@@ -513,15 +467,7 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 	def test_external_bootstrap_race_after_consume_is_terminal(self):
 		user = self._user()
 		sign_in(user)
-		self.addCleanup(flush_settings_cache)
-		self.addCleanup(
-			frappe.db.set_single_value,
-			"Passkey Settings",
-			"passkey_allow_first_enrollment_on_external_login",
-			self._snapshot.get("passkey_allow_first_enrollment_on_external_login") or 0,
-		)
-		frappe.db.set_single_value("Passkey Settings", "passkey_allow_first_enrollment_on_external_login", 1)
-		flush_settings_cache()
+		arrange_settings(self, passkey_allow_first_enrollment_on_external_login=1)
 
 		self._seed_sudo(user, seeded_by="external")
 		begun = registration.begin_registration(flow="explicit")
@@ -547,15 +493,7 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 		opt-in allowance, not a default."""
 		user = self._user()
 		sign_in(user)
-		self.addCleanup(flush_settings_cache)
-		self.addCleanup(
-			frappe.db.set_single_value,
-			"Passkey Settings",
-			"passkey_allow_first_enrollment_on_external_login",
-			self._snapshot.get("passkey_allow_first_enrollment_on_external_login") or 0,
-		)
-		frappe.db.set_single_value("Passkey Settings", "passkey_allow_first_enrollment_on_external_login", 0)
-		flush_settings_cache()
+		arrange_settings(self, passkey_allow_first_enrollment_on_external_login=0)
 
 		self._seed_sudo(user, seeded_by="external")
 		with self.assertRaises(PasskeyConfirmationRequired):
@@ -565,10 +503,12 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 		"""A social/email-only user cannot enroll into a state where that same
 		login is vetoed and no first-factor passkey route exists."""
 		user = self._user()
-		frappe.db.set_single_value("Passkey Settings", "login_with_passkey", 0)
-		frappe.db.set_single_value("Passkey Settings", "passkey_as_second_factor", 1)
-		frappe.db.set_single_value("Passkey Settings", "passkey_allow_first_enrollment_on_external_login", 1)
-		flush_settings_cache()
+		arrange_settings(
+			self,
+			login_with_passkey=0,
+			passkey_as_second_factor=1,
+			passkey_allow_first_enrollment_on_external_login=1,
+		)
 		sign_in(user)
 		self._seed_sudo(user, seeded_by="external")
 		with self.assertRaises(PasskeyConfirmationRequired):
@@ -608,6 +548,7 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 
 		def change_after_verify(**kwargs):
 			result = verify(**kwargs)
+			# Straight to the database, cache untouched: the insert re-reads the RP from there.
 			frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", "changed.example.com")
 			return result
 
@@ -623,8 +564,7 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 
 		user = self._user()
 		stale = make_credential(user, rp_id="old.example.com")
-		frappe.db.set_single_value("Passkey Settings", "passkey_allow_first_enrollment_on_external_login", 1)
-		flush_settings_cache()
+		arrange_settings(self, passkey_allow_first_enrollment_on_external_login=1)
 		begun, credential, _ = self._register(user, seed=frappe.generate_hash(), seeded_by="external")
 		result = registration.verify_registration(begun["state_id"], credential)
 		self.assertEqual(result["signal"]["rp_id"], RP_ID)

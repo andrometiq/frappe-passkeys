@@ -12,7 +12,6 @@ from passkeys.passkeys.doctype.passkey_settings.passkey_settings import (
 	get_settings_context,
 	remove_stale_passkeys,
 )
-from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, flush_settings_cache
 from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 
@@ -54,11 +53,7 @@ class RpAdminTest(PinnedSiteRp, IntegrationTestCase):
 		super().tearDown()
 
 	def user_fixture(self):
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		return user
+		return make_user(self)
 
 	def test_impact_counts_distinct_users_and_only_working_transitions(self):
 		make_credential(self.user)

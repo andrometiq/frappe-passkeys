@@ -17,7 +17,6 @@ import frappe
 import redis
 from frappe.auth import CookieManager
 from frappe.utils import set_request
-from frappe.utils.password import update_password
 
 from passkeys import confirm, session, state
 from passkeys.api import registration
@@ -28,7 +27,6 @@ from passkeys.errors import (
 	ImpersonatedSessionRefused,
 	PasskeyConfirmationRequired,
 )
-from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
 	REQUEST_HOST_URL_CONF,
 	SPOOFED_BASE_URL,
@@ -36,8 +34,7 @@ from passkeys.tests.compat import (
 	SPOOFED_HOST_HEADERS,
 	IntegrationTestCase,
 	WebAuthnAssertMixin,
-	bust_system_settings_cache,
-	flush_settings_cache,
+	arrange_settings,
 	is_signed_out_by_frappe,
 	present_grant,
 )
@@ -52,32 +49,19 @@ PWD = "Secret_passw0rd_9x!"
 class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
-		self._snap = frappe.db.get_singles_dict("Passkey Settings")
-		settings = frappe.get_doc("Passkey Settings")
-		settings.passkey_rp_id = RP_ID
-		settings.passkey_origins = ORIGIN
-		settings.passkey_sign_count_hard_fail = 0
 		# A login mode must be on for `_enroll`'s begin_registration (gates
 		# registration on any-mode-on); confirm.* itself is mode-independent,
 		# but enrolling the test credential to confirm with needs a mode. Hermetic —
 		# don't depend on ambient Passkey Settings state (mirrors RegistrationCeremonyTest).
-		settings.login_with_passkey = 1
-		settings.save(ignore_permissions=True)
-		flush_settings_cache()
+		arrange_settings(
+			self,
+			passkey_rp_id=RP_ID,
+			passkey_origins=ORIGIN,
+			passkey_sign_count_hard_fail=0,
+			login_with_passkey=1,
+		)
 		self._ip = frappe.generate_hash(length=12)
-		self.addCleanup(self._restore)
 		self.addCleanup(frappe.set_user, "Administrator")
-
-	def _restore(self):
-		sign_in("Administrator")
-		for field in (
-			"login_with_passkey",
-			"passkey_rp_id",
-			"passkey_origins",
-			"passkey_sign_count_hard_fail",
-		):
-			frappe.db.set_single_value("Passkey Settings", field, self._snap.get(field) or 0)
-		flush_settings_cache()
 
 	# -- fixtures -----------------------------------------------------------
 
@@ -86,13 +70,7 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		return frappe.session.sid
 
 	def _user(self, *, with_password=False) -> str:
-		user = make_user()
-		if with_password:
-			update_password(user, PWD)
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		return user
+		return make_user(self, password=PWD if with_password else None)
 
 	def _enroll(self, user, seed="c1", uv=True) -> SoftAuthenticator:
 		"""Enroll one real credential for ``user`` (real crypto for verify).
@@ -251,8 +229,7 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		)
 		for hard_fail, stored, asserted, proceeds in cases:
 			with self.subTest(hard_fail=hard_fail, stored=stored, asserted=asserted):
-				frappe.db.set_single_value("Passkey Settings", "passkey_sign_count_hard_fail", hard_fail)
-				flush_settings_cache()
+				arrange_settings(self, passkey_sign_count_hard_fail=hard_fail)
 				frappe.db.set_value(
 					"WebAuthn Credential", name, {"sign_count": stored, "flagged": 0}, update_modified=False
 				)
@@ -1135,14 +1112,7 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		user = self._user(with_password=True)
 		self._enroll(user, seed="password-method-eligibility")
 		sign_in(user)
-		original = frappe.db.get_single_value("System Settings", "disable_user_pass_login")
-
-		def set_disable_user_pass_login(value):
-			frappe.db.set_single_value("System Settings", "disable_user_pass_login", value)
-			bust_system_settings_cache()
-
-		self.addCleanup(set_disable_user_pass_login, original)
-		set_disable_user_pass_login(1)
+		arrange_settings(self, doctype="System Settings", disable_user_pass_login=1)
 		begun = self._begin(session.MANAGE_ACTION, params={})
 		self.assertIn("passkey", begun["methods"])
 		self.assertNotIn("password", begun["methods"])
@@ -1321,11 +1291,7 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 		self._enroll(user, seed="reauth-refusal-reason")
 		sign_in(user)
-		original = frappe.db.get_single_value("System Settings", "disable_user_pass_login")
-		self.addCleanup(bust_system_settings_cache)
-		self.addCleanup(frappe.db.set_single_value, "System Settings", "disable_user_pass_login", original)
-		frappe.db.set_single_value("System Settings", "disable_user_pass_login", 1)
-		bust_system_settings_cache()
+		arrange_settings(self, doctype="System Settings", disable_user_pass_login=1)
 		self.assertEqual(
 			refusal(PWD),
 			["Use your passkey to confirm — password re-authentication is disabled for this account."],
@@ -1337,19 +1303,14 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		sign_in(user)
 		begun = self._begin("myapp.release_payment", params={"payment_id": "PAY-1"})
 		credential = self._assert(auth, begun["options"], uv=True)
+		# Straight to the database, cache untouched: the grant re-reads the RP from there.
 		frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", "changed.example.com")
 		with patch.object(session, "mint_action_grant") as mint, self.assertRaises(CeremonyExpired):
 			self._verify(begun["state_id"], credential)
 		mint.assert_not_called()
 
 	def test_stale_only_methods_allow_password_reauth(self):
-		from passkeys.tests.compat import bust_system_settings_cache
-
-		original = frappe.db.get_single_value("System Settings", "disable_user_pass_login")
-		self.addCleanup(bust_system_settings_cache)
-		self.addCleanup(frappe.db.set_single_value, "System Settings", "disable_user_pass_login", original)
-		frappe.db.set_single_value("System Settings", "disable_user_pass_login", 1)
-		bust_system_settings_cache()
+		arrange_settings(self, doctype="System Settings", disable_user_pass_login=1)
 		user = self._user(with_password=True)
 		self._enroll(user)
 		frappe.db.set_value("WebAuthn Credential", {"user": user}, "rp_id", "old.example.com")

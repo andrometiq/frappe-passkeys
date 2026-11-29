@@ -15,35 +15,18 @@ from frappe.utils import cint
 from passkeys import boot
 from passkeys.errors import ImpersonatedSessionRefused
 from passkeys.install import DEFAULTS_PARENT
-from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
 	IntegrationTestCase,
 	PinnedSiteRp,
 	arrange_clean_login_policy,
-	flush_settings_cache,
+	arrange_mode_floor,
+	arrange_settings,
+	keep_settings,
 )
 from passkeys.tests.factories import make_credential, make_handle, make_user
 
 
 class PasskeyTestCase(PinnedSiteRp, IntegrationTestCase):
-	def make_user(self) -> str:
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		return user
-
-	def enable_passkey_login_mode(self) -> None:
-		"""Establish the production invariant required by passkey-only handles."""
-		previous = frappe.db.get_single_value("Passkey Settings", "login_with_passkey")
-		self.addCleanup(
-			frappe.db.set_single_value,
-			"Passkey Settings",
-			"login_with_passkey",
-			previous or 0,
-		)
-		frappe.db.set_single_value("Passkey Settings", "login_with_passkey", 1)
-
 	def impersonate(self) -> None:
 		"""Flag this Administrator session the way core's ``impersonate`` does; the DocType
 		guards read only that flag, whoever impersonates whom."""
@@ -243,14 +226,14 @@ class TestDocTypeSchemas(PasskeyTestCase):
 
 class TestWebAuthnCredential(PasskeyTestCase):
 	def test_credential_id_sha256_globally_unique(self):
-		user = self.make_user()
+		user = make_user(self)
 		credential = make_credential(user)
-		other_user = self.make_user()
+		other_user = make_user(self)
 		with self.assertRaises((frappe.UniqueValidationError, frappe.DuplicateEntryError)):
 			make_credential(other_user, credential_id_sha256=credential.credential_id_sha256)
 
 	def test_label_is_sanitized_and_capped(self):
-		user = self.make_user()
+		user = make_user(self)
 		credential = make_credential(user, label="<script>alert(1)</script>My Key")
 		self.assertNotIn("<", credential.label)
 		self.assertIn("My Key", credential.label)
@@ -260,14 +243,14 @@ class TestWebAuthnCredential(PasskeyTestCase):
 		self.assertEqual(len(credential.label), 140)
 
 	def test_backup_eligible_is_write_once(self):
-		credential = make_credential(self.make_user())
+		credential = make_credential(make_user(self))
 		credential.backup_eligible = 1
 		self.assertRaises(frappe.ValidationError, credential.save)
 
 	def test_credential_identity_is_immutable_but_runtime_updates_still_work(self):
-		credential = make_credential(self.make_user(), label="Original", sign_count=3)
+		credential = make_credential(make_user(self), label="Original", sign_count=3)
 		for field, value in (
-			("user", self.make_user()),
+			("user", make_user(self)),
 			("credential_id", "tampered-credential-id"),
 			("credential_id_sha256", "0" * 64),
 			("public_key", "tampered-public-key"),
@@ -287,7 +270,7 @@ class TestWebAuthnCredential(PasskeyTestCase):
 		self.assertEqual(frappe.db.get_value(credential.doctype, credential.name, "sign_count"), 9)
 
 	def test_sign_count_never_regresses(self):
-		credential = make_credential(self.make_user(), sign_count=10)
+		credential = make_credential(make_user(self), sign_count=10)
 		credential.sign_count = 5
 		self.assertRaises(frappe.ValidationError, credential.save)
 
@@ -300,20 +283,20 @@ class TestWebAuthnCredential(PasskeyTestCase):
 class TestWebAuthnUserHandle(PasskeyTestCase):
 	def setUp(self):
 		super().setUp()
-		self.enable_passkey_login_mode()
+		arrange_mode_floor(self)
 
 	def test_handle_identity_is_immutable(self):
-		handle = make_handle(self.make_user())
+		handle = make_handle(make_user(self))
 
 		handle.handle = "tampered-handle-value"
 		self.assertRaises(frappe.ValidationError, handle.save)
 
 		handle.reload()
-		handle.user = self.make_user()
+		handle.user = make_user(self)
 		self.assertRaises(frappe.ValidationError, handle.save)
 
 	def test_passkey_only_login_requires_enabled_credential(self):
-		user = self.make_user()
+		user = make_user(self)
 		handle = make_handle(user)
 
 		# no credential at all → refused
@@ -336,14 +319,14 @@ class TestWebAuthnUserHandle(PasskeyTestCase):
 		self.assertTrue(frappe.db.get_value("WebAuthn User Handle", handle.name, "passkey_only_login"))
 
 	def test_floor_binds_at_insert_too(self):
-		user = self.make_user()
+		user = make_user(self)
 		self.assertRaises(frappe.ValidationError, make_handle, user, passkey_only_login=1)
 
 	def test_handle_delete_requires_removing_all_credentials(self):
 		arrange_clean_login_policy(self)
 		for enabled in (1, 0):
 			with self.subTest(enabled=enabled):
-				user = self.make_user()
+				user = make_user(self)
 				handle = make_handle(user)
 				credential = make_credential(user, enabled=enabled)
 				with self.assertRaisesRegex(frappe.ValidationError, "Remove this user's passkeys"):
@@ -355,7 +338,7 @@ class TestWebAuthnUserHandle(PasskeyTestCase):
 				self.assertFalse(frappe.db.exists("WebAuthn User Handle", handle.name))
 
 	def test_user_trash_cascades(self):
-		user = self.make_user()
+		user = make_user(self)
 		make_credential(user)
 		make_credential(user, enabled=0)
 		make_handle(user)
@@ -382,11 +365,11 @@ class TestImpersonatedSessionDocTypeWrites(PasskeyTestCase):
 
 	def setUp(self):
 		super().setUp()
-		self.enable_passkey_login_mode()
+		arrange_mode_floor(self)
 
 	def test_credential_and_handle_writes_are_refused_while_impersonating(self):
 		arrange_clean_login_policy(self)
-		user = self.make_user()
+		user = make_user(self)
 		laptop = make_credential(user, label="Laptop")
 		make_credential(user, label="Phone")
 		handle = make_handle(user)
@@ -433,32 +416,16 @@ class TestImpersonatedSessionDocTypeWrites(PasskeyTestCase):
 class TestPasskeySettingsValidation(PasskeyTestCase):
 	def setUp(self):
 		super().setUp()
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		self._two_factor_auth = frappe.db.get_single_value("System Settings", "enable_two_factor_auth")
-		self._disable_user_pass_login = frappe.db.get_single_value(
-			"System Settings", "disable_user_pass_login"
-		)
+		keep_settings(self)
+		keep_settings(self, "enable_two_factor_auth", "disable_user_pass_login", doctype="System Settings")
 		self._conf_host_name = frappe.local.conf.get("host_name")
 		self._conf_developer_mode = frappe.local.conf.get("developer_mode")
 		self._conf_encryption_key = frappe.local.conf.get("encryption_key")
 
 	def tearDown(self):
-		from frappe.utils import cint
-
-		for field in ("login_with_passkey", "passkey_as_second_factor"):
-			frappe.db.set_single_value("Passkey Settings", field, cint(self._snapshot.get(field)))
-		for field in ("passkey_rp_id", "passkey_origins", "passkey_app_origins"):
-			frappe.db.set_single_value("Passkey Settings", field, self._snapshot.get(field) or "")
-		frappe.db.set_single_value(
-			"Passkey Settings", "passkey_reauth_window", self._snapshot.get("passkey_reauth_window")
-		)
 		frappe.local.conf["host_name"] = self._conf_host_name
 		frappe.local.conf["developer_mode"] = self._conf_developer_mode
 		frappe.local.conf["encryption_key"] = self._conf_encryption_key
-		frappe.db.set_single_value("System Settings", "enable_two_factor_auth", cint(self._two_factor_auth))
-		frappe.db.set_single_value(
-			"System Settings", "disable_user_pass_login", cint(self._disable_user_pass_login)
-		)
 		super().tearDown()
 
 	def _settings(self, **values):
@@ -537,7 +504,7 @@ class TestPasskeySettingsValidation(PasskeyTestCase):
 			passkey_app_origins="",
 		)
 		self.assertRaisesRegex(frappe.ValidationError, "Passkey RP ID must be", doc.save)
-		frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", "ex<ample.com")
+		arrange_settings(self, passkey_rp_id="ex<ample.com")
 		self._settings(login_with_passkey=0, passkey_as_second_factor=0, passkey_reauth_window=120).save()
 
 	def test_enable_refuses_without_webauthn(self):
@@ -614,10 +581,7 @@ class TestPasskeySettingsValidation(PasskeyTestCase):
 		)
 		for rp_id, origin, conf, refusal in cases:
 			with self.subTest(origin=origin):
-				frappe.db.set_single_value(
-					"Passkey Settings",
-					{"login_with_passkey": 1, "passkey_rp_id": rp_id, "passkey_origins": origin},
-				)
+				arrange_settings(self, login_with_passkey=1, passkey_rp_id=rp_id, passkey_origins=origin)
 				frappe.local.conf.update(conf)
 
 				self._settings(login_with_passkey=0, passkey_as_second_factor=0).save()
@@ -683,7 +647,7 @@ class TestPasskeySettingsValidation(PasskeyTestCase):
 		doc.save()
 
 	def test_second_factor_requires_core_two_factor_auth(self):
-		frappe.db.set_single_value("System Settings", "enable_two_factor_auth", 0)
+		arrange_settings(self, doctype="System Settings", enable_two_factor_auth=0)
 		doc = self._settings(
 			passkey_as_second_factor=1,
 			passkey_rp_id="example.com",
@@ -691,7 +655,7 @@ class TestPasskeySettingsValidation(PasskeyTestCase):
 		)
 		self.assertRaises(frappe.ValidationError, doc.save)
 
-		frappe.db.set_single_value("System Settings", "enable_two_factor_auth", 1)
+		arrange_settings(self, doctype="System Settings", enable_two_factor_auth=1)
 		doc = self._settings(
 			passkey_as_second_factor=1,
 			passkey_rp_id="example.com",
@@ -739,10 +703,6 @@ class TestPasskeySettingsValidation(PasskeyTestCase):
 			"passkey_enforce_grace_logins": (0, 100),
 			"passkey_reauth_window": (1, 3600),
 		}
-		for fieldname in bounds:
-			self.addCleanup(
-				frappe.db.set_single_value, "Passkey Settings", fieldname, self._snapshot.get(fieldname)
-			)
 		for fieldname, (minimum, maximum) in bounds.items():
 			for value in (minimum - 1, maximum + 1, minimum, maximum):
 				with self.subTest(fieldname=fieldname, value=value):
@@ -777,7 +737,7 @@ class TestPasskeySettingsValidation(PasskeyTestCase):
 		self.assertRaises(frappe.ValidationError, doc.save)
 
 	def test_second_factor_only_is_rejected_when_password_login_is_disabled(self):
-		frappe.db.set_single_value("System Settings", "disable_user_pass_login", 1)
+		arrange_settings(self, doctype="System Settings", disable_user_pass_login=1)
 		doc = self._settings(
 			login_with_passkey=0,
 			passkey_as_second_factor=1,
@@ -789,8 +749,8 @@ class TestPasskeySettingsValidation(PasskeyTestCase):
 	def test_disable_guard_protects_passkey_only_users(self):
 		"""Generalized guard: a save leaving no passkey-capable
 		mode while flagged users exist is refused; the message lists them."""
-		self.enable_passkey_login_mode()
-		user = self.make_user()
+		arrange_mode_floor(self)
+		user = make_user(self)
 		make_credential(user)
 		make_handle(user, passkey_only_login=1)
 
@@ -818,8 +778,7 @@ class TestPasskeySettingsVersionLog(PasskeyTestCase):
 	def test_settings_save_records_who_changed_which_value(self):
 		fieldname = "passkey_2fa_allow_otp_fallback"
 		old = cint(frappe.db.get_single_value("Passkey Settings", fieldname))
-		self.addCleanup(flush_settings_cache)
-		self.addCleanup(frappe.db.set_single_value, "Passkey Settings", fieldname, old)
+		keep_settings(self)
 		versions = {"ref_doctype": "Passkey Settings", "docname": "Passkey Settings"}
 		before = set(frappe.get_all("Version", filters=versions, pluck="name"))
 

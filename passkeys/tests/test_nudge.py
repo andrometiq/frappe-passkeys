@@ -14,50 +14,26 @@ from passkeys import boot, notifications, passkey, state
 from passkeys.errors import ImpersonatedSessionRefused
 from passkeys.install import DEFAULTS_PARENT
 from passkeys.tests.committed_state import delete_fixture
-from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, flush_settings_cache
+from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, arrange_settings
 from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
-
-_NUDGE_KNOBS = (
-	"passkey_enforce_scope",
-	"passkey_enforce_privileged_always",
-	"passkey_everyone_else",
-	"passkey_nudge_max_prompts",
-	"passkey_nudge_cooldown_days",
-	"login_with_passkey",
-)
 
 
 class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		settings = frappe.get_doc("Passkey Settings")
-		settings.passkey_enforce_scope = "No one"
-		settings.passkey_enforce_privileged_always = 0
-		settings.passkey_everyone_else = "Nudge"
-		settings.passkey_nudge_max_prompts = 3
-		settings.passkey_nudge_cooldown_days = 30
-		settings.save(ignore_permissions=True)
-		frappe.db.set_single_value("Passkey Settings", "login_with_passkey", 1)
-		flush_settings_cache()
-		self.addCleanup(self._restore)
+		arrange_settings(
+			self,
+			passkey_enforce_scope="No one",
+			passkey_enforce_privileged_always=0,
+			passkey_everyone_else="Nudge",
+			passkey_nudge_max_prompts=3,
+			passkey_nudge_cooldown_days=30,
+			login_with_passkey=1,
+		)
 		self.addCleanup(frappe.set_user, "Administrator")
 
-	def _restore(self):
-		sign_in("Administrator")
-		for field in _NUDGE_KNOBS:
-			frappe.db.set_single_value("Passkey Settings", field, self._snapshot.get(field) or 0)
-		flush_settings_cache()
-
 	def _user(self) -> str:
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		self.addCleanup(
-			frappe.db.delete, "DefaultValue", {"parent": DEFAULTS_PARENT, "defkey": f"{user}_passkey_nudge"}
-		)
-		return user
+		return make_user(self)
 
 	def _nudge_eligible(self, user) -> bool:
 		return boot.build_passkeys_boot(user)["nudge_state"]["eligible"]
@@ -85,16 +61,14 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 
 	def test_policy_off_disables_the_nudge(self):
 		user = self._user()
-		frappe.db.set_single_value("Passkey Settings", "passkey_everyone_else", "Off")
-		flush_settings_cache()
+		arrange_settings(self, passkey_everyone_else="Off")
 		self.assertFalse(self._nudge_eligible(user))
 
 	def test_enforce_policy_suppresses_the_nudge_cadence(self):
 		"""Under an enforcement rung the nudge cadence stands down — the enforcement
 		interstitial owns the surface, not the dismissible nudge."""
 		user = self._user()
-		frappe.db.set_single_value("Passkey Settings", "passkey_enforce_scope", "All users")
-		flush_settings_cache()
+		arrange_settings(self, passkey_enforce_scope="All users")
 		self.assertFalse(self._nudge_eligible(user))
 
 	# ---- cap (max_prompts, knob-referenced) ----------------------
@@ -110,8 +84,7 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 	def test_lowering_the_cap_knob_takes_effect(self):
 		user = self._user()
 		boot.record_nudge_event(user, "shown")  # declines == 1
-		frappe.db.set_single_value("Passkey Settings", "passkey_nudge_max_prompts", 1)
-		flush_settings_cache()
+		arrange_settings(self, passkey_nudge_max_prompts=1)
 		self.assertFalse(self._nudge_eligible(user))
 
 	# ---- cooldown (cooldown_days, knob-referenced) ---------------
@@ -300,10 +273,6 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 		user = self._user()
 		make_credential(user, rp_id="old.example.com")
 		self.assertTrue(boot.build_passkeys_boot(user)["nudge_state"]["eligible"])
-		original = frappe.db.get_single_value("Passkey Settings", "passkey_app_origins")
-		self.addCleanup(frappe.db.set_single_value, "Passkey Settings", "passkey_app_origins", original)
-		frappe.db.set_single_value("Passkey Settings", "passkey_app_origins", "")
-		frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", "outside.test")
-		flush_settings_cache()
+		arrange_settings(self, passkey_app_origins="", passkey_rp_id="outside.test")
 		with patch.dict(frappe.conf, {"host_name": "https://example.com"}):
 			self.assertFalse(boot.build_passkeys_boot(user)["nudge_state"]["eligible"])

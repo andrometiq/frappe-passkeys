@@ -39,11 +39,7 @@ class RegistrationLockingReadTest(PinnedSiteRp, IntegrationTestCase):
 		self.addCleanup(frappe.set_user, "Administrator")
 
 	def _user(self) -> str:
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		return user
+		return make_user(self)
 
 	def _capture_queries(self):
 		captured = []

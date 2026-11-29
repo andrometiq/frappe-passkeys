@@ -21,7 +21,6 @@ from passkeys import auth_hooks, boot, errors, install, passkey, session, state,
 from passkeys.api import credentials, registration
 from passkeys.errors import PasskeyServedByCore
 from passkeys.shims import login_page, portal_nudge
-from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
 	IntegrationTestCase,
 	PinnedSiteRp,
@@ -158,11 +157,7 @@ class DormantHooksTest(PinnedSiteRp, IntegrationTestCase):
 			frappe.local.flags.pop("passkey_login", None)
 
 	def _user(self):
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		return user
+		return make_user(self)
 
 	def test_on_login_veto_noop_instead_of_throwing(self):
 		user = self._user()

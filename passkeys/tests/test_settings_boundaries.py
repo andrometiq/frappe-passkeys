@@ -19,8 +19,8 @@ Closes the boundary gaps the tests-&-CI map named as unpinned:
   the ``max(0, …)`` clamp, and a start date that **is today**
   (the ``<=`` boundary).
 
-Scoped to real coupling per the map — no blind Cartesian. Uses the established
-``set_single_value`` + ``clear_document_cache`` idiom.
+Scoped to real coupling per the map — no blind Cartesian. Settings are arranged with
+``compat.arrange_settings``.
 """
 
 import time
@@ -32,13 +32,14 @@ from frappe.utils import add_to_date, now_datetime, nowdate
 from passkeys import boot, session, state
 from passkeys.api import registration
 from passkeys.passkeys.doctype.passkey_settings.passkey_settings import get_resolved_rp_id
-from passkeys.tests.committed_state import delete_fixture
-from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, flush_settings_cache
+from passkeys.tests.compat import (
+	IntegrationTestCase,
+	PinnedSiteRp,
+	arrange_settings,
+	clear_enforced_roles,
+	keep_settings,
+)
 from passkeys.tests.factories import make_credential, make_user, sign_in
-
-RP_ID = "example.com"
-ORIGIN = "https://example.com"
-
 
 # ===========================================================================
 # passkey_max_per_user — cap enforcement (the biggest named gap)
@@ -99,40 +100,12 @@ class MaxPerUserCapIntegrationTest(PinnedSiteRp, IntegrationTestCase):
 
 	def setUp(self):
 		super().setUp()
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		settings = frappe.get_doc("Passkey Settings")
-		settings.passkey_rp_id = RP_ID
-		settings.passkey_origins = ORIGIN
-		settings.login_with_passkey = 1
-		settings.save(ignore_permissions=True)
-		flush_settings_cache()
-		self.addCleanup(self._restore)
+		arrange_settings(self, login_with_passkey=1)
 		self.addCleanup(frappe.set_user, "Administrator")
 
-	def _restore(self):
-		sign_in("Administrator")
-		# Faithful restore (never `or 0` — that writes a literal "0" into the text rp/origin fields).
-		for field in ("login_with_passkey", "passkey_rp_id", "passkey_origins", "passkey_max_per_user"):
-			frappe.db.set_single_value("Passkey Settings", field, self._snapshot.get(field))
-		flush_settings_cache()
-		# begin_registration commits mid-test, defeating the runner's per-test rollback; commit the
-		# restore (and the addCleanup user delete that ran just before it) so nothing leaks onward.
-		frappe.db.commit()
-
-	def _set_cap(self, cap):
-		frappe.db.set_single_value("Passkey Settings", "passkey_max_per_user", cap)
-		flush_settings_cache()
-
-	def _user(self):
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		return user
-
 	def test_begin_registration_allows_below_cap_refuses_at_cap(self):
-		self._set_cap(2)
-		user = self._user()
+		arrange_settings(self, passkey_max_per_user=2)
+		user = make_user(self)
 		sign_in(user)
 		state.set_sudo_window(frappe.session.sid, {"user": user, "seeded_by": "password"}, ttl=600)
 
@@ -161,29 +134,14 @@ class ReauthWindowTtlTest(PinnedSiteRp, IntegrationTestCase):
 
 	def setUp(self):
 		super().setUp()
-		self._snapshot = frappe.db.get_single_value("Passkey Settings", "passkey_reauth_window")
-		self.addCleanup(self._restore)
+		self.addCleanup(frappe.local.flags.pop, "passkey_login", None)
 		self.addCleanup(frappe.set_user, "Administrator")
 
-	def _restore(self):
-		sign_in("Administrator")
-		frappe.db.set_single_value("Passkey Settings", "passkey_reauth_window", self._snapshot or 600)
-		flush_settings_cache()
-		frappe.local.flags.pop("passkey_login", None)
-		# seed_sudo_window's login flow commits mid-test; commit the restore so a custom/0 window
-		# (test_zero_window sets 0) never leaks onto the shared single for a later module/run.
-		frappe.db.commit()
-
 	def _set_window(self, seconds):
-		frappe.db.set_single_value("Passkey Settings", "passkey_reauth_window", seconds)
-		flush_settings_cache()
+		arrange_settings(self, passkey_reauth_window=seconds)
 
 	def _user(self):
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		return user
+		return make_user(self)
 
 	def _seed(self, user):
 		sign_in(user)
@@ -239,60 +197,22 @@ class NudgeBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 
 	def setUp(self):
 		super().setUp()
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		# set_single_value (not `.save()`) is the established settings-test idiom, and it
-		# deliberately bypasses `Passkey Settings.validate`: this test exercises the nudge
-		# cadence, not the origin validator, so a leaked/foreign `passkey_origins` value
-		# left on the shared single by an earlier committing test must not break its setup.
-		for field, value in {
-			"passkey_enforce_scope": "No one",
-			"passkey_enforce_privileged_always": 0,
-			"passkey_everyone_else": "Nudge",
-			"login_with_passkey": 1,
-			"passkey_nudge_max_prompts": 3,
-			"passkey_nudge_cooldown_days": 30,
-		}.items():
-			frappe.db.set_single_value("Passkey Settings", field, value)
-		flush_settings_cache()
-		self.addCleanup(self._restore)
+		arrange_settings(
+			self,
+			passkey_enforce_scope="No one",
+			passkey_enforce_privileged_always=0,
+			passkey_everyone_else="Nudge",
+			login_with_passkey=1,
+			passkey_nudge_max_prompts=3,
+			passkey_nudge_cooldown_days=30,
+		)
 		self.addCleanup(frappe.set_user, "Administrator")
-
-	def _restore(self):
-		sign_in("Administrator")
-		# Faithful restore (never `or 0` — that coerces a blank Select/int into a literal "0").
-		for field in (
-			"passkey_enforce_scope",
-			"passkey_enforce_privileged_always",
-			"passkey_everyone_else",
-			"login_with_passkey",
-			"passkey_nudge_max_prompts",
-			"passkey_nudge_cooldown_days",
-		):
-			frappe.db.set_single_value("Passkey Settings", field, self._snapshot.get(field))
-		flush_settings_cache()
-		# set_default (nudge blob) commits mid-test; commit the restore + the addCleanup user/
-		# DefaultValue deletes so nothing leaks into a later module or a later run.
-		frappe.db.commit()
-
-	def _set(self, **scalars):
-		for field, value in scalars.items():
-			frappe.db.set_single_value("Passkey Settings", field, value)
-		flush_settings_cache()
 
 	def _nudge_eligible(self, user) -> bool:
 		return boot.build_passkeys_boot(user)["nudge_state"]["eligible"]
 
 	def _user(self):
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		self.addCleanup(
-			frappe.db.delete,
-			"DefaultValue",
-			{"parent": boot.DEFAULTS_PARENT, "defkey": f"{user}_passkey_nudge"},
-		)
-		return user
+		return make_user(self)
 
 	def _seed_nudge(self, user, declines=0, last_shown=None, opt_out=0):
 		blob = {"declines": declines, "last_shown": last_shown, "opt_out": opt_out}
@@ -302,7 +222,7 @@ class NudgeBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 		# _nudge_thresholds_ok gates on `elapsed < cooldown_days*86400`: at/just past the window
 		# is eligible, just inside it is not — proven at a NON-default cooldown.
 		cooldown = 7
-		self._set(passkey_nudge_cooldown_days=cooldown)
+		arrange_settings(self, passkey_nudge_cooldown_days=cooldown)
 		user = self._user()
 
 		just_past = add_to_date(now_datetime(), days=-cooldown, seconds=-5).isoformat()
@@ -316,7 +236,7 @@ class NudgeBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 	def test_cap_boundary_declines_minus_one_vs_cap(self):
 		# `declines >= cap` — cap-1 (cooldown clear) is eligible, exactly cap is not.
 		cap = 5
-		self._set(passkey_nudge_max_prompts=cap)
+		arrange_settings(self, passkey_nudge_max_prompts=cap)
 		user = self._user()
 
 		self._seed_nudge(user, declines=cap - 1, last_shown=None)
@@ -338,76 +258,31 @@ class EnforcementBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 
 	def setUp(self):
 		super().setUp()
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		settings = frappe.get_doc("Passkey Settings")
-		settings.passkey_rp_id = RP_ID
-		settings.passkey_origins = ORIGIN
-		settings.login_with_passkey = 1
-		settings.passkey_as_second_factor = 0
-		settings.passkey_enforce_after = None
-		settings.passkey_enforce_scope = "All users"
-		settings.passkey_everyone_else = "Nudge"
-		settings.passkey_enforce_privileged_always = 1
-		settings.passkey_enforce_grace_logins = 3
-		settings.set("passkey_enforce_roles", [])
-		settings.save(ignore_permissions=True)
-		flush_settings_cache()
-		self.addCleanup(self._restore)
+		keep_settings(self)  # test_risky_choices_save_without_a_dialog saves the whole single
+		arrange_settings(
+			self,
+			login_with_passkey=1,
+			passkey_as_second_factor=0,
+			passkey_enforce_after=None,
+			passkey_enforce_scope="All users",
+			passkey_everyone_else="Nudge",
+			passkey_enforce_privileged_always=1,
+			passkey_enforce_grace_logins=3,
+		)
+		clear_enforced_roles(self)
 		self.addCleanup(frappe.set_user, "Administrator")
-
-	def _restore(self):
-		sign_in("Administrator")
-		doc = frappe.get_doc("Passkey Settings")
-		for field in (
-			"passkey_rp_id",
-			"passkey_origins",
-			"login_with_passkey",
-			"passkey_as_second_factor",
-			"passkey_everyone_else",
-			"passkey_enforce_after",
-			"passkey_enforce_scope",
-			"passkey_enforce_privileged_always",
-			"passkey_enforce_grace_logins",
-			"passkey_enforce_incapable",
-			"passkey_notify_on_change",
-		):
-			doc.set(field, self._snapshot.get(field))
-		doc.set("passkey_enforce_roles", [])
-		doc.flags.ignore_permissions = True
-		# Skip re-validation: this is a pure state restore, and a settings row left invalid by
-		# an earlier committing test in the run must not make cleanup raise (cascade guard).
-		doc.flags.ignore_validate = True
-		doc.save()
-		flush_settings_cache()
-		# record_enforcement_defer (set_default) commits mid-test; commit the restore + the
-		# addCleanup user/DefaultValue deletes so no enforce state leaks onward.
-		frappe.db.commit()
-
-	def _set(self, **scalars):
-		for field, value in scalars.items():
-			frappe.db.set_single_value("Passkey Settings", field, value)
-		flush_settings_cache()
 
 	def _settings(self):
 		return frappe.get_cached_doc("Passkey Settings")
 
 	def _user(self):
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		self.addCleanup(
-			frappe.db.delete,
-			"DefaultValue",
-			{"parent": boot.DEFAULTS_PARENT, "defkey": f"{user}_passkey_enforce"},
-		)
-		return user
+		return make_user(self)
 
 	def _verdict(self, user, creds=0):
 		return boot.build_enforcement(user, self._settings(), creds)
 
 	def test_grace_one_blocks_on_first_deferral(self):
-		self._set(passkey_enforce_grace_logins=1)
+		arrange_settings(self, passkey_enforce_grace_logins=1)
 		user = self._user()
 		v = self._verdict(user)
 		self.assertEqual(v["grace_remaining"], 1)
@@ -421,7 +296,7 @@ class EnforcementBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 
 	def test_grace_remaining_never_negative_when_overspent(self):
 		# grace_used (2) > grace_total (1) — max(0, total-used) clamps remaining to 0.
-		self._set(passkey_enforce_grace_logins=1)
+		arrange_settings(self, passkey_enforce_grace_logins=1)
 		user = self._user()
 		boot.record_enforcement_defer(user)
 		boot.record_enforcement_defer(user)
@@ -432,7 +307,7 @@ class EnforcementBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 	def test_enforce_after_date_today_is_enforce(self):
 		# getdate(after) <= getdate(nowdate()): today == today resolves to enforce (the
 		# <= boundary the future/past tests straddle but never land on).
-		self._set(passkey_enforce_after=nowdate())
+		arrange_settings(self, passkey_enforce_after=nowdate())
 		v = self._verdict(self._user())
 		self.assertEqual(v["effective"], "enforce")
 		self.assertTrue(v["in_scope"])
@@ -462,20 +337,10 @@ class EnforcementBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 class ResolvedRpIdEndpointTest(PinnedSiteRp, IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		self._host_name = frappe.conf.get("host_name")
-		self.addCleanup(self._restore)
-
-	def _restore(self):
-		frappe.db.set_single_value(
-			"Passkey Settings", "passkey_rp_id", self._snapshot.get("passkey_rp_id") or ""
-		)
-		flush_settings_cache()
-		frappe.conf.host_name = self._host_name
+		self.addCleanup(setattr, frappe.conf, "host_name", frappe.conf.get("host_name"))
 
 	def _set_rp_id(self, value):
-		frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", value)
-		flush_settings_cache()
+		arrange_settings(self, passkey_rp_id=value)
 
 	def test_explicit_field_wins_over_host_name(self):
 		self._set_rp_id("example.com")
@@ -500,10 +365,9 @@ class ResolvedRpIdEndpointTest(PinnedSiteRp, IntegrationTestCase):
 
 	def test_origins_are_the_ones_a_sign_in_trusts(self):
 		"""The form's Resolved Configuration shows them for the saved settings."""
-		frappe.db.set_single_value(
-			"Passkey Settings", "passkey_origins", "https://login.example.com\nhttps://evil.test"
+		arrange_settings(
+			self, passkey_origins="https://login.example.com\nhttps://evil.test", passkey_rp_id="example.com"
 		)
-		self._set_rp_id("example.com")
 		frappe.conf.host_name = "https://example.com"
 		out = get_resolved_rp_id()
 		self.assertEqual(out["origins"], ["https://example.com", "https://login.example.com"])
@@ -526,24 +390,7 @@ class EnrollmentPolicyValidatorTest(PinnedSiteRp, IntegrationTestCase):
 
 	def setUp(self):
 		super().setUp()
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		self.addCleanup(self._restore)
-
-	def _restore(self):
-		doc = frappe.get_doc("Passkey Settings")
-		for field in (
-			"passkey_everyone_else",
-			"passkey_enforce_after",
-			"passkey_enforce_scope",
-			"passkey_enforce_privileged_always",
-			"passkey_enforce_grace_logins",
-			"passkey_enforce_incapable",
-		):
-			doc.set(field, self._snapshot.get(field))
-		doc.flags.ignore_permissions = True
-		doc.flags.ignore_mandatory = True
-		doc.save()
-		flush_settings_cache()
+		keep_settings(self)
 
 	def _save(self, **values):
 		doc = frappe.get_doc("Passkey Settings")

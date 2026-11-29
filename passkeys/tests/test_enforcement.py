@@ -15,92 +15,42 @@ from passkeys import boot, enforcement_admin, notifications, passkey, state
 from passkeys.errors import ImpersonatedSessionRefused, PasskeyServedByCore
 from passkeys.install import DEFAULTS_PARENT
 from passkeys.passkeys.doctype.passkey_settings import passkey_settings
-from passkeys.tests.committed_state import delete_fixture, restore_rows
-from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, activity_log_count, flush_settings_cache
+from passkeys.tests.committed_state import delete_fixture
+from passkeys.tests.compat import (
+	IntegrationTestCase,
+	PinnedSiteRp,
+	activity_log_count,
+	arrange_settings,
+	clear_enforced_roles,
+	flush_settings_cache,
+)
 from passkeys.tests.factories import make_credential, make_user, sign_in
 
 RP_ID = "example.com"
-
-_FIELDS = (
-	"passkey_rp_id",
-	"passkey_origins",
-	"login_with_passkey",
-	"passkey_as_second_factor",
-	"passkey_enforce_after",
-	"passkey_enforce_scope",
-	"passkey_enforce_privileged_always",
-	"passkey_everyone_else",
-	"passkey_enforce_grace_logins",
-	"passkey_enforce_incapable",
-	"passkey_nudge_max_prompts",
-	"passkey_nudge_cooldown_days",
-)
 
 
 class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
-		self._roles = frappe.db.get_values(
-			"Passkey Enforcement Role",
-			{"parent": "Passkey Settings", "parenttype": "Passkey Settings"},
-			"*",
-			as_dict=True,
+		arrange_settings(
+			self,
+			login_with_passkey=1,
+			passkey_as_second_factor=0,
+			passkey_enforce_after=None,
+			passkey_enforce_scope="All users",
+			passkey_enforce_privileged_always=1,
+			passkey_everyone_else="Nudge",
+			passkey_enforce_grace_logins=3,
+			passkey_enforce_incapable="Degrade to Nudge",
 		)
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		settings = frappe.get_doc("Passkey Settings")
-		settings.passkey_rp_id = RP_ID
-		settings.passkey_origins = "https://example.com"
-		settings.login_with_passkey = 1
-		settings.passkey_as_second_factor = 0
-		settings.passkey_enforce_after = None
-		settings.passkey_enforce_scope = "All users"
-		settings.passkey_enforce_privileged_always = 1
-		settings.passkey_everyone_else = "Nudge"
-		settings.passkey_enforce_grace_logins = 3
-		settings.passkey_enforce_incapable = "Degrade to Nudge"
-		settings.set("passkey_enforce_roles", [])
-		settings.save(ignore_permissions=True)
-		flush_settings_cache()
-		self.addCleanup(self._restore)
+		clear_enforced_roles(self)
 		self.addCleanup(frappe.set_user, "Administrator")
-
-	def _restore(self):
-		# Mail delivery can commit; restore settings for the next test in this class.
-		sign_in("Administrator")
-		for field in _FIELDS:
-			frappe.db.set_single_value("Passkey Settings", field, self._snapshot.get(field))
-		restore_rows(
-			"Passkey Enforcement Role",
-			{"parent": "Passkey Settings", "parenttype": "Passkey Settings"},
-			self._roles,
-		)
-		flush_settings_cache()
-		frappe.db.commit()  # must survive past the (per-class) rollback
 
 	def _settings(self):
 		return frappe.get_cached_doc("Passkey Settings")
 
-	def _set(self, **scalars):
-		for field, value in scalars.items():
-			frappe.db.set_single_value("Passkey Settings", field, value)
-		flush_settings_cache()
-
 	def _user(self, roles=None) -> str:
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		self.addCleanup(
-			frappe.db.delete, "DefaultValue", {"parent": DEFAULTS_PARENT, "defkey": f"{user}_passkey_enforce"}
-		)
-		self.addCleanup(
-			frappe.db.delete,
-			"DefaultValue",
-			{"parent": DEFAULTS_PARENT, "defkey": f"{user}_passkey_incapable_notified"},
-		)
-		if roles:
-			frappe.get_doc("User", user).add_roles(*roles)
-		return user
+		return make_user(self, roles=roles or ())
 
 	def _verdict(self, user, creds=0):
 		return boot.build_enforcement(user, self._settings(), creds)
@@ -137,7 +87,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 				self.assertEqual(boot.get_enforcement_state(user), {"grace_used": 0})
 
 	def test_grace_zero_blocks_immediately(self):
-		self._set(passkey_enforce_grace_logins=0)
+		arrange_settings(self, passkey_enforce_grace_logins=0)
 		v = self._verdict(self._user())
 		self.assertTrue(v["blocking"])
 		self.assertEqual(v["grace_remaining"], 0)
@@ -152,7 +102,8 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(v["reason"], "satisfied")
 
 	def test_everyone_else_off_and_nudge_are_not_in_scope(self):
-		self._set(
+		arrange_settings(
+			self,
 			passkey_enforce_scope="No one",
 			passkey_enforce_privileged_always=0,
 			passkey_everyone_else="Off",
@@ -161,13 +112,13 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(v["effective"], "off")
 		self.assertFalse(v["in_scope"])
 		self.assertFalse(v["enforcing"])
-		self._set(passkey_everyone_else="Nudge")
+		arrange_settings(self, passkey_everyone_else="Nudge")
 		v = self._verdict(self._user())
 		self.assertEqual(v["effective"], "nudge")
 		self.assertFalse(v["in_scope"])
 
 	def test_no_login_mode_makes_enforcement_inert(self):
-		self._set(login_with_passkey=0, passkey_as_second_factor=0)
+		arrange_settings(self, login_with_passkey=0, passkey_as_second_factor=0)
 		v = self._verdict(self._user())
 		self.assertFalse(v["in_scope"])
 		self.assertFalse(v["blocking"])
@@ -182,30 +133,31 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertFalse(self._verdict(user)["in_scope"])
 
 	def test_selected_roles_scope_membership(self):
-		self._set(passkey_enforce_scope="Selected roles")
+		arrange_settings(self, passkey_enforce_scope="Selected roles")
 		self._set_enforced_roles("Sales User")
 		self.assertFalse(self._verdict(self._user())["in_scope"])  # no Sales User role
 		self.assertTrue(self._verdict(self._user(roles=["Sales User"]))["in_scope"])
 
 	def test_privileged_always_includes_system_manager_under_selected_roles(self):
-		self._set(passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=1)
+		arrange_settings(self, passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=1)
 		self._set_enforced_roles("Sales User")
 		self.assertTrue(self._verdict(self._user(roles=["System Manager"]))["in_scope"])
 
 	def test_privileged_opt_out_excludes_system_manager_under_selected_roles(self):
-		self._set(passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=0)
+		arrange_settings(self, passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=0)
 		self._set_enforced_roles("Sales User")
 		self.assertFalse(self._verdict(self._user(roles=["System Manager"]))["in_scope"])
 
 	def test_marker_role_wins_over_privileged_always(self):
-		self._set(passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=1)
+		arrange_settings(self, passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=1)
 		self._set_enforced_roles("Sales User")
 		user = self._user(roles=["System Manager"])
 		enforcement_admin.set_user_exemption(user, True)
 		self.assertFalse(self._verdict(user)["in_scope"])
 
 	def test_no_one_plus_privileged_enforces_system_manager_only(self):
-		self._set(
+		arrange_settings(
+			self,
 			passkey_enforce_scope="No one",
 			passkey_enforce_privileged_always=1,
 			passkey_everyone_else="Off",
@@ -218,7 +170,8 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertFalse(outsider["in_scope"])
 
 	def test_everyone_else_off_does_not_nudge_non_members(self):
-		self._set(
+		arrange_settings(
+			self,
 			passkey_enforce_scope="Selected roles",
 			passkey_enforce_privileged_always=0,
 			passkey_everyone_else="Off",
@@ -229,7 +182,8 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertFalse(self._nudge_eligible(user))
 
 	def test_everyone_else_nudge_prompts_non_members(self):
-		self._set(
+		arrange_settings(
+			self,
 			passkey_enforce_scope="Selected roles",
 			passkey_enforce_privileged_always=0,
 			passkey_everyone_else="Nudge",
@@ -240,30 +194,30 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertTrue(self._nudge_eligible(user))
 
 	def test_exempt_takes_everyone_else(self):
-		self._set(passkey_everyone_else="Off", passkey_enforce_privileged_always=1)
+		arrange_settings(self, passkey_everyone_else="Off", passkey_enforce_privileged_always=1)
 		user = self._user(roles=["System Manager"])
 		enforcement_admin.set_user_exemption(user, True)
 		self.assertEqual(self._verdict(user)["effective"], "off")
 		self.assertFalse(self._verdict(user)["in_scope"])
-		self._set(passkey_everyone_else="Nudge")
+		arrange_settings(self, passkey_everyone_else="Nudge")
 		self.assertEqual(self._verdict(user)["effective"], "nudge")
 
 	# ---- Starting on (server clock) ------------------------------------
 
 	def test_future_start_date_behaves_as_nudge(self):
-		self._set(passkey_enforce_after=add_to_date(nowdate(), days=7))
+		arrange_settings(self, passkey_enforce_after=add_to_date(nowdate(), days=7))
 		v = self._verdict(self._user())
 		self.assertEqual(v["effective"], "nudge")
 		self.assertFalse(v["in_scope"])
 
 	def test_past_start_date_behaves_as_enforce(self):
-		self._set(passkey_enforce_after=add_to_date(nowdate(), days=-1))
+		arrange_settings(self, passkey_enforce_after=add_to_date(nowdate(), days=-1))
 		v = self._verdict(self._user())
 		self.assertEqual(v["effective"], "enforce")
 		self.assertTrue(v["in_scope"])
 
 	def test_blank_start_date_enforces_immediately(self):
-		self._set(passkey_enforce_after=None)
+		arrange_settings(self, passkey_enforce_after=None)
 		v = self._verdict(self._user())
 		self.assertEqual(v["effective"], "enforce")
 		self.assertTrue(v["in_scope"])
@@ -286,7 +240,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		# The product-owner report: grace "is only three, always three". Prove the
 		# configured value — not a hardcoded default — drives the verdict, and that the
 		# block arrives at EXACTLY the configured deferral, never the default 3.
-		self._set(passkey_enforce_grace_logins=5)
+		arrange_settings(self, passkey_enforce_grace_logins=5)
 		user = self._user()
 		self.assertEqual(self._verdict(user)["grace_remaining"], 5)
 		# Three deferrals: a hardcoded-3 budget would already be blocking here — it must not.
@@ -340,7 +294,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		)
 		for scalars in cases:
 			with self.subTest(scalars=scalars):
-				self._set(**scalars)
+				arrange_settings(self, **scalars)
 				user = self._user()
 				boot.record_enforcement_defer(user)
 				sign_in(user)
@@ -357,7 +311,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 				self.assertEqual(boot.get_enforcement_state(user), {"grace_used": 1})
 
 	def test_record_enforcement_ignores_exempt_and_out_of_role_users(self):
-		self._set(passkey_enforce_scope="Selected roles")
+		arrange_settings(self, passkey_enforce_scope="Selected roles")
 		self._set_enforced_roles("Sales User")
 		out_of_role = self._user()
 		exempt = self._user(roles=["Sales User"])
@@ -390,7 +344,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(boot.get_enforcement_state(user), {"grace_used": 0})
 
 	def test_record_enforcement_does_not_defer_after_grace_is_exhausted(self):
-		self._set(passkey_enforce_grace_logins=1)
+		arrange_settings(self, passkey_enforce_grace_logins=1)
 		user = self._user()
 		boot.record_enforcement_defer(user)
 		sign_in(user)
@@ -409,7 +363,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertFalse(frappe.db.exists("DefaultValue", {"defkey": f"{user}_passkey_enforce"}))
 
 	def test_an_escape_from_the_required_prompt_under_degrade_is_recorded_and_emails_no_one(self):
-		self._set(passkey_enforce_grace_logins=0)
+		arrange_settings(self, passkey_enforce_grace_logins=0)
 		user = self._user()
 		sign_in(user)
 		with (
@@ -424,7 +378,9 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		)
 
 	def test_blocking_incapable_report_is_still_applicable(self):
-		self._set(passkey_enforce_grace_logins=0, passkey_enforce_incapable="Block + Notify Admin")
+		arrange_settings(
+			self, passkey_enforce_grace_logins=0, passkey_enforce_incapable="Block + Notify Admin"
+		)
 		user = self._user()
 		sign_in(user)
 		with patch.object(notifications, "record_enforcement_incapable") as report_incapable:
@@ -432,7 +388,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		report_incapable.assert_called_once_with(user, notify_admins=True)
 
 	def test_incapable_under_block_notify_records_admin_advisory(self):
-		self._set(passkey_enforce_incapable="Block + Notify Admin")
+		arrange_settings(self, passkey_enforce_incapable="Block + Notify Admin")
 		user = self._user()
 		sign_in(user)
 		with (
@@ -447,7 +403,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		# A single incapable user must not flood admins: the client once-guard resets per
 		# browser session, so the server dedups the email to one per user per 24h — but the
 		# Activity Log risk event (telemetry) still records on every report.
-		self._set(passkey_enforce_incapable="Block + Notify Admin")
+		arrange_settings(self, passkey_enforce_incapable="Block + Notify Admin")
 		user = self._user()
 		sign_in(user)
 		with (
@@ -469,7 +425,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 	def test_incapable_admin_advisory_reemails_after_the_window_lapses(self):
 		# Past the dedup window a fresh report re-alerts admins (the backdated marker
 		# simulates a report a day later).
-		self._set(passkey_enforce_incapable="Block + Notify Admin")
+		arrange_settings(self, passkey_enforce_incapable="Block + Notify Admin")
 		user = self._user()
 		sign_in(user)
 		with (
@@ -496,7 +452,9 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 	def test_impersonated_session_spends_no_grace_and_reports_nothing(self):
 		# An impersonating admin must not burn the user's grace toward a lockout, nor file
 		# an incapable-device report (and admin email) about the admin's own device.
-		self._set(passkey_enforce_grace_logins=1, passkey_enforce_incapable="Block + Notify Admin")
+		arrange_settings(
+			self, passkey_enforce_grace_logins=1, passkey_enforce_incapable="Block + Notify Admin"
+		)
 		user = self._user()
 		sign_in(user)
 		frappe.session.data.impersonated_by = "Administrator"
@@ -533,7 +491,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 
 	def test_settings_context_counts_the_saved_policy_when_asked(self):
 		self._reset_preview_limits()
-		self._set(passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=0)
+		arrange_settings(self, passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=0)
 		role = self._role("Passkeys Preview Test Role")
 		self._set_enforced_roles(role)
 		self._user([role])  # counted
@@ -583,7 +541,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 			},
 		):
 			with self.subTest(settings=settings):
-				self._set(**settings)
+				arrange_settings(self, **settings)
 				self.assertEqual(boot.get_enforcement_preview(self._settings())["count"], 0)
 
 	def test_settings_preview_endpoints_enforce_rate_limits(self):
@@ -652,7 +610,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		role = self._role("Passkeys Draft Test Role")
 		self._user([role])
 		make_credential(self._user([role]))  # has a passkey: not counted
-		self._set(passkey_enforce_scope="No one", passkey_enforce_privileged_always=0)
+		arrange_settings(self, passkey_enforce_scope="No one", passkey_enforce_privileged_always=0)
 		sign_in("Administrator")
 		draft = self._draft(
 			passkey_enforce_scope="Selected roles",
@@ -668,7 +626,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(frappe.db.get_single_value("Passkey Settings", "passkey_enforce_scope"), "No one")
 
 		# Saving that choice makes it the saved policy, with the same count.
-		self._set(passkey_enforce_scope="Selected roles")
+		arrange_settings(self, passkey_enforce_scope="Selected roles")
 		self._set_enforced_roles(role)
 		self.assertEqual(boot.settings_banner_context()["enforcement_preview"]["count"], preview["count"])
 
@@ -849,18 +807,18 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.addCleanup(
 			delete_fixture, "Role", scope_role, force=1, ignore_permissions=True, delete_permanently=True
 		)
-		self._set(passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=0)
+		arrange_settings(self, passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=0)
 		self._set_enforced_roles(scope_role)
 		self.assertFalse(self._verdict("Administrator")["in_scope"])
 
-		self._set(passkey_enforce_privileged_always=1)
+		arrange_settings(self, passkey_enforce_privileged_always=1)
 		self.assertTrue(self._verdict("Administrator")["in_scope"])
 		self.assertTrue(self._verdict(self._user(roles=["System Manager"]))["in_scope"])
 
 	def test_selected_implicit_roles_match_ordinary_users(self):
 		# Frappe grants All (and Desk User on newer versions) without a Has Role row.
 		user = self._user()
-		self._set(passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=0)
+		arrange_settings(self, passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=0)
 		for role in ("All", "Desk User"):
 			if role not in frappe.get_roles(user):
 				continue
@@ -882,7 +840,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(boot.get_enforcement_state(user)["grace_used"], 3)
 
 	def test_degrade_nudge_uses_ordinary_thresholds(self):
-		self._set(passkey_nudge_max_prompts=3, passkey_nudge_cooldown_days=30)
+		arrange_settings(self, passkey_nudge_max_prompts=3, passkey_nudge_cooldown_days=30)
 		user = self._user()
 		self.assertTrue(self._verdict(user)["degrade_nudge_eligible"])
 		self.assertFalse(self._verdict(user, creds=1)["degrade_nudge_eligible"])
@@ -899,20 +857,22 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 				self.assertFalse(self._verdict(user)["degrade_nudge_eligible"])
 
 	def test_degrade_nudge_requires_degrade_and_scope(self):
-		self._set(passkey_nudge_max_prompts=3, passkey_nudge_cooldown_days=30)
+		arrange_settings(self, passkey_nudge_max_prompts=3, passkey_nudge_cooldown_days=30)
 		user = self._user()
-		self._set(passkey_enforce_incapable="Block + Notify Admin")
+		arrange_settings(self, passkey_enforce_incapable="Block + Notify Admin")
 		self.assertFalse(self._verdict(user)["degrade_nudge_eligible"])
-		self._set(passkey_enforce_incapable="Degrade to Nudge", passkey_enforce_scope="Selected roles")
+		arrange_settings(
+			self, passkey_enforce_incapable="Degrade to Nudge", passkey_enforce_scope="Selected roles"
+		)
 		self.assertFalse(self._verdict(user)["degrade_nudge_eligible"])
 		for everyone_else in ("Off", "Nudge"):
-			self._set(passkey_everyone_else=everyone_else, passkey_enforce_privileged_always=0)
+			arrange_settings(self, passkey_everyone_else=everyone_else, passkey_enforce_privileged_always=0)
 			with patch.object(boot, "get_nudge_state") as read_nudge:
 				self.assertFalse(self._verdict(user)["degrade_nudge_eligible"])
 			read_nudge.assert_not_called()
 
 	def test_boot_reuses_nudge_state_for_degrade_verdict(self):
-		self._set(passkey_nudge_max_prompts=3, passkey_nudge_cooldown_days=30)
+		arrange_settings(self, passkey_nudge_max_prompts=3, passkey_nudge_cooldown_days=30)
 		user = self._user()
 		with patch.object(boot, "get_nudge_state", wraps=boot.get_nudge_state) as read_nudge:
 			payload = boot.build_passkeys_boot(user)
@@ -934,11 +894,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 	def test_preview_is_zero_without_an_operational_rp(self):
 		self._user()
 		self.assertGreater(boot.settings_banner_context()["enforcement_preview"]["count"], 0)
-		original = frappe.db.get_single_value("Passkey Settings", "passkey_app_origins")
-		self.addCleanup(frappe.db.set_single_value, "Passkey Settings", "passkey_app_origins", original)
-		frappe.db.set_single_value("Passkey Settings", "passkey_app_origins", "")
-		frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", "outside.test")
-		flush_settings_cache()
+		arrange_settings(self, passkey_app_origins="", passkey_rp_id="outside.test")
 		with patch.dict(frappe.conf, {"host_name": "https://example.com"}):
 			self.assertEqual(boot.effective_rung("Administrator", self._settings()), "off")
 			self.assertEqual(boot.settings_banner_context()["enforcement_preview"]["count"], 0)

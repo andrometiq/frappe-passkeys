@@ -32,14 +32,12 @@ from passkeys.session import (
 	get_stored_session_id,
 	refuse_ended_session,
 )
-from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
 	IntegrationTestCase,
 	PinnedSiteRp,
 	activity_log_count,
 	arrange_mode_floor,
-	bust_system_settings_cache,
-	flush_settings_cache,
+	arrange_settings,
 )
 from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 
@@ -52,34 +50,17 @@ class _Base(PinnedSiteRp, IntegrationTestCase):
 		self.addCleanup(frappe.set_user, "Administrator")
 
 	def _user(self) -> str:
-		user = make_user()
-		self.addCleanup(
-			lambda u=user: (
-				frappe.db.exists("User", u)
-				and delete_fixture("User", u, force=1, ignore_permissions=True, delete_permanently=True)
-			)
-		)
-		return user
+		return make_user(self)
 
 
 class NotificationTest(_Base):
 	def setUp(self):
 		super().setUp()
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		frappe.db.set_single_value("Passkey Settings", "passkey_notify_on_change", 1)
-		frappe.db.set_single_value("Passkey Settings", "passkey_notify_password_fallback", 1)
-		flush_settings_cache()
+		arrange_settings(self, passkey_notify_on_change=1, passkey_notify_password_fallback=1)
 		self.sent = []
 		self._orig_sendmail = frappe.sendmail
 		frappe.sendmail = lambda **kw: self.sent.append(kw)
 		self.addCleanup(setattr, frappe, "sendmail", self._orig_sendmail)
-		self.addCleanup(self._restore)
-
-	def _restore(self):
-		sign_in("Administrator")
-		for field in ("passkey_notify_on_change", "passkey_notify_password_fallback"):
-			frappe.db.set_single_value("Passkey Settings", field, self._snapshot.get(field) or 0)
-		flush_settings_cache()
 
 	def _subjects(self):
 		return " ".join(m["subject"].lower() for m in self.sent)
@@ -154,8 +135,7 @@ class NotificationTest(_Base):
 
 	def test_no_email_when_notify_knob_off_but_activity_still_logged(self):
 		user = self._user()
-		frappe.db.set_single_value("Passkey Settings", "passkey_notify_on_change", 0)
-		flush_settings_cache()
+		arrange_settings(self, passkey_notify_on_change=0)
 		before = activity_log_count({"user": user})
 		notifications.notify_credential_added(user, "Phone")
 		self.assertEqual(self.sent, [])
@@ -255,8 +235,7 @@ class NotificationTest(_Base):
 
 	def test_fallback_risk_event_silent_when_knob_off(self):
 		user = self._user()
-		frappe.db.set_single_value("Passkey Settings", "passkey_notify_password_fallback", 0)
-		flush_settings_cache()
+		arrange_settings(self, passkey_notify_password_fallback=0)
 		before = activity_log_count({"user": user})
 		notifications.record_risk_event(notifications.RISK_FALLBACK_USED, user, "otp fallback")
 		self.assertEqual(self.sent, [])
@@ -394,11 +373,7 @@ class RevocationSignOutTest(_Base):
 
 	def setUp(self):
 		super().setUp()
-		notify = frappe.db.get_single_value("Passkey Settings", "passkey_notify_on_change")
-		self.addCleanup(flush_settings_cache)
-		self.addCleanup(frappe.db.set_single_value, "Passkey Settings", "passkey_notify_on_change", notify)
-		frappe.db.set_single_value("Passkey Settings", "passkey_notify_on_change", 1)
-		flush_settings_cache()
+		arrange_settings(self, passkey_notify_on_change=1)
 		self.addCleanup(setattr, frappe.conf, "host_name", frappe.conf.get("host_name"))
 		frappe.conf.host_name = "https://erp.example.com"
 		self.sent = []
@@ -1436,16 +1411,7 @@ class ReauthUnderDisableUserPassTest(_Base):
 
 	def setUp(self):
 		super().setUp()
-		self._orig = frappe.db.get_single_value("System Settings", "disable_user_pass_login")
-		self._set_disable(1)
-		self.addCleanup(self._restore)
-
-	def _restore(self):
-		self._set_disable(self._orig or 0)
-
-	def _set_disable(self, value):
-		frappe.db.set_single_value("System Settings", "disable_user_pass_login", value)
-		bust_system_settings_cache()
+		arrange_settings(self, doctype="System Settings", disable_user_pass_login=1)
 
 	def test_reauth_password_refused_for_a_passkey_holder(self):
 		user = self._user()

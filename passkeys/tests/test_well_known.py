@@ -11,10 +11,10 @@ import json
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import cint, set_request
+from frappe.utils import set_request
 
 from passkeys import well_known
-from passkeys.tests.compat import IntegrationTestCase, flush_settings_cache
+from passkeys.tests.compat import IntegrationTestCase, arrange_settings, flush_settings_cache, keep_settings
 
 PACKAGE = "com.example.app"
 FINGERPRINT = (
@@ -129,30 +129,10 @@ class TestBuilders(IntegrationTestCase):
 class TestEndpoints(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		self.addCleanup(self._restore)
+		keep_settings(self)  # _save writes the whole single
 		# Pin a valid relying party so _save() validates only the mobile fields, whatever
 		# login state an earlier test left behind (a blank RP ID resolves from host_name).
-		self._set(passkey_rp_id="example.com", passkey_origins="https://example.com")
-
-	def _restore(self):
-		for field in (
-			"passkey_rp_id",
-			"passkey_origins",
-			"passkey_android_package_name",
-			"passkey_android_cert_fingerprints",
-			"passkey_ios_team_id",
-			"passkey_ios_bundle_id",
-		):
-			frappe.db.set_single_value("Passkey Settings", field, self._snapshot.get(field) or "")
-		for field in ("login_with_passkey", "passkey_as_second_factor"):
-			frappe.db.set_single_value("Passkey Settings", field, cint(self._snapshot.get(field)))
-		flush_settings_cache()
-
-	def _set(self, **values):
-		for field, value in values.items():
-			frappe.db.set_single_value("Passkey Settings", field, value)
-		flush_settings_cache()
+		arrange_settings(self, passkey_rp_id="example.com", passkey_origins="https://example.com")
 
 	def _assert_json_response(self, response, expected):
 		self.assertEqual(response.status_code, 200)
@@ -162,7 +142,9 @@ class TestEndpoints(IntegrationTestCase):
 		self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
 
 	def test_assetlinks_endpoint_serves_bare_json(self):
-		self._set(passkey_android_package_name=PACKAGE, passkey_android_cert_fingerprints=FINGERPRINT)
+		arrange_settings(
+			self, passkey_android_package_name=PACKAGE, passkey_android_cert_fingerprints=FINGERPRINT
+		)
 		response = well_known.assetlinks()
 		body = json.loads(response.get_data(as_text=True))
 		# a bare list — NOT wrapped in {"message": ...}
@@ -172,19 +154,19 @@ class TestEndpoints(IntegrationTestCase):
 		self.assertEqual(response.headers["Cache-Control"], "public, max-age=3600")
 
 	def test_assetlinks_endpoint_404_when_unconfigured(self):
-		self._set(passkey_android_package_name="", passkey_android_cert_fingerprints="")
+		arrange_settings(self, passkey_android_package_name="", passkey_android_cert_fingerprints="")
 		with self.assertRaises(frappe.DoesNotExistError):
 			well_known.assetlinks()
 
 	def test_aasa_endpoint_serves_bare_json(self):
-		self._set(passkey_ios_team_id=TEAM_ID, passkey_ios_bundle_id=BUNDLE_ID)
+		arrange_settings(self, passkey_ios_team_id=TEAM_ID, passkey_ios_bundle_id=BUNDLE_ID)
 		self._assert_json_response(
 			well_known.apple_app_site_association(),
 			{"webcredentials": {"apps": [f"{TEAM_ID}.{BUNDLE_ID}"]}},
 		)
 
 	def test_aasa_endpoint_404_when_unconfigured(self):
-		self._set(passkey_ios_team_id="", passkey_ios_bundle_id="")
+		arrange_settings(self, passkey_ios_team_id="", passkey_ios_bundle_id="")
 		with self.assertRaises(frappe.DoesNotExistError):
 			well_known.apple_app_site_association()
 
@@ -198,7 +180,7 @@ class TestEndpoints(IntegrationTestCase):
 		self.addCleanup(frappe.set_user, "Administrator")
 
 	def test_passkey_endpoints_endpoint_serves_bare_json(self):
-		self._set(login_with_passkey=1, passkey_as_second_factor=0)
+		arrange_settings(self, login_with_passkey=1, passkey_as_second_factor=0)
 		self._guest_get()
 		with patch.dict(frappe.conf, {"host_name": "https://outside.test"}):
 			response = well_known.passkey_endpoints()
@@ -207,7 +189,7 @@ class TestEndpoints(IntegrationTestCase):
 		)
 
 	def test_passkey_endpoints_endpoint_404_with_both_login_modes_off(self):
-		self._set(login_with_passkey=0, passkey_as_second_factor=0)
+		arrange_settings(self, login_with_passkey=0, passkey_as_second_factor=0)
 		self._guest_get()
 		with self.assertRaises(frappe.DoesNotExistError):
 			well_known.passkey_endpoints()
@@ -223,7 +205,7 @@ class TestEndpoints(IntegrationTestCase):
 				self.assertEqual(tuple(frappe.allowed_http_methods_for_whitelisted_func[endpoint]), ("GET",))
 
 	def test_passkey_endpoints_never_read_request_host_headers(self):
-		self._set(login_with_passkey=1)
+		arrange_settings(self, login_with_passkey=1)
 		self._guest_get(
 			headers=[
 				("Host", "evil.example.net"),
@@ -239,7 +221,7 @@ class TestEndpoints(IntegrationTestCase):
 				self.assertEqual(body["manage"], "https://example.com/passkeys")
 
 	def test_passkey_endpoints_endpoint_is_rate_limited_per_ip(self):
-		self._set(login_with_passkey=1)
+		arrange_settings(self, login_with_passkey=1)
 		self._guest_get()
 		for _ in range(120):
 			well_known.passkey_endpoints()
@@ -255,7 +237,8 @@ class TestEndpoints(IntegrationTestCase):
 		flush_settings_cache()
 
 	def test_malformed_values_are_refused_on_save(self):
-		self._set(
+		arrange_settings(
+			self,
 			passkey_android_package_name="",
 			passkey_android_cert_fingerprints="",
 			passkey_ios_team_id="",

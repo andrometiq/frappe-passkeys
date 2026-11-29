@@ -74,10 +74,7 @@ class PasskeyOnlyVetoTest(PinnedSiteRp, IntegrationTestCase):
 			frappe.local.flags.pop("passkey_login", None)
 
 	def _user(self, *, passkey_only=False) -> str:
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
+		user = make_user(self)
 		make_credential(user)
 		make_handle(user, passkey_only_login=1 if passkey_only else 0)
 		return user

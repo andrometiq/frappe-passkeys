@@ -15,7 +15,6 @@ import frappe
 import redis
 from frappe.auth import CookieManager, get_login_attempt_tracker
 from frappe.utils import set_request
-from frappe.utils.password import update_password
 from werkzeug.wrappers import Response
 
 from passkeys import passkey, session, state
@@ -35,8 +34,8 @@ from passkeys.tests.compat import (
 	IntegrationTestCase,
 	WebAuthnAssertMixin,
 	arrange_clean_login_policy,
+	arrange_settings,
 	deferred_error_logs,
-	flush_settings_cache,
 )
 from passkeys.tests.factories import make_user, sign_in
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
@@ -54,17 +53,15 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		# A leaked global disable_user_pass_login=1 would trip the last-credential guard
 		# on the arrangement deletes/disables below (test order varies by Frappe branch).
 		arrange_clean_login_policy(self)
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		settings = frappe.get_doc("Passkey Settings")
-		settings.passkey_rp_id = RP_ID
-		settings.passkey_origins = ORIGIN
-		settings.login_with_passkey = 1
-		settings.passkey_as_second_factor = 0
-		settings.passkey_sign_count_hard_fail = 0
-		settings.save(ignore_permissions=True)
-		flush_settings_cache()
+		arrange_settings(
+			self,
+			passkey_rp_id=RP_ID,
+			passkey_origins=ORIGIN,
+			login_with_passkey=1,
+			passkey_as_second_factor=0,
+			passkey_sign_count_hard_fail=0,
+		)
 		self._ip = frappe.generate_hash(length=12)  # per-test rate-limit bucket
-		self.addCleanup(self._restore)
 
 	def tearDown(self):
 		# Session creation commits these fixtures before the class-end rollback.
@@ -75,27 +72,10 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		for user in frappe.get_all("User", filters={"email": ["like", "passkey-test-%"]}, pluck="name"):
 			delete_fixture("User", user, force=1, ignore_permissions=True, delete_permanently=True)
 
-	def _restore(self):
-		sign_in("Administrator")
-		for field in (
-			"login_with_passkey",
-			"passkey_as_second_factor",
-			"passkey_rp_id",
-			"passkey_origins",
-			"passkey_sign_count_hard_fail",
-		):
-			# Faithful restore — never `or 0`: that writes a literal "0" into the text
-			# rp_id/origins fields, which the committing cleanup then leaks into the shared
-			# single (a later save reads origin "0" and throws). Mirrors FakeWebAuthnTestModeTest.
-			frappe.db.set_single_value("Passkey Settings", field, self._snapshot.get(field))
-		flush_settings_cache()
-
 	# -- fixtures -----------------------------------------------------------
 
 	def _user(self) -> str:
-		user = make_user()
-		update_password(user, PWD)
-		return user
+		return make_user(self, password=PWD)
 
 	def _enroll(self, user, seed="primary", uv=True):
 		"""Register a discoverable credential through the real registration
@@ -199,8 +179,7 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		self.assertEqual((window or {}).get("seeded_by"), "passkey")
 
 	def test_begin_login_mode_off_is_pure_config_no_state(self):
-		frappe.db.set_single_value("Passkey Settings", "login_with_passkey", 0)
-		flush_settings_cache()
+		arrange_settings(self, login_with_passkey=0)
 		begun, binder = self._begin()
 		self.assertFalse(begun["enabled"])
 		self.assertNotIn("state_id", begun)
@@ -704,8 +683,7 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		auth, _handle = self._enroll(user)
 		origin_headers = (*SPOOFED_HOST_HEADERS, ("Origin", SPOOFED_BASE_URL))
 		for rp_setting, host_name in ((RP_ID, ""), ("", ORIGIN)):
-			frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", rp_setting)
-			flush_settings_cache()
+			arrange_settings(self, passkey_rp_id=rp_setting)
 			for rp_id, origin in ((RP_ID, f"https://{SPOOFED_HOST}"), (SPOOFED_HOST, ORIGIN)):
 				with (
 					self.subTest(rp_setting=rp_setting, rp_id=rp_id, origin=origin),
@@ -764,8 +742,7 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 			with self.subTest(hard_fail=hard_fail, stored=stored, asserted=asserted):
 				frappe.cache.delete_keys("rl:")
 				frappe.set_user("Guest")
-				frappe.db.set_single_value("Passkey Settings", "passkey_sign_count_hard_fail", hard_fail)
-				flush_settings_cache()
+				arrange_settings(self, passkey_sign_count_hard_fail=hard_fail)
 				frappe.db.set_value(
 					"WebAuthn Credential", name, {"sign_count": stored, "flagged": 0}, update_modified=False
 				)
@@ -951,8 +928,7 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		setup_id = frappe.local.response.get("setup_id")
 		self.addCleanup(state.consume_uv_setup, setup_id)
 
-		frappe.db.set_single_value("Passkey Settings", "login_with_passkey", 0)
-		flush_settings_cache()
+		arrange_settings(self, login_with_passkey=0)
 		self._request("/api/method/passkeys.passkey.complete_uv_setup", binder=binder)
 		with self.assertRaisesRegex(frappe.AuthenticationError, "Passkey could not be verified"):
 			passkey.complete_uv_setup(setup_id, "wrong-password")
@@ -1160,43 +1136,33 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		from frappe.auth import LoginManager
 		from frappe.handler import handle as core_cmd_dispatch
 
-		from passkeys.tests.compat import bust_system_settings_cache
-
 		user = self._user()
 		self._enroll(user)
 		# Frappe develop dropped the legacy ``cmd=login`` route: core never runs a password
 		# login there, so the property is "no session", with no veto left to raise.
 		core_runs_login = cmd is None or self._core_routes_cmd_login(path, cmd)
-		original = frappe.db.get_single_value("System Settings", "disable_user_pass_login")
-		two_factor = frappe.db.get_single_value("System Settings", "enable_two_factor_auth")
-		frappe.db.set_single_value("System Settings", "enable_two_factor_auth", 0)
-		try:
-			for site_disabled in (0, 1):
-				with self.subTest(site_disabled=site_disabled):
-					frappe.db.set_value(
-						"WebAuthn User Handle", {"user": user}, "passkey_only_login", 1 - site_disabled
-					)
-					frappe.db.set_single_value("System Settings", "disable_user_pass_login", site_disabled)
-					bust_system_settings_cache()
-					frappe.set_user("Guest")
-					frappe.local.flags.pop("passkey_login", None)
-					self._request("/api/method/passkeys.passkey.begin_login")
-					manager = LoginManager()
-					manager.authenticate(user=user, pwd=PWD)
-					self.assertEqual(manager.user, user)
-					self._request(path)
-					frappe.form_dict.update(usr=user, pwd=PWD, cmd=cmd)
-					if core_runs_login:
-						with self.assertRaises(frappe.AuthenticationError):
-							LoginManager()
-					else:
-						self.assertNotEqual(LoginManager().user, user)
-						core_cmd_dispatch()  # core's cmd dispatcher skips "login"
-					self.assertNotEqual(frappe.session.user, user)
-		finally:
-			frappe.db.set_single_value("System Settings", "disable_user_pass_login", original)
-			frappe.db.set_single_value("System Settings", "enable_two_factor_auth", two_factor)
-			bust_system_settings_cache()
+		arrange_settings(self, doctype="System Settings", enable_two_factor_auth=0)
+		for site_disabled in (0, 1):
+			with self.subTest(site_disabled=site_disabled):
+				frappe.db.set_value(
+					"WebAuthn User Handle", {"user": user}, "passkey_only_login", 1 - site_disabled
+				)
+				arrange_settings(self, doctype="System Settings", disable_user_pass_login=site_disabled)
+				frappe.set_user("Guest")
+				frappe.local.flags.pop("passkey_login", None)
+				self._request("/api/method/passkeys.passkey.begin_login")
+				manager = LoginManager()
+				manager.authenticate(user=user, pwd=PWD)
+				self.assertEqual(manager.user, user)
+				self._request(path)
+				frappe.form_dict.update(usr=user, pwd=PWD, cmd=cmd)
+				if core_runs_login:
+					with self.assertRaises(frappe.AuthenticationError):
+						LoginManager()
+				else:
+					self.assertNotEqual(LoginManager().user, user)
+					core_cmd_dispatch()  # core's cmd dispatcher skips "login"
+				self.assertNotEqual(frappe.session.user, user)
 
 	def _core_routes_cmd_login(self, path, cmd):
 		"""Whether this Frappe line's LoginManager runs a password login for ``cmd``."""
@@ -1309,6 +1275,7 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		auth, _ = self._enroll(user)
 		begun, binder = self._begin()
 		credential = self._assert(auth, begun["options"], sign_count=3)
+		# Straight to the database, cache untouched: the mint re-reads the RP from there.
 		frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", "changed.example.com")
 		with patch.object(passkey, "_mint_session") as mint, self.assertRaises(CeremonyExpired):
 			self._verify(begun["state_id"], credential, binder)
@@ -1336,8 +1303,7 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 				# each leg is three calls, so clear it per leg (as test_second_factor does).
 				frappe.cache.delete_keys("rl:")
 				frappe.set_user("Administrator")
-				frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", RP_ID)
-				flush_settings_cache()
+				arrange_settings(self, passkey_rp_id=RP_ID)
 				user = self._user()
 				auth, _ = self._enroll(user, seed=change, uv=False)
 				begun, binder = self._begin()
@@ -1351,6 +1317,7 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 					record.pop("rp_id")
 					setup_id = state.store_uv_setup(record)
 				elif change == "changed":
+					# Straight to the database, cache untouched, as in the mint test above.
 					frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", "changed.example.com")
 				self._request("/api/method/passkeys.passkey.complete_uv_setup", binder=binder)
 				with patch.object(passkey, "_mint_session") as mint:
@@ -1366,10 +1333,7 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		user = self._user()
 		auth, _ = self._enroll(user)
 		origin = "android:apk-key-hash:" + "a" * 43
-		original = frappe.db.get_single_value("Passkey Settings", "passkey_app_origins")
-		self.addCleanup(frappe.db.set_single_value, "Passkey Settings", "passkey_app_origins", original)
-		frappe.db.set_single_value("Passkey Settings", {"passkey_origins": "", "passkey_app_origins": origin})
-		flush_settings_cache()
+		arrange_settings(self, passkey_origins="", passkey_app_origins=origin)
 		with patch.dict(frappe.conf, {"host_name": "https://outside.test"}):
 			begun, binder = self._begin()
 			assertion = auth.assertion(

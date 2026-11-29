@@ -12,6 +12,7 @@ import frappe
 from passkeys import posture
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp
+from passkeys.tests.factories import make_user
 
 # A fully-locked-down baseline: passwordless first factor on, no other stock login
 # method, hardening on. Tests override just the fields they exercise.
@@ -334,21 +335,7 @@ class AdoptionCountsTest(PinnedSiteRp, IntegrationTestCase):
 	user with a passkey-only handle could push n above m."""
 
 	def _make_user(self, enabled=1) -> str:
-		user = frappe.get_doc(
-			{
-				"doctype": "User",
-				"email": f"posture-{frappe.generate_hash(length=8)}@example.com",
-				"first_name": "Posture",
-				"enabled": enabled,
-				"send_welcome_email": 0,
-			}
-		)
-		user.flags.no_welcome_mail = True
-		user.insert(ignore_permissions=True)
-		self.addCleanup(
-			delete_fixture, "User", user.name, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		return user.name
+		return make_user(self, enabled=enabled)
 
 	def _passkey_only_handle(self, user: str) -> None:
 		from passkeys.tests.factories import make_credential

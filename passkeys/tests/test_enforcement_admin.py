@@ -15,24 +15,12 @@ from passkeys.tests.compat import (
 	IntegrationTestCase,
 	PinnedSiteRp,
 	activity_log_count,
-	flush_settings_cache,
+	arrange_settings,
+	clear_enforced_roles,
 )
 from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 
 RP_ID = "example.com"
-
-_FIELDS = (
-	"passkey_rp_id",
-	"passkey_origins",
-	"login_with_passkey",
-	"passkey_as_second_factor",
-	"passkey_enforce_after",
-	"passkey_enforce_scope",
-	"passkey_enforce_privileged_always",
-	"passkey_everyone_else",
-	"passkey_enforce_grace_logins",
-	"passkey_enforce_incapable",
-)
 
 
 class EnforcementAdminTest(PinnedSiteRp, IntegrationTestCase):
@@ -41,58 +29,22 @@ class EnforcementAdminTest(PinnedSiteRp, IntegrationTestCase):
 		# The admin endpoints are rate-limited per user and these tests call them often.
 		for endpoint in ("get_user_enforcement_admin", "set_user_exemption", "reset_enforcement_grace"):
 			state.clear_counter(f"{state.RATE_LIMIT_PREFIX}{endpoint}:Administrator")
-		self._snapshot = frappe.db.get_singles_dict("Passkey Settings")
-		settings = frappe.get_doc("Passkey Settings")
-		settings.passkey_rp_id = RP_ID
-		settings.passkey_origins = "https://example.com"
-		settings.login_with_passkey = 1
-		settings.passkey_as_second_factor = 0
-		settings.passkey_enforce_after = None
-		settings.passkey_enforce_scope = "All users"
-		settings.passkey_enforce_privileged_always = 1
-		settings.passkey_everyone_else = "Nudge"
-		settings.passkey_enforce_grace_logins = 3
-		settings.passkey_enforce_incapable = "Degrade to Nudge"
-		settings.set("passkey_enforce_roles", [])
-		settings.save(ignore_permissions=True)
-		flush_settings_cache()
-		self.addCleanup(self._restore)
+		arrange_settings(
+			self,
+			login_with_passkey=1,
+			passkey_as_second_factor=0,
+			passkey_enforce_after=None,
+			passkey_enforce_scope="All users",
+			passkey_enforce_privileged_always=1,
+			passkey_everyone_else="Nudge",
+			passkey_enforce_grace_logins=3,
+			passkey_enforce_incapable="Degrade to Nudge",
+		)
+		clear_enforced_roles(self)
 		self.addCleanup(frappe.set_user, "Administrator")
 
-	def _restore(self):
-		# Mirrors test_enforcement: the settings write must be restored + committed so the
-		# modes-on state never leaks (some legs commit past the per-test savepoint).
-		frappe.set_user("Administrator")
-		doc = frappe.get_doc("Passkey Settings")
-		for field in _FIELDS:
-			doc.set(field, self._snapshot.get(field))
-		doc.set("passkey_enforce_roles", [])
-		# Restore the exact pre-test snapshot without re-validating it. A UI test may
-		# have installed an HTTP-only development origin that is valid only through
-		# its guarded helper; cleanup must not become order-dependent on that state.
-		doc.set_parent_in_children()
-		doc.set_name_in_children()
-		doc.update_single(doc.get_valid_dict())
-		doc.update_children()
-		flush_settings_cache()
-		frappe.db.commit()
-
 	def _user(self, roles=None) -> str:
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		self.addCleanup(
-			frappe.db.delete,
-			"DefaultValue",
-			{
-				"parent": DEFAULTS_PARENT,
-				"defkey": ("in", [f"{user}_passkey_enforce", f"{user}_passkey_exempt"]),
-			},
-		)
-		if roles:
-			frappe.get_doc("User", user).add_roles(*roles)
-		return user
+		return make_user(self, roles=roles or ())
 
 	def _settings(self):
 		return frappe.get_cached_doc("Passkey Settings")

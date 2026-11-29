@@ -14,7 +14,6 @@ import frappe
 from passkeys import session, state
 from passkeys.api import credentials
 from passkeys.errors import ImpersonatedSessionRefused, PasskeyConfirmationRequired
-from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, arrange_mode_floor, present_grant
 from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 
@@ -31,11 +30,7 @@ class CredentialManagementTest(PinnedSiteRp, IntegrationTestCase):
 		return frappe.session.sid
 
 	def _user(self) -> str:
-		user = make_user()
-		self.addCleanup(
-			delete_fixture, "User", user, force=1, ignore_permissions=True, delete_permanently=True
-		)
-		return user
+		return make_user(self)
 
 	def _seed_sudo(self, user, seeded_by="password"):
 		state.set_sudo_window(self.sid, {"v": 1, "user": user, "seeded_by": seeded_by}, ttl=600)
