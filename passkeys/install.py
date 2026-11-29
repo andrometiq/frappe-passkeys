@@ -89,7 +89,6 @@ def before_uninstall():
 
 
 def core_module_present() -> bool:
-	"""Whether this Frappe tree contains any native passkey module."""
 	return importlib.util.find_spec("frappe.passkey") is not None
 
 
@@ -116,8 +115,7 @@ def is_core_native() -> bool:
 def dormant() -> bool:
 	"""The runtime switch behind every hook and endpoint guard: ``True`` once core
 	serves passkeys natively. Hooks then return silently (a raising hook would break
-	core logins); endpoints answer 417 via ``errors.refuse_if_core_native``. Logs a
-	one-time uninstall advisory on first use."""
+	core logins); endpoints answer 417 via ``errors.refuse_if_core_native``."""
 	if not is_core_native():
 		return False
 	_advise_dormant_once()
@@ -146,8 +144,7 @@ def _advise_dormant_once() -> None:
 
 
 def _block_uninstall_lockout():
-	# (a) password login disabled and no other core login method would survive
-	# (the census mirrors core's validate_user_pass_login allowlist)
+	# The login-method census mirrors core's validate_user_pass_login allowlist.
 	if cint(frappe.db.get_single_value("System Settings", "disable_user_pass_login")):
 		social_login_enabled = frappe.db.exists("Social Login Key", {"enable_social_login": 1})
 		ldap_enabled = cint(frappe.db.get_single_value("LDAP Settings", "enabled"))
@@ -159,7 +156,6 @@ def _block_uninstall_lockout():
 				)
 			)
 
-	# (b) passkey-only users would be locked out
 	flagged = frappe.get_all("WebAuthn User Handle", filters={"passkey_only_login": 1}, pluck="user")
 	if flagged:
 		frappe.throw(
@@ -213,7 +209,6 @@ def _create_user_form_section():
 
 
 def _remove_user_form_section():
-	"""Delete the section Custom Fields. Idempotent."""
 	removed = False
 	for fieldname in (USER_FORM_HTML_FIELD, USER_FORM_SECTION_FIELD):
 		name = frappe.db.get_value("Custom Field", {"dt": "User", "fieldname": fieldname})
@@ -462,7 +457,6 @@ def _validate_export(data, path: str) -> None:
 
 
 def _write_private_json_atomic(path: str, payload: dict) -> None:
-	"""Write mode-0600 JSON and atomically replace the requested destination."""
 	directory = os.path.dirname(os.path.abspath(path))
 	os.makedirs(directory, mode=0o700, exist_ok=True)
 	fd, temporary = tempfile.mkstemp(prefix=".passkeys-export-", suffix=".tmp", dir=directory)
