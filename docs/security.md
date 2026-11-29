@@ -273,7 +273,8 @@ protections only, to avoid an account-lockout denial of service.
 **Rate limits, keyed two ways.** Pre-session (guest) endpoints are counted per **IP**, the
 only stable identity before a session exists, in an app counter (an IPv6 address by its /64),
 with core's own `@rate_limit` kept as a second layer. The app counter makes each limit count the
-same on every supported Frappe line. Every authenticated endpoint instead uses a **per-user** app
+same on every supported Frappe line.
+A forwarded `IP:port` counts as the IP. Every authenticated endpoint instead uses a **per-user** app
 counter (a session-user-keyed cache token), because core's IP keying would 429 a
 whole NAT'd office off one busy user and can't attribute abuse to an account. A
 guest ceremony can never reach the per-user endpoints, so the two classes don't

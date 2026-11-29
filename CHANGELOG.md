@@ -104,6 +104,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - Every guest endpoint's per-address limit is now counted by the app for IPv4 addresses too, as it
   already was for IPv6, with core's limit kept as a second layer, so each limit counts the same on
   v15 and v16.
+- A forwarded address that carries a port (`a.b.c.d:port`, `[v6]:port`, as some gateways send it)
+  counts as the address, so a new port per connection no longer starts a fresh guest limit.
 - **Passkey RP ID** accepts only letters, digits, hyphens and dots. A value with markup characters
   (`& < > " '`), an underscore, an empty label or a trailing dot is refused when it is entered, and
   the refusal no longer repeats the value. Write an international domain in its `xn--` form. The

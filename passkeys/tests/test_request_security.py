@@ -116,31 +116,42 @@ class RequestSecurityTest(IntegrationTestCase):
 					with self.assertRaises(frappe.AuthenticationError):
 						passkey.login_with_password("someone", "password")
 
-	def test_an_unparseable_forwarded_address_falls_back_to_the_core_limit(self):
-		"""An ``IP:port`` request_ip (core takes X-Forwarded-For verbatim) is no 500: core's
-		string-keyed limit still counts it."""
+	def test_two_ports_of_one_address_share_its_count(self):
+		"""Some gateways forward ``IP:port`` (core takes X-Forwarded-For verbatim), a new port per
+		connection: ``a.b.c.d:port`` and ``[v6]:port`` count as the address, so a new port doesn't
+		start a new count, and the value is no 500."""
 		from passkeys import passkey
 
 		for attribute in ("request", "request_ip", "form_dict"):
 			self.addCleanup(setattr, frappe.local, attribute, getattr(frappe.local, attribute, None))
 		set_request(method="POST", path="/api/method/passkeys.passkey.begin_login")
 		frappe.local.form_dict = frappe._dict(cmd="passkeys.passkey.begin_login")
-		addresses = (
-			f"198.51.100.7:{secrets.randbelow(60000) + 1024}",
-			f"[2001:db8::{secrets.randbits(16):x}]:443",
-		)
+		ipv4, prefix = _random_ipv4(), _random_ipv6_prefix()
+		ports = {
+			"ipv4": (f"{ipv4}:1024", f"{ipv4}:2048"),
+			"ipv6": (f"[{prefix}::1]:443", f"[{prefix}::1]:8443"),
+		}
 		with patch("frappe.get_cached_doc", return_value=frappe._dict(login_with_passkey=0)):
-			for address in addresses:
-				with self.subTest(address=address):
-					self.addCleanup(
-						frappe.cache.delete,
-						frappe.cache.make_key(f"rl:passkeys.passkey.begin_login:{address}"),
-					)
-					frappe.local.request_ip = address
-					for _ in range(30):
+			for label, addresses in ports.items():
+				with self.subTest(address=label):
+					for index in range(30):
+						frappe.local.request_ip = addresses[index % 2]
 						self.assertFalse(passkey.begin_login()["enabled"])
 					with self.assertRaises(frappe.RateLimitExceededError):
 						passkey.begin_login()
+
+	def test_a_port_is_dropped_from_the_counted_address_and_a_bare_ipv6_is_kept(self):
+		for raw, expected in (
+			("198.51.100.7:8080", "198.51.100.7"),
+			("[2001:db8::1]:443", "2001:db8::1"),
+			("[2001:db8::1]", "2001:db8::1"),
+			("2001:db8::1", "2001:db8::1"),
+			("2001:db8::8080", "2001:db8::8080"),
+			("::ffff:198.51.100.7", "::ffff:198.51.100.7"),
+			("198.51.100.7", "198.51.100.7"),
+		):
+			with self.subTest(address=raw):
+				self.assertEqual(request_security._address_without_port(raw), expected)
 
 	def test_ipv6_rotation_hits_shared_limit_without_changing_audit_ip(self):
 		self.addCleanup(setattr, frappe.local, "request_ip", getattr(frappe.local, "request_ip", None))
