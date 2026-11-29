@@ -240,7 +240,7 @@
 			// The enforcement gate outranks the nudge and the upsell.
 			var enf = M.enforcementDecision(b, clientCaps);
 			if (enf.show) {
-				if (enf.notifyAdmin) events.reportIncapableOnce();
+				if (enf.notifyAdmin) events.reportIncapableOnce(b);
 				if (enf.variant === "enforce") return showEnforceDialog(b, enf);
 				return showNudgeDialog(b, false); // an incapable device under Degrade
 			}
@@ -405,7 +405,7 @@
 	// lets the user through (prompted again next session); Block + Notify Admin alerts the
 	// admin and keeps the gate up with a notice.
 	function onEnforceCantSetUp(b, d, body) {
-		events.reportIncapableOnce();
+		events.reportIncapableOnce(b);
 		if ((b.enforcement || {}).incapable_policy !== "block_notify") {
 			d._acted = true;
 			d.hide();

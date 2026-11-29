@@ -894,10 +894,13 @@
 				var verdict = Object.assign({}, boot && boot.enforcement, { graceRemaining: decision.graceRemaining });
 				return recordOnce(enforcementDeferKey(sessionUser(), verdict), ENFORCE_EVENTS.DEFER);
 			},
-			// Once per browser session: on the portal the prompt comes back on every page.
-			reportIncapableOnce: function () {
-				var key = "passkey_enforcement_incapable:" + encodeURIComponent(String(sessionUser() || "current"));
-				return recordOnce(key, ENFORCE_EVENTS.INCAPABLE);
+			// Once a day per tab and policy: the portal prompt comes back on every page, and a
+			// switch to Block + Notify Admin must still reach the admins.
+			reportIncapableOnce: function (boot) {
+				var key = ["passkey_enforcement_incapable", sessionUser() || "current",
+					((boot || {}).enforcement || {}).incapable_policy, new Date().toISOString().slice(0, 10)];
+				return recordOnce(key.map(function (part) { return encodeURIComponent(String(part)); }).join(":"),
+					ENFORCE_EVENTS.INCAPABLE);
 			},
 		};
 	}

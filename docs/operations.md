@@ -201,7 +201,7 @@ Activity Log rows (filter on the `content` field, which is `passkeys:<event>`):
 | `passkeys:enforcement_exemption_granted` / `passkeys:enforcement_exemption_removed` | A System Manager exempted a user from the passkey requirement, or removed the exemption; the row's owner is that manager. |
 | `passkeys:enforcement_grace_reset` | A System Manager reset a user's skips. |
 | `passkeys:passkey_only_cleared` | Passkey-only sign-in was turned off for a user, by the user or a System Manager (for example with **Allow password sign-in again** on their User record); the row's owner is whoever turned it off. |
-| `passkeys:enforce_incapable_device` | A user covered by the passkey requirement said on the required prompt that their device cannot create a passkey (“I can't set one up here”), or their device was detected as unable under *Block + Notify Admin*. Recorded once per browser session under both policies; only *Block + Notify Admin* emails the System Managers, at most once a day per user. |
+| `passkeys:enforce_incapable_device` | A user covered by the passkey requirement said on the required prompt that their device cannot create a passkey (“I can't set one up here”), or their device was detected as unable under *Block + Notify Admin*. Recorded at most once a day per browser tab and policy; only *Block + Notify Admin* emails the System Managers, at most once a day per user. |
 | `passkeys:grant_issued` / `passkeys:grant_consumed` | A confirmation grant was issued or accepted for an action. A mismatched presentation spends the token without a `grant_consumed` event. |
 
 Changes to **Passkey Settings** (who, when, old and new value) are in the form's timeline and the

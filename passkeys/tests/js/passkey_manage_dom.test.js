@@ -167,6 +167,43 @@ test("createEnrollmentEvents: one defer per verdict, one incapable report per br
 	assert.strictEqual(await offline.recordNudge(M.NUDGE_EVENTS.SHOWN), null, "recordNudge never rejects");
 });
 
+test("createEnrollmentEvents: a policy change or a new day reports an incapable device again in the tab", async () => {
+	const posts = [];
+	const post = (method, body) => {
+		posts.push(body.event);
+		return Promise.resolve({ ok: true });
+	};
+	const stored = {};
+	global.window.sessionStorage = {
+		getItem: (key) => (key in stored ? stored[key] : null),
+		setItem: (key, value) => { stored[key] = String(value); },
+		removeItem: (key) => { delete stored[key]; },
+	};
+	const RealDate = global.Date;
+	let today = "2026-11-29T10:00:00Z";
+	global.Date = class extends RealDate {
+		constructor(...args) { super(...(args.length ? args : [today])); }
+	};
+	try {
+		const degrade = { enforcement: { incapable_policy: "degrade" } };
+		const block = { enforcement: { incapable_policy: "block_notify" } };
+		await M.createEnrollmentEvents(post).reportIncapableOnce(degrade);
+		await M.createEnrollmentEvents(post).reportIncapableOnce(degrade);
+		assert.strictEqual(posts.length, 1, "once per day and policy in a tab");
+		await M.createEnrollmentEvents(post).reportIncapableOnce(block);
+		assert.strictEqual(posts.length, 2, "Block + Notify Admin after Degrade reports again, so the admins are emailed");
+		await M.createEnrollmentEvents(post).reportIncapableOnce(block);
+		assert.strictEqual(posts.length, 2);
+		today = "2026-11-30T10:00:00Z";
+		await M.createEnrollmentEvents(post).reportIncapableOnce(block);
+		assert.strictEqual(posts.length, 3, "a tab kept open reports again the next day");
+	} finally {
+		global.Date = RealDate;
+		delete global.window.sessionStorage;
+	}
+	assert.deepStrictEqual([...new Set(posts)], [M.ENFORCE_EVENTS.INCAPABLE]);
+});
+
 test("stale cards keep actions and flagged warning; disabled current-RP has no stale note", () => {
 	const rows = [
 		{ name: "current", rp_id: "example.com", enabled: 0, stale: false, usable: false },

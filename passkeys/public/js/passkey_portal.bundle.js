@@ -377,7 +377,7 @@
 		C.detectCapabilities({ window: window }).then(function (caps) {
 			var enf = M.enforcementDecision(b, caps);
 			if (enf.show) {
-				if (enf.notifyAdmin) events.reportIncapableOnce();
+				if (enf.notifyAdmin) events.reportIncapableOnce(b);
 				if (enf.variant === "enforce") showEnforceModal(b, enf);
 				else renderNudgeBanner(); // an incapable device under Degrade
 				return;
@@ -438,7 +438,7 @@
 	// lets the user through (prompted again next page); Block + Notify Admin alerts the admin
 	// and keeps the gate up with a notice.
 	function onEnforceCantSetUp(b, modal) {
-		events.reportIncapableOnce();
+		events.reportIncapableOnce(b);
 		if ((b.enforcement || {}).incapable_policy !== "block_notify") {
 			modal._settled = true;
 			modal.close();

@@ -60,9 +60,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   `promptClosed`; `chooseMethod` can then run again in one confirmation (custom-ui.md).
 - Under the default **Device cannot create a passkey** (Degrade to Nudge), each use of **I can't set
   one up here** on the required prompt is now recorded in the Activity Log
-  (`passkeys:enforce_incapable_device`), once per browser session; no email is sent. The **Skips
-  allowed** and **Device cannot create a passkey** descriptions say so. Under Block + Notify Admin the
-  report is now sent once per browser session instead of once per page.
+  (`passkeys:enforce_incapable_device`), at most once a day per browser tab; no email is sent. The
+  **Skips allowed** and **Device cannot create a passkey** descriptions say so. Under Block + Notify
+  Admin the report is now sent once a day per browser tab instead of once per page, and again after
+  a switch from Degrade to Nudge.
 - On the Enrollment tab, **Always require a passkey from System Managers** now comes first and the
   scope below it reads **Also require a passkey from**, so a default site no longer reads "No one"
   while System Managers are required. Who is asked doesn't change.
