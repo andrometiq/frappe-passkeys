@@ -205,6 +205,10 @@ class EnforcementAdminTest(PinnedSiteRp, IntegrationTestCase):
 				before = activity_log_count(filters)
 				call()
 				self.assertEqual(activity_log_count(filters), before + 1)
+		subject = frappe.db.get_value(
+			"Activity Log", {"content": "passkeys:enforcement_grace_reset", "user": user}, "subject"
+		)
+		self.assertEqual(subject, f"Passkey skips reset by {frappe.session.user}")
 
 	def test_turning_passkey_only_sign_in_off_is_audited_and_owned_by_the_actor(self):
 		"""Turning passkey-only sign-in off, as the User record's button does, records

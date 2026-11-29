@@ -73,7 +73,7 @@ describe("passkeys after an RP ID change", () => {
 		cy.get(`${ROOT} .passkey-delete`).should("be.enabled").click();
 		cy.get(".passkey-dialog:visible")
 			.should("contain.text", `${LABEL} was made for another address and doesn't work on this site.`)
-			.and("contain.text", "Your other devices will be signed out. This one stays signed in.")
+			.and("contain.text", "You'll be signed out everywhere else and will need to sign in there again. You'll stay signed in here.")
 			.contains("button", "Remove passkey").click();
 		cy.wait("@remove").then(({ response }) => {
 			expect(response.statusCode).to.eq(200);

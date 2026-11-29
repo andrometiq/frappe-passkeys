@@ -537,7 +537,7 @@ class EnrollmentPolicyValidatorTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(doc.passkey_enforce_scope, "Selected roles")
 		messages = [call.args[0] for call in msgprint.call_args_list]
 		self.assertIn(
-			"Privileged users (System Manager) are outside passkey enforcement. Administrators are the accounts attackers target first — industry practice enforces them first.",
+			"System Managers aren't covered unless they hold one of these roles, and theirs are the accounts attackers try first. Tick 'Always require a passkey from System Managers' to include them.",
 			messages,
 		)
 
@@ -558,9 +558,7 @@ class EnrollmentPolicyValidatorTest(PinnedSiteRp, IntegrationTestCase):
 			self._save(passkey_enforce_scope="No one", passkey_enforce_privileged_always=0)
 			self._save(passkey_enforce_scope="All users", passkey_enforce_privileged_always=0)
 		messages = [call.args[0] for call in msgprint.call_args_list]
-		self.assertFalse(
-			any("Privileged users (System Manager) are outside" in message for message in messages)
-		)
+		self.assertFalse(any("System Managers aren't covered" in message for message in messages))
 
 	def test_enforcing_while_passkeys_are_off_saves_quietly(self):
 		# The form already says passkeys are off; the save adds no "has no effect" warning.
@@ -576,9 +574,7 @@ class EnrollmentPolicyValidatorTest(PinnedSiteRp, IntegrationTestCase):
 			)
 		messages = [call.args[0] for call in msgprint.call_args_list]
 		self.assertFalse(any("System Manager is not in the exempt roles" in message for message in messages))
-		self.assertFalse(
-			any("Privileged users (System Manager) are outside" in message for message in messages)
-		)
+		self.assertFalse(any("System Managers aren't covered" in message for message in messages))
 
 
 class SettingsFieldVisibilityTest(PinnedSiteRp, IntegrationTestCase):

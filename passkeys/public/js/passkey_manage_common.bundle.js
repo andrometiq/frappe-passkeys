@@ -53,7 +53,7 @@
 		deviceBoundBadge: N_("Saved on one device only"),
 		syncedHint: N_("Available on your other devices"),
 		deviceBoundHint: N_("Can't sync to your other devices"),
-		emptyTitle: N_("Create a passkey"),
+		emptyTitle: N_("You haven't added a passkey yet."),
 		emptyBody:
 			N_("A passkey lets you sign in with your fingerprint, face, screen lock, or a " +
 			"security key — no password to remember or type."),
@@ -64,7 +64,7 @@
 		renamePlaceholder: N_("For example: My phone, Work laptop"),
 		deleteConfirmTitle: N_("Remove this passkey?"),
 		deleteConfirmBody: N_("You won't be able to sign in with {0} after this."),
-		deleteConfirmSignOut: N_("Your other devices will be signed out. This one stays signed in."),
+		deleteConfirmSignOut: N_("You'll be signed out everywhere else and will need to sign in there again. You'll stay signed in here."),
 		deleteConfirmCta: N_("Remove passkey"),
 		flaggedNote: N_("This passkey was flagged: it may have been copied."),
 		flaggedRemoveHint: N_("If you don't recognize a recent sign-in, remove it."),
@@ -135,7 +135,7 @@
 			N_("The resolved RP ID / origins do not match this site's current host — passkey " +
 			"sign-in will fail here until this is corrected."),
 		twofaRequiresCore:
-			N_("Passkey second factor needs core two-factor authentication enabled first."),
+			N_("To use 'Passkey as Second Factor', first tick 'Enable Two Factor Auth' in {0}."),
 		notifyOffWeakens:
 			N_("Turning off change notifications removes the main safeguard against a hijacked " +
 			"session silently adding a passkey."),
@@ -146,10 +146,10 @@
 			N_("This change would leave {0} user(s) with passkey-only sign-in and no way to sign in. " +
 			"Turn off their passkey-only sign-in first."),
 		allModesOff: N_("Passkeys are off. To turn them on, follow the {0}."),
-		quickstartLink: N_("Quickstart"),
+		quickstartLink: N_("Quickstart"), systemSettingsLink: N_("System Settings"),
 		enforcePrivilegedOutside:
-			N_("Privileged users (System Manager) are outside passkey enforcement. Administrators are " +
-			"the accounts attackers target first — industry practice enforces them first."),
+			N_("System Managers aren't covered unless they hold one of these roles, and theirs are the accounts " +
+			"attackers try first. Tick 'Always require a passkey from System Managers' to include them."),
 		enforceEmptyRoles:
 			N_("'Require a passkey from' is 'Selected roles' but no roles are listed, so it applies " +
 			"to nobody. Add the roles to require, or switch to 'All users'."),
@@ -157,12 +157,12 @@
 			N_("'Device cannot create a passkey' is 'Block + Notify Admin': people whose device can't make a passkey, " +
 			"and who can't use a phone, can't get past the request on that device. System Managers are emailed, at most once a day per person."),
 		enforcePreview:
-			N_("The saved policy would require a passkey from {0} in-scope user(s) who do not have one yet. Counted at {1}."),
+			N_("People this policy covers who don't have a passkey yet: {0}. They'll be asked to add one. Counted at {1}."),
 		enforcePreviewPending: N_("Not counted yet"),
 		enforceDraftCounting: N_("Counting who will be affected…"),
 		enforceDraftPreview:
-			N_("This unsaved change would require a passkey from {0} user(s) who do not have one yet."),
-		enforceDraftFailed: N_("We couldn't count who will be affected. Check the user list before saving."),
+			N_("With this unsaved change, people covered who don't have a passkey yet: {0}."),
+		enforceDraftFailed: N_("We couldn't count who this change affects. Click Recalculate to try again."),
 	};
 
 	// {0}/{1} placeholders; the caller translates first.
@@ -415,7 +415,7 @@
 		}
 
 		if (secondFactor && ctx.coreTwoFactor !== undefined && !isTruthy(ctx.coreTwoFactor)) {
-			banners.push({ level: "error", key: COPY.twofaRequiresCore });
+			banners.push({ level: "error", key: COPY.twofaRequiresCore, link: { key: COPY.systemSettingsLink, url: "/app/system-settings" } });
 		}
 
 		if (secondFactor && ctx.disablePassLogin !== undefined && isTruthy(ctx.disablePassLogin)) {

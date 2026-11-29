@@ -9,7 +9,7 @@ first time? Follow the [Quickstart](quickstart.md). Words such as *RP ID* and *s
 | Field | Default | What it does / consequence of changing it |
 |---|---|---|
 | **Login with Passkey** (`login_with_passkey`) | Off | Master switch for passwordless first-factor login and all of its login-page UI. Turning it **on** puts the passkey button and conditional-UI autofill on the login page and activates `begin_login` / `verify_login`. Turning it **off** removes the UI and refuses those ceremonies (existing credential rows are kept). It cannot be turned off if that would leave no passkey-capable mode enabled while any user is *Passkey-only sign-in* (see the matrix below). |
-| **Passkey as Second Factor** (`passkey_as_second_factor`) | Off | Adds a passkey step-up after a correct password. **Requires core Two Factor Authentication to stay on** — enabling this is refused if System Settings → *Enable Two Factor Auth* is off (see "Two-factor floor" below). Off by default. |
+| **Passkey as Second Factor** (`passkey_as_second_factor`) | Off | Adds a passkey step-up after a correct password. **Requires core Two Factor Authentication to stay on** — enabling this is refused if System Settings → *Enable Two Factor Auth* is off, and the form's warning links to System Settings (see "Two-factor floor" below). Off by default. |
 | **Allow OTP Fallback for Passkey Second Factor** (`passkey_2fa_allow_otp_fallback`) | On | When on, a user doing the passkey second factor can choose "use a one-time code instead" and complete with core's OTP. Turning it **off** removes the downgrade path for passkey holders — a lost authenticator then needs admin recovery. This is enforced server-side, not just in the UI: `fallback_to_otp` re-checks the live setting, and final session minting re-checks that core 2FA still covers the user before consuming the one-time marker. Shown only while **Passkey as Second Factor** is on. |
 
 A passkey sign-in proves which user is signing in and nothing more: roles, permissions and user
@@ -22,8 +22,8 @@ there can still sign in with a passkey until its Frappe **User** is disabled.
 
 | Field | Default | What it does / consequence of changing it |
 |---|---|---|
-| **Passkey RP ID** (`passkey_rp_id`) | *blank ⇒ resolved from `host_name`* | The bare host a passkey is bound to (no scheme, port, or path). Blank means "use the exact host of the site's `host_name`". Changing it makes passkeys for the previous RP stale until it is changed back; retained enabled rows work again on revert. The confirmation previews enabled passkeys/users that stop or start working. Widening to a parent RP still requires new passkeys. See [domain moves](operations.md#changing-the-rp-id-or-moving-domains). |
-| **Passkey Origins** (`passkey_origins`) | *blank ⇒ no additional origins* | Exact web origins, one per line; explicit ports are allowed. The exact origin from `host_name` is included automatically only when its host equals the RP ID or is a subdomain of it. The RP ID never implies trust in `https://<rp_id>`. Enabling a login mode is refused when the resolved web-origin set is empty. Each origin must be HTTPS (`http://localhost` is allowed only under `developer_mode`) and within RP-ID scope. With both login modes off, a save checks the origins only when an RP setting changes, so a stored origin never blocks turning passkeys off. |
+| **Passkey RP ID** (`passkey_rp_id`) | *blank ⇒ resolved from `host_name`* | Leave it blank unless people sign in at more than one address under one domain. The bare host a passkey is bound to (no scheme, port, or path). Blank means "use the exact host of the site's `host_name`". Changing it makes passkeys for the previous RP stale until it is changed back; retained enabled rows work again on revert. The confirmation previews enabled passkeys/users that stop or start working. Widening to a parent RP still requires new passkeys. See [domain moves](operations.md#changing-the-rp-id-or-moving-domains). |
+| **Passkey Origins** (`passkey_origins`) | *blank ⇒ no additional origins* | Leave blank for a one-address site. Otherwise the other addresses people sign in at: exact web origins, one per line; explicit ports are allowed. The exact origin from `host_name` is included automatically only when its host equals the RP ID or is a subdomain of it. The RP ID never implies trust in `https://<rp_id>`. Enabling a login mode is refused when the resolved web-origin set is empty. Each origin must be HTTPS (`http://localhost` is allowed only under `developer_mode`) and within RP-ID scope. With both login modes off, a save checks the origins only when an RP setting changes, so a stored origin never blocks turning passkeys off. |
 
 For example, `host_name = https://login.example.com` and RP ID `example.com` trusts
 `https://login.example.com`; it does **not** also trust `https://example.com`. Add the apex origin
@@ -65,7 +65,7 @@ and is never a server-side login block. Phone / QR enrollment is always offered;
 counts as capable when it has a platform authenticator or a cross-device option
 ([which devices support passkeys](https://passkeys.dev/device-support/)). Users
 outside the scope take **Everyone else**. A blank **Starting on** means immediately; until
-that date, in-scope users are nudged instead of required. A per-user exemption beats
+that date, covered people are nudged instead of required. A per-user exemption beats
 every scope rule, including System Managers.
 
 Frappe's website page cache can hide the nudge and the passkey-required prompt. On Frappe v15
@@ -78,17 +78,17 @@ unaffected: the prompt is a post-login interstitial, not the boundary.
 | Field | Default | What it does / consequence of changing it |
 |---|---|---|
 | **Require a passkey from** (`passkey_enforce_scope`) | No one | *No one*, *Selected roles*, or *All users*. People covered are asked to add a passkey right after they sign in, and can put it off until their skips run out. Their password still signs them in. |
-| **Roles** (`passkey_enforce_roles`) | *empty* | Shown when scope is *Selected roles*. A user is in scope if they hold **any** of these roles. |
+| **Roles** (`passkey_enforce_roles`) | *empty* | Shown when scope is *Selected roles*. A user is covered if they hold **any** of these roles. |
 | **Always require a passkey from System Managers** (`passkey_enforce_privileged_always`) | On | Adds System Managers (and Administrator) to the scope above, whatever it is. Hidden when scope is *All users*, because they are already included. Turning it off under *Selected roles* warns. A per-user exemption still wins. |
-| **Starting on** (`passkey_enforce_after`) | *blank* | Blank means immediately. Until this date, in-scope users are nudged instead of required. A past date is immediate. Shown when scope is not *No one*, or System Managers are always included. |
-| **Everyone else** (`passkey_everyone_else`) | Nudge | Users outside the scope: *Nudge* (a dismissible prompt, capped below) or *Off* (nothing). Hidden when scope is *All users*. The exempt marker takes this rung too. |
+| **Starting on** (`passkey_enforce_after`) | *blank* | Blank means immediately. Until this date, covered people are nudged instead of required. A past date is immediate. Shown when scope is not *No one*, or System Managers are always included. |
+| **Everyone else** (`passkey_everyone_else`) | Nudge | People not covered above: *Nudge* (a dismissible prompt, capped below) or *Off* (nothing). Hidden when scope is *All users*. The exempt marker takes this rung too. |
 | **Skips allowed** (`passkey_enforce_grace_logins`) | 3 | How many sign-ins someone covered can put off the request (“Remind me later”, or closing it) before it can't be put off. A sign-in spends at most one skip, even if the endpoint is retried or multiple tabs render the prompt. `0` means it can't be put off from the first sign-in. Under *Degrade to Nudge*, “I can't set one up here” still lets them past it. Shown under **When a passkey is required**. |
 | **Device cannot create a passkey** (`passkey_enforce_incapable`) | Degrade to Nudge | What to do when a device genuinely cannot create a passkey (no platform authenticator and no cross-device option). *Degrade to Nudge* uses the ordinary opt-out, prompt cap and cooldown on both Desk and portal, and never locks the device out; *Block + Notify Admin* keeps prompting and records a risk event instead. |
-| **Maximum prompts per user** (`passkey_nudge_max_prompts`) | 3 | How many times the dismissible prompt may appear. Applies to *Everyone else* = Nudge, to in-scope users before **Starting on**, and to incapable devices under *Degrade to Nudge*. Counters are server-side per user (a three-browser user gets 3 prompts total, not 9). |
+| **Maximum prompts per user** (`passkey_nudge_max_prompts`) | 3 | How many times the dismissible prompt may appear. Applies to *Everyone else* = Nudge, to covered people before **Starting on**, and to incapable devices under *Degrade to Nudge*. Counters are server-side per user (a three-browser user gets 3 prompts total, not 9). |
 | **Days between prompts** (`passkey_nudge_cooldown_days`) | 30 | Minimum days between those prompts. |
 | **Conditional Create** (`passkey_conditional_create`) | On | Lets the browser silently create a passkey after a password login when the platform supports it (no dialog). The server only allows this off a **password**-seeded fresh-login window. The owner still gets the "passkey added" email; it says their browser saved the passkey after a password sign-in. Off: the server refuses it, and only the explicit nudge/enroll flow creates passkeys. |
 
-The enforcement preview counts the in-scope users who have no passkey yet, in the background, on
+The enforcement preview counts the covered people who have no passkey yet, in the background, on
 save, daily, or when you select **Recalculate**; opening the page only reads the cached count. With
 no unsaved changes the saved policy's count is shown, with the time counting started; a policy
 without one shows **Not counted yet**. After a save or recount the open form checks every three
@@ -100,10 +100,10 @@ queue capacity is available.
 
 Changing **Require a passkey from**, **Roles**, **Always require a passkey from System Managers**,
 a login mode, or the RP ID or origins counts that unsaved choice too, a second after you stop
-changing it: the form shows **Counting who will be affected…**, then how many users without a
-passkey the change would require one from. Save never waits for this count. If it fails or has no
-answer within about 30 seconds, the form says **We couldn't count who will be affected. Check the
-user list before saving.** instead of a number; **Recalculate** on that line tries again. Each count
+changing it: the form shows **Counting who will be affected…**, then how many people the change
+covers who don't have a passkey yet. Save never waits for this count. If it fails or has no
+answer within about 30 seconds, the form says **We couldn't count who this change affects. Click
+Recalculate to try again.** instead of a number. Each count
 is one database query, so it stays quick on sites with tens of thousands of users.
 
 For sites upgrading from before 15.0.0, the migration maps the old enrollment policy and scope

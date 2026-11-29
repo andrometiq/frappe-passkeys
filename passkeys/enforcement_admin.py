@@ -80,6 +80,6 @@ def reset_enforcement_grace(user: str) -> dict:
 	notifications.record_risk_event(
 		notifications.RISK_ENFORCEMENT_GRACE_RESET,
 		user,
-		f"Passkey grace sign-ins reset by {frappe.session.user}",
+		f"Passkey skips reset by {frappe.session.user}",
 	)
 	return admin_enforcement_view(user)

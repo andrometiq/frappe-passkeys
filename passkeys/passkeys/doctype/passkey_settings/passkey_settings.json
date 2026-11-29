@@ -61,14 +61,14 @@
   },
   {
    "default": "0",
-   "description": "Passwordless first-factor login with a passkey (and the login page UI)",
+   "description": "Let people sign in with a passkey instead of a password. Adds a passkey button to the login page.",
    "fieldname": "login_with_passkey",
    "fieldtype": "Check",
    "label": "Login with Passkey"
   },
   {
    "default": "0",
-   "description": "Use a passkey as the second factor after password login; requires Two Factor Authentication to be enabled in System Settings",
+   "description": "After a correct password, people who have a passkey confirm with it as the second step. Needs 'Enable Two Factor Auth' ticked in System Settings.",
    "fieldname": "passkey_as_second_factor",
    "fieldtype": "Check",
    "label": "Passkey as Second Factor"
@@ -76,7 +76,7 @@
   {
    "default": "1",
    "depends_on": "eval:doc.passkey_as_second_factor",
-   "description": "Allow a mid-flow fallback to the configured OTP method when the passkey second factor fails",
+   "description": "Let people finish with their usual one-time code if the passkey step fails.",
    "fieldname": "passkey_2fa_allow_otp_fallback",
    "fieldtype": "Check",
    "label": "Allow OTP Fallback for Passkey Second Factor"
@@ -92,13 +92,13 @@
    "fieldtype": "Section Break"
   },
   {
-   "description": "Changing the RP ID invalidates every existing passkey made for the current RP ID: they stop working on this site until it is changed back. Blank resolves to the exact host of the site's configured host_name when a login mode is enabled.",
+   "description": "Leave blank: passkeys then belong to this site's own address. Set it only when people sign in at more than one address under one domain, such as example.com for erp.example.com and hr.example.com. Changing it later stops every existing passkey working until it is changed back.",
    "fieldname": "passkey_rp_id",
    "fieldtype": "Data",
    "label": "Passkey RP ID"
   },
   {
-   "description": "Additional allowed origins, one per line (explicit ports allowed). Each must be HTTPS and within the RP ID's scope.",
+   "description": "Other addresses people sign in at, one per line, each starting with https://, such as https://hr.example.com. Each must be on the Passkey RP ID or a subdomain of it. Leave blank for a one-address site.",
    "fieldname": "passkey_origins",
    "fieldtype": "Small Text",
    "label": "Passkey Origins"
@@ -170,7 +170,7 @@
   },
   {
    "depends_on": "eval:doc.passkey_enforce_scope==\"Selected roles\"",
-   "description": "A user is in scope if they hold any of these roles.",
+   "description": "People with any of these roles are covered.",
    "fieldname": "passkey_enforce_roles",
    "fieldtype": "Table MultiSelect",
    "label": "Roles",
@@ -186,7 +186,7 @@
   },
   {
    "depends_on": "eval:doc.passkey_enforce_scope!=\"No one\" || doc.passkey_enforce_privileged_always",
-   "description": "Blank = immediately. Until this date in-scope users are nudged instead of required.",
+   "description": "Blank means now. Until this date, covered people get a reminder instead of the requirement.",
    "fieldname": "passkey_enforce_after",
    "fieldtype": "Date",
    "label": "Starting on"
@@ -194,7 +194,7 @@
   {
    "default": "Nudge",
    "depends_on": "eval:doc.passkey_enforce_scope!=\"All users\"",
-   "description": "Users outside the scope: a dismissible enrollment prompt (capped below), or nothing.",
+   "description": "People not covered above: Nudge shows a reminder they can dismiss (limited below); Off shows nothing.",
    "fieldname": "passkey_everyone_else",
    "fieldtype": "Select",
    "label": "Everyone else",
@@ -228,7 +228,7 @@
   },
   {
    "default": "3",
-   "description": "How many times the dismissible enrollment prompt may appear before it stops. Applies to Everyone else set to Nudge, to in-scope users before Starting on, and to devices that cannot create a passkey under Degrade to Nudge.",
+   "description": "How many times the reminder may appear before it stops. Applies to Everyone else set to Nudge, to covered people before Starting on, and to devices that cannot create a passkey under Degrade to Nudge.",
    "fieldname": "passkey_nudge_max_prompts",
    "fieldtype": "Int",
    "label": "Maximum prompts per user"
@@ -242,7 +242,7 @@
   },
   {
    "default": "1",
-   "description": "Silently upgrade password users to a passkey where the browser supports conditional create",
+   "description": "After a password sign-in, let the browser save a passkey automatically, where it supports this.",
    "fieldname": "passkey_conditional_create",
    "fieldtype": "Check",
    "label": "Conditional Create"
@@ -259,7 +259,7 @@
   },
   {
    "default": "0",
-   "description": "Reject logins on a signature-counter regression instead of logging and flagging the credential",
+   "description": "Off: the sign-in goes through and the passkey is flagged for review. On: the sign-in is refused. A sign-in counter that goes backwards can mean a passkey was copied.",
    "fieldname": "passkey_sign_count_hard_fail",
    "fieldtype": "Check",
    "label": "Hard-fail on Sign Count Regression"
@@ -276,7 +276,7 @@
   },
   {
    "default": "600",
-   "description": "How long after a password or passkey sign-in, or a fresh password or passkey confirmation, a user can add or remove passkeys without confirming again",
+   "description": "How long, in seconds, after signing in or confirming it's them that people can add or remove passkeys without confirming again. 600 is 10 minutes.",
    "fieldname": "passkey_reauth_window",
    "fieldtype": "Int",
    "label": "Re-authentication Window (Seconds)"
@@ -301,7 +301,7 @@
   },
   {
    "default": "1",
-   "description": "Email the user when a passkey is added, removed, disabled or flagged. This is the compensating control for registration hijack — leave it on outside mail-less development sites.",
+   "description": "Email people when a passkey is added, removed, disabled or flagged on their account, so they can spot one they didn't add. Keep this on unless the site can't send email.",
    "fieldname": "passkey_notify_on_change",
    "fieldtype": "Check",
    "label": "Notify on Passkey Changes"
@@ -316,7 +316,7 @@
   },
   {
    "default": "0",
-   "description": "Record a risk event when a user who has a passkey signs in with their password instead (Activity Log telemetry; off by default)",
+   "description": "Add an Activity Log entry when someone who has a passkey signs in with their password instead.",
    "fieldname": "passkey_notify_password_login",
    "fieldtype": "Check",
    "label": "Log password sign-ins by passkey holders"
@@ -324,7 +324,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-29 15:00:00.000000",
+ "modified": "2026-11-29 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Passkeys",
  "name": "Passkey Settings",

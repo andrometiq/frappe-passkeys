@@ -122,7 +122,7 @@ class PasskeySettings(ReadOnlyWhileImpersonated, Document):
 		if not policy.lock_system_setting("enable_two_factor_auth"):
 			frappe.throw(
 				_(
-					"Passkey as Second Factor requires Two Factor Authentication to be enabled in System Settings — it is the backstop for password logins that bypass the passkey UI."
+					"'Passkey as Second Factor' needs 'Enable Two Factor Auth' ticked in System Settings. Tick it there, or untick 'Passkey as Second Factor' and save again."
 				)
 			)
 		if not frappe.db.exists("Role", {"two_factor_auth": 1, "disabled": 0}):
@@ -184,7 +184,7 @@ class PasskeySettings(ReadOnlyWhileImpersonated, Document):
 		):
 			frappe.msgprint(
 				_(
-					"Privileged users (System Manager) are outside passkey enforcement. Administrators are the accounts attackers target first — industry practice enforces them first."
+					"System Managers aren't covered unless they hold one of these roles, and theirs are the accounts attackers try first. Tick 'Always require a passkey from System Managers' to include them."
 				),
 				indicator="orange",
 			)

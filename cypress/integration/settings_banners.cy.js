@@ -43,7 +43,7 @@ chromium_only("passkey settings — banners + one-way-door dialog", () => {
 		cy.visit("/app/passkey-settings");
 		cy.get(".form-dashboard", { timeout: 20000 }).should("exist");
 		activate_settings_tab("relying_party_tab", "[data-fieldname='passkey_rp_id']")
-			.should("contain.text", "Changing the RP ID invalidates every existing passkey");
+			.should("contain.text", "Changing it later stops every existing passkey working");
 	});
 
 	it("warns when change notifications are turned off while a mode is on", () => {

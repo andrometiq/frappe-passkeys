@@ -19,7 +19,7 @@ deletes them. A passkey that is neither stale nor disabled is *usable*.
 ### Required passkey
 By default every System Manager must add a passkey, and **Require a passkey from** adds other
 users. After signing in they see **Add a passkey to your account** and can put it off for 3
-sign-ins (**Skips allowed**). The docs call this *enforcement*.
+sign-ins (**Skips allowed**). The User form calls this the **Passkey requirement**.
 
 ### Nudge
 The **Sign in faster next time** reminder for users who aren't required to add a passkey. They

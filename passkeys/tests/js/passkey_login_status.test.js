@@ -16,7 +16,7 @@ test("loginStatusView: every state maps to copy + tone; unknown ⇒ idle", () =>
 	assert.strictEqual(C.loginStatusView("waiting").tone, "progress");
 	assert.strictEqual(C.loginStatusView("waiting").text, "Waiting for your device…");
 	assert.strictEqual(C.loginStatusView("verifying").tone, "progress");
-	assert.strictEqual(C.loginStatusView("verifying").text, "Verifying your signature…");
+	assert.strictEqual(C.loginStatusView("verifying").text, "Signing you in…");
 	assert.strictEqual(C.loginStatusView("verifying_slow").tone, "progress");
 	assert.match(C.loginStatusView("verifying_slow").text, /slow connection/);
 	assert.strictEqual(C.loginStatusView("success").tone, "success");
@@ -49,7 +49,7 @@ test("staged happy path: idle → waiting → verifying → verifying_slow → s
 	const m = new C.LoginStatus();
 	assert.strictEqual(m.state, "idle");
 	assert.strictEqual(m.to("waiting").text, "Waiting for your device…");
-	assert.strictEqual(m.to("verifying").text, "Verifying your signature…");
+	assert.strictEqual(m.to("verifying").text, "Signing you in…");
 	assert.strictEqual(m.to("verifying_slow").tone, "progress");
 	assert.strictEqual(m.to("success").text, "You're in — taking you through…");
 	assert.strictEqual(m.state, "success");

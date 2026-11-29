@@ -442,9 +442,9 @@
 	var LOGIN_STATES = {
 		idle: { text: "", tone: "idle", visible: false, terminal: false },
 		waiting: { text: N_("Waiting for your device…"), tone: "progress", visible: true, terminal: false },
-		verifying: { text: N_("Verifying your signature…"), tone: "progress", visible: true, terminal: false },
+		verifying: { text: N_("Signing you in…"), tone: "progress", visible: true, terminal: false },
 		verifying_slow: {
-			text: N_("Still verifying — this can take a moment on a slow connection."),
+			text: N_("Still signing you in — this can take a moment on a slow connection."),
 			tone: "progress", visible: true, terminal: false,
 		},
 		success: { text: N_("You're in — taking you through…"), tone: "success", visible: true, terminal: true },

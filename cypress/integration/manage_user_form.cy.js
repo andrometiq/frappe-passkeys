@@ -73,7 +73,7 @@ chromium_only("passkey management — User form", () => {
 			visit_user_passkeys();
 			own_passkey_root().within(() => {
 				cy.get(".no-result", { timeout: 20000 }).should("exist");
-				cy.get(".no-result").should("contain.text", "Create a passkey");
+				cy.get(".no-result").should("contain.text", "You haven't added a passkey yet.");
 				cy.get(".no-result .btn-primary").should("be.visible");
 			});
 		});
@@ -163,7 +163,7 @@ chromium_only("passkey management — User form", () => {
 			own_passkey_root().find(".passkey-card", { timeout: 20000 }).should("have.length", 2);
 			own_passkey_root().find(".passkey-card .passkey-delete").first().click();
 			cy.get(".modal-dialog:visible")
-				.should("contain.text", "Your other devices will be signed out. This one stays signed in.")
+				.should("contain.text", "You'll be signed out everywhere else and will need to sign in there again. You'll stay signed in here.")
 				.contains(".btn-modal-primary, .btn-primary", "Remove passkey")
 				.click();
 			own_passkey_root().find(".passkey-card", { timeout: 20000 }).should("have.length", 1);

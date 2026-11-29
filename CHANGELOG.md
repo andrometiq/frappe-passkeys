@@ -29,6 +29,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
+- Screen text uses one word per idea: *add* a passkey, *covered* people, and the *passkey
+  requirement* (CONTRIBUTING.md, "Words on screen"). The Passkey Settings descriptions are rewritten
+  in plain words. The two-factor warning links to System Settings, and its save refusal says how to
+  fix it. The page status while a passkey is checked says "Signing you in…".
 - The confirmation before changing your passkeys is headed "Change your passkeys" and says "To keep
   your account safe, confirm it's you before changing your passkeys." instead of "This sign-in hasn't
   been strongly verified recently". The action name `passkeys.manage` is unchanged.

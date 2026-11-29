@@ -21,7 +21,7 @@
    "unique": 1
   },
   {
-   "description": "base64url of 64 random bytes — the WebAuthn user.id; immutable forever",
+   "description": "The ID this user's passkeys carry. It never changes.",
    "fieldname": "handle",
    "fieldtype": "Data",
    "label": "Handle",
@@ -40,7 +40,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-29 14:00:00.000000",
+ "modified": "2026-11-29 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Passkeys",
  "name": "WebAuthn User Handle",

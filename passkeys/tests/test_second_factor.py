@@ -851,7 +851,8 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		self._set_system_2fa(enabled=0, method="OTP App")
 		doc = frappe.get_doc("Passkey Settings")
 		doc.passkey_as_second_factor = 1
-		with self.assertRaises(frappe.ValidationError):
+		# The refusal says how to fix it: tick core's checkbox, or untick this one.
+		with self.assertRaisesRegex(frappe.ValidationError, "or untick 'Passkey as Second Factor' and save"):
 			doc.save(ignore_permissions=True)
 
 	def test_floor_reverse_system_settings_guard_blocks_1_to_0_flip(self):

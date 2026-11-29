@@ -48,8 +48,8 @@ for your account.
 ## Remove a passkey
 
 On **My Passkeys**, find the passkey by its name and **Last used** date. Click its trash icon, then
-**Remove passkey**. You may be asked to confirm it's you. Removing a passkey signs you out on your
-other devices; the one you're using stays signed in.
+**Remove passkey**. You may be asked to confirm it's you. Removing a passkey signs you out everywhere
+else; you stay signed in here.
 
 ## New or lost device
 

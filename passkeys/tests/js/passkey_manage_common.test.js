@@ -504,6 +504,21 @@ test("settingsBanners: 2FA needs core two-factor; notify-off + dead-combo warnin
 	assert.ok(b.some((x) => x.key === M.COPY.notifyOffWeakens && x.level === "warning"));
 });
 
+test("the two-factor banner links to System Settings", () => {
+	const b = M.settingsBanners({ passkey_as_second_factor: 1 }, { coreTwoFactor: 0 });
+	const banner = b.find((x) => x.key === M.COPY.twofaRequiresCore);
+	assert.deepStrictEqual(banner.link, { key: "System Settings", url: "/app/system-settings" });
+	assert.ok(banner.key.includes("{0}"), "the link fills the banner's {0}");
+});
+
+test("screen text keeps to the glossary (CONTRIBUTING.md, Words on screen)", () => {
+	const C = require("../../public/js/passkey_common.bundle.js");
+	const texts = Object.values(M.COPY).concat(Object.values(C.LOGIN_STATES).map((state) => state.text));
+	const banned = [/\benrol/i, /\bgrace\b/i, /\bscope\b/i, /in-scope/i, /Create a passkey/, /privileged users/i,
+		/signature/i, /\benforc/i];
+	assert.deepStrictEqual(texts.filter((text) => banned.some((word) => word.test(text))), []);
+});
+
 test("settingsBanners: rows 5/15 strand-guard + all-modes-off when no mode enabled", () => {
 	const b = M.settingsBanners(
 		{ login_with_passkey: 0, passkey_as_second_factor: 0 },
@@ -1184,11 +1199,11 @@ test("settingsBanners: an unsaved choice shows its own count in place of the sav
 	assert.deepStrictEqual(preview({ status: "counting" }),
 		[{ level: "info", key: "Counting who will be affected…", muted: true }]);
 	assert.deepStrictEqual(preview({ status: "counted", count: 0 }), [{
-		level: "info", key: "This unsaved change would require a passkey from {0} user(s) who do not have one yet.",
+		level: "info", key: "With this unsaved change, people covered who don't have a passkey yet: {0}.",
 		args: [0], action: "recount_draft",
 	}]);
 	assert.deepStrictEqual(preview({ status: "failed" }), [{
-		level: "warning", key: "We couldn't count who will be affected. Check the user list before saving.",
+		level: "warning", key: "We couldn't count who this change affects. Click Recalculate to try again.",
 		action: "recount_draft",
 	}]);
 	assert.deepStrictEqual(preview(undefined).map((x) => x.key), [M.COPY.enforcePreview], "no draft: the saved count");

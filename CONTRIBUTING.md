@@ -157,6 +157,21 @@ env/bin/python apps/passkeys/scripts/generate_pot.py
 `passkey_translation_template.test.js` when a string in the bundles' text tables is. Neither sees a
 string passed to `__()` or `t()` through a variable that isn't wrapped in `N_()`, so wrap those.
 
+## Words on screen
+
+Use one word per idea in every string, label and doc:
+
+- add a passkey (not create, set up, enroll or register)
+- sign in (not log in or login); field labels and core's own labels keep their names
+- covered (not in scope / in-scope)
+- skips: the times a person can choose "Remind me later" (not grace logins or sign-ins left)
+- passkey requirement (not enrollment enforcement)
+- System Managers (not privileged users or Administrators)
+- When a message sends the admin to a core setting, quote core's label exactly:
+  'Enable Two Factor Auth', not "two-factor sign-in".
+
+`passkey_manage_common.test.js` checks the client text tables against this list.
+
 ## Commit messages
 
 Follow [Conventional Commits](https://www.conventionalcommits.org/), matching `frappe/frappe`:
