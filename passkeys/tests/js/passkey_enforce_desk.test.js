@@ -162,6 +162,8 @@ global.location = { hostname: "example.com" };
 
 const mod = require("../../public/js/passkey_desk.bundle.js");
 assert.strictEqual(typeof mod.showEnforceDialog, "function", "node test seam must export showEnforceDialog");
+frappeObj.ui.form = { on() {} };
+const userForm = require("../../public/js/user_passkeys.js"); // another user's section on the User form
 
 test("desk boot: the Desk hook registers even when a CommonJS `module` wrapper exists", () => {
 	// The asset build defines `module` in the browser; the nudge/enforcement boot must still run.
@@ -762,7 +764,7 @@ test("admin recovery: Exempt asks before it calls set_user_exemption, removing a
 		view = { exempt: false, in_scope: true, credential_count: 0, grace_used: 1, grace_total: 3, grace_remaining: 2 };
 		fetchLog.length = 0;
 		const admin = fakeEl("div");
-		await frappeObj.passkeys.manage.renderEnforcementAdmin(admin, "user@example.com");
+		await userForm.renderEnforcementAdmin(admin, "user@example.com");
 		const buttons = byClassName(admin, "passkey-enforcement-admin-actions").children;
 		assert.ok(buttons.length === 2 && buttons.every((b) => b.className.includes("btn-default") && !b.className.includes("btn-primary")));
 		buttons[0].click();
@@ -776,7 +778,7 @@ test("admin recovery: Exempt asks before it calls set_user_exemption, removing a
 
 		view = { exempt: true, in_scope: false, credential_count: 0, grace_used: 0, grace_total: 3, grace_remaining: 3 };
 		const exempted = fakeEl("div");
-		await frappeObj.passkeys.manage.renderEnforcementAdmin(exempted, "user@example.com");
+		await userForm.renderEnforcementAdmin(exempted, "user@example.com");
 		byClassName(exempted, "passkey-enforcement-admin-actions").children[0].click();
 		assert.strictEqual(warns.length, 1, "removing an exemption asks nothing");
 		assert.strictEqual(exemptions(), 2);
@@ -798,9 +800,9 @@ test("desk impersonation: another user's inventory and enforcement recovery offe
 		for (const impersonated of [false, true]) {
 			frappeObj.boot = { passkeys: { enabled: true, impersonated, enforcement: { enforcing: true } } };
 			const inventory = fakeEl("div");
-			await frappeObj.passkeys.manage.renderReadOnlyInventory(inventory, "user@example.com");
+			await userForm.renderInventory(inventory, "user@example.com");
 			const admin = fakeEl("div");
-			await frappeObj.passkeys.manage.renderEnforcementAdmin(admin, "user@example.com");
+			await userForm.renderEnforcementAdmin(admin, "user@example.com");
 			assert.strictEqual(byClassName(inventory, "passkey-card").getAttribute("data-name"), "WC-1");
 			assert.ok(byClassName(admin, "passkey-enforcement-admin-status"), "the read view stays");
 			const controls = [byClassName(inventory, "passkey-admin-link"), findButton(admin, () => true),
@@ -826,7 +828,7 @@ function adminInventory(creds, handle) {
 	};
 	frappeObj.boot = { passkeys: { enabled: true } };
 	seen.inventory = fakeEl("div");
-	seen.render = () => frappeObj.passkeys.manage.renderReadOnlyInventory(seen.inventory, "user@example.com");
+	seen.render = () => userForm.renderInventory(seen.inventory, "user@example.com");
 	return seen;
 }
 function dropAdminStubs() { delete frappeObj.warn; delete frappeObj.show_alert; delete frappeObj.db; delete frappeObj.boot; }
@@ -885,7 +887,7 @@ test("desk inventory of another user asks for the backup flags its card labels n
 	frappeObj.boot = { passkeys: { enabled: true } };
 	try {
 		const inventory = fakeEl("div");
-		await frappeObj.passkeys.manage.renderReadOnlyInventory(inventory, "user@example.com");
+		await userForm.renderInventory(inventory, "user@example.com");
 		const credentialCall = calls.find(c => c.doctype === "WebAuthn Credential");
 		for (const field of ["backup_eligible", "backup_state"]) {
 			assert.ok(credentialCall.fields.includes(field), `the inventory requests ${field}`);

@@ -41,7 +41,7 @@ Use four outcomes during that review:
 | Login, Desk, portal, headless, confirmation, and management bundles | Native core bundles/components | Port stale cards, enrollment/off notices, response-RP Signal safety, and the System Manager site alert (`passkey_site_alert.bundle.js`); preserve accessibility. Do not assume app DOM anchors or global names are stable core APIs. |
 | `shims/login_page.py`, `shims/portal_nudge.py` | Replace with native render/boot integration | Delete only after native surfaces are tested with the app still installed. `passkey_portal.bundle.js` adds the `/me` **Passkeys** row; core adds it to `www/me.html`. |
 | `standard_navbar_items` **My Passkeys** (`hooks.py`; `install.after_install` syncs it on v16) | Core's own navbar item | Opens the user's own User form at the Passkeys section; it never calls the deprecated manager dialog. |
-| `/passkeys` page and User-form integration | Core User/security UX | Decide the canonical surface, permissions, portal behavior, and redirect compatibility. |
+| `/passkeys` page and User-form integration | Core User/security UX | Decide the canonical surface, permissions, portal behavior, and redirect compatibility. `user_passkeys.js` renders a System Manager's view of another user: the inventory, Disable, Allow password sign-in again and enforcement recovery. |
 | AAGUID snapshot/loader | Optional display data | Keep display-only and non-authoritative; record any vendored snapshot as a dated artifact. |
 | Translations | Core translation pipeline | Verify guest login delivery and every new confirmation display label. Core's JS extractor reads only `__()`: port the bundles' `t()`, `tr()` and `N_()` (read by the app's `babel_extractors.csv`) to a form it extracts. |
 

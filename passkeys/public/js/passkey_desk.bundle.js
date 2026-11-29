@@ -1,7 +1,5 @@
 // Desk credential management and enrollment prompts. Publishes `frappe.passkeys.manage`:
 //   renderCards(container, opts)        the caller's own cards
-//   renderReadOnlyInventory(el, user)   a System Manager's view of another user
-//   renderEnforcementAdmin(el, user)    enforcement recovery for another user
 //   openManagerDialog()                 the "My Passkeys" dialog
 //   addPasskey(opts)                    registration (frappe.passkeys.headless.register)
 //   refresh()                           re-render any live surface
@@ -188,151 +186,11 @@
 		frappe.msgprint({ title: title, message: escapeHtml(message), indicator: "orange" });
 	}
 
-	// show_alert renders HTML, and messages carry labels and user ids: it gets them escaped. Its toast
+	// show_alert renders HTML, and messages carry passkey labels: it gets them escaped. Its toast
 	// is a live region (v15 role=alert, v16 role=status), so the page's own region only drops stale progress.
 	function toast(message, indicator) {
 		frappe.show_alert({ message: escapeHtml(message), indicator: indicator || "green" });
 		announce("");
-	}
-
-	// A System Manager's view of ANOTHER user, read from the DocTypes directly (list_credentials
-	// returns only the session user's rows), with the lost-device steps: Disable on each enabled
-	// passkey, and Allow password sign-in again for a passkey-only user. The DocTypes refuse an
-	// impersonated session's writes, so it gets neither.
-	function renderReadOnlyInventory(container, user) {
-		if (!container) return;
-		container.innerHTML = "";
-		var canWrite = !M.isImpersonated(boot());
-		var rerender = function () { renderReadOnlyInventory(container, user); };
-		return Promise.all([
-			frappe.db.get_list("WebAuthn Credential", {
-				filters: { user: user },
-				fields: ["name", "label", "rp_id", "enabled", "flagged", "flagged_reason", "backup_state", "backup_eligible", "aaguid", "last_used_at", "creation"],
-				order_by: "creation asc",
-				limit: 200,
-			}),
-			M.loadAaguidMap(),
-			canWrite && frappe.db.get_value("WebAuthn User Handle", { user: user }, ["name", "passkey_only_login"]),
-		]).then(function (r) {
-			var creds = r[0] || [];
-			var handle = (r[2] && r[2].message) || {};
-			if (!creds.length) {
-				container.appendChild(el("div", "passkey-cards-empty-admin", t("This user has no passkeys.")));
-			} else {
-				container.appendChild(M.cardList(creds, r[1], function (vm) {
-					if (!canWrite || !vm.enabled) return null;
-					return { onDisable: function () { disableCredential(vm, user, rerender); } };
-				}, boot().site_rp_id));
-			}
-			if (handle.passkey_only_login) container.appendChild(passkeyOnlyAdminRow(user, handle.name, rerender));
-			if (!canWrite || !creds.length) return;
-			var link = el("a", "passkey-admin-link", t("Open all of this user's passkeys →"));
-			link.href = "/app/webauthn-credential?user=" + encodeURIComponent(user);
-			container.appendChild(link);
-		});
-	}
-
-	// frappe.client.set_value runs the controller: the sign-out, the owner's email, the green toast,
-	// and the refusal for the last passkey of a passkey-only user.
-	function disableCredential(vm, user, rerender) {
-		var body = M.format(t("It stops working for sign-in right away, and {0} is signed out everywhere. " +
-			"You can turn it back on later from the passkey's record."), [user]);
-		frappe.warn(escapeHtml(M.format(t("Disable {0}?"), [vm.label])), escapeHtml(body), function () {
-			frappe.db.set_value("WebAuthn Credential", vm.name, "enabled", 0).then(rerender, rerender);
-		}, t("Disable passkey"));
-	}
-
-	// A passkey-only user who lost every passkey can't sign in until this is off.
-	function passkeyOnlyAdminRow(user, handleName, rerender) {
-		var row = el("div", "passkey-admin-passkey-only");
-		row.appendChild(el("div", "", t("Passkey-only sign-in: On")));
-		row.appendChild(el("div", "small text-muted", M.format(t("{0} can sign in only with a passkey."), [user])));
-		row.appendChild(M.button("default", t("Allow password sign-in again"), function () {
-			var body = M.format(t("{0} will be able to sign in with their password, an email link or their other " +
-				"sign-in methods again. Make sure it's really them first: a lost-device story is also how attackers " +
-				"get an administrator to weaken an account."), [user]);
-			frappe.warn(t("Allow password sign-in again?"), escapeHtml(body), function () {
-				frappe.db.set_value("WebAuthn User Handle", handleName, "passkey_only_login", 0).then(function () {
-					toast(M.format(t("{0} can sign in with their password again."), [user]));
-					rerender();
-				}, rerender);
-			}, t("Allow password sign-in"));
-		}));
-		return row;
-	}
-
-	// ------------------------------------------------ admin enforcement recovery
-	// Exemption and grace reset for ANOTHER user. Every endpoint re-checks
-	// only_for("System Manager"); this is convenience, not the boundary.
-	function adminCall(method, args) {
-		return post(method, args).then(function (res) {
-			if (res.ok) return unwrap(res.body);
-			throw new Error("enforcement_admin_call_failed");
-		});
-	}
-
-	function renderEnforcementAdmin(container, user, bootObj) {
-		if (!container) return;
-		container.innerHTML = "";
-		if (!M.shouldShowEnforcementAdmin(bootObj || boot())) return;
-		return adminCall(METHODS.getUserEnforcementAdmin, { user: user }).then(function (view) {
-			paintEnforcementAdmin(container, user, view);
-		}).catch(function () {
-			container.innerHTML = ""; // no permission or no network: render nothing
-		});
-	}
-
-	function paintEnforcementAdmin(container, user, view) {
-		container.innerHTML = "";
-		var vm = M.enforcementAdminViewModel(view);
-		var wrap = el("div", "passkey-enforcement-admin");
-		wrap.appendChild(el("div", "passkey-enforcement-admin-title text-muted", t(M.COPY.enforceAdminHeading)));
-
-		var status = el("div", "passkey-enforcement-admin-status");
-		status.appendChild(el("span", "indicator-pill " + vm.indicator.color, t(M.COPY[vm.indicator.textKey])));
-		wrap.appendChild(status);
-
-		var graceText = M.format(t(M.COPY.enforceAdminGrace), [vm.graceUsed, vm.graceTotal, vm.graceRemaining]);
-		wrap.appendChild(el("div", "passkey-enforcement-admin-grace small text-muted", graceText));
-
-		var actions = el("div", "passkey-enforcement-admin-actions");
-		function setBusy(isBusy) {
-			actions.querySelectorAll("button").forEach(function (b) { b.disabled = isBusy; });
-		}
-		function act(method, args, doneMessage) {
-			setBusy(true);
-			adminCall(method, args).then(function (next) {
-				paintEnforcementAdmin(container, user, next);
-				toast(doneMessage(next));
-			}).catch(function () {
-				setBusy(false);
-				frappe.msgprint({ title: t("Passkeys"), message: t(M.COPY.enforceAdminFailed), indicator: "orange" });
-			});
-		}
-		actions.appendChild(M.button("default", t(M.COPY[vm.exemptButtonKey]), function () {
-			var change = function () {
-				act(METHODS.setUserExemption, { user: user, exempt: vm.nextExemptValue }, function (next) {
-					return M.format(t(next.exempt ? M.COPY.enforceAdminExemptDone : M.COPY.enforceAdminUnexemptDone), [user]);
-				});
-			};
-			// Exempting weakens the account, so it asks first; removing an exemption doesn't.
-			if (vm.exempt) return change();
-			var body = M.format(t("{0} won't be asked to add a passkey until you remove this exemption. " +
-				"This is recorded in the Activity Log."), [user]);
-			frappe.warn(t("Stop requiring a passkey?"), escapeHtml(body), change, t("Stop requiring"));
-		}));
-
-		var resetBtn = M.button("default", t(M.COPY.enforceAdminReset), function () {
-			act(METHODS.resetEnforcementGrace, { user: user }, function (next) {
-				return M.format(t(M.COPY.enforceAdminResetDone), [next.grace_total]);
-			});
-		});
-		resetBtn.disabled = vm.resetDisabled;
-		actions.appendChild(resetBtn);
-
-		// The recovery endpoints refuse an impersonated session.
-		if (!M.isImpersonated(boot())) wrap.appendChild(actions);
-		container.appendChild(wrap);
 	}
 
 	// ---------------------------------------------------------- manager dialog
@@ -570,8 +428,6 @@
 	// ------------------------------------------------------------------ publish
 	var manage = {
 		renderCards: renderCards,
-		renderReadOnlyInventory: renderReadOnlyInventory,
-		renderEnforcementAdmin: renderEnforcementAdmin,
 		openManagerDialog: openManagerDialog,
 		addPasskey: addPasskey,
 		refresh: refresh,
