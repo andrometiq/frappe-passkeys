@@ -151,6 +151,9 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 			self.assertEqual((problem["status"], problem["reason"]), ("off", "no_valid_origins"))
 		with patch.dict(frappe.conf, {"host_name": ""}):
 			self.assertEqual(policy.get_rp_scope_problem({"login_with_passkey": 1})["reason"], "no_rp_id")
+		with patch.dict(frappe.conf, {"host_name": "https://example.com"}):
+			problem = policy.get_rp_scope_problem({"login_with_passkey": 1, "passkey_rp_id": "10.0.0.5"})
+			self.assertEqual((problem["status"], problem["reason"]), ("off", "invalid_rp_id"))
 		self.assertIsNone(policy.get_rp_scope_problem({}))
 
 	def test_insert_normalizes_and_rp_is_write_once(self):

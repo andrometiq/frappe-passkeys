@@ -19,6 +19,9 @@ test("RP alert distinguishes missing RP and invalid origins, suppresses healthy/
 	assert.equal(rpAlertDecision({ reason: null, status: "web_works" }), null);
 	assert.equal(rpAlertDecision({ ...problem, reason: "no_valid_origins" }).message, "Passkeys are off on this site: none of its origins is inside the RP ID {0}. Passkey requirements are paused until this is fixed.");
 	assert.equal(rpAlertDecision({ ...problem, reason: "no_rp_id" }).action, "Open Passkey Settings");
+	const invalid = rpAlertDecision({ ...problem, reason: "invalid_rp_id", rp_id: null });
+	assert.equal(invalid.message, "Passkeys are off on this site: the saved Passkey RP ID isn't a host name. Passkey requirements are paused until it is fixed.");
+	assert.equal(invalid.action, "Fix in Passkey Settings");
 });
 function queueMutation(target, addedNodes, removedNodes) {
 	for (let ancestor = target; ancestor; ancestor = ancestor.parentNode) {

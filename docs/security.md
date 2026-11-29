@@ -350,7 +350,7 @@ Per-user exemption and grace reset mutate enrollment authorization state, are li
 
 | Read | Payload |
 |---|---|
-| `get_resolved_rp_id()` | `{rp_id, site_rp_id, configured_site_origin}` |
+| `get_resolved_rp_id()` | `{rp_id, site_rp_id, configured_site_origin, origins}` |
 | `get_security_posture()` | `{verdict: {headline, tone, can_bypass, bypass_labels, degraded}, rows: [{code, severity, what, why, recommendation, detectable, bypass_label}]}` |
 | `get_user_enforcement_admin(user)` | `{user, effective, enforcing, in_scope, exempt, grace_used, grace_total, grace_remaining, credential_count}` |
 

@@ -381,6 +381,13 @@ def _site_off_text(reason) -> tuple[str, str]:
 				"No RP ID resolves for this site, so no passkey can sign in here and passkey requirements are paused."
 			),
 		)
+	if reason == "invalid_rp_id":
+		return (
+			_("Passkeys are off on this site: the Passkey RP ID isn't a host name."),
+			_(
+				"The saved Passkey RP ID isn't a host name, so no passkey can sign in here and passkey requirements are paused."
+			),
+		)
 	if reason == "no_valid_origins":
 		return (
 			_("Passkeys are off on this site: none of its origins is inside the RP ID."),

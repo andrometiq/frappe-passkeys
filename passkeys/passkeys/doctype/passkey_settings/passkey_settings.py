@@ -163,6 +163,7 @@ def get_resolved_rp_id() -> dict:
 		"rp_id": rp_id,
 		"site_rp_id": policy.get_site_rp_id(settings),
 		"configured_site_origin": policy.resolve_site_origin(rp_id or ""),
+		"origins": policy.resolve_origins(settings, rp_id) if rp_id else [],
 	}
 
 

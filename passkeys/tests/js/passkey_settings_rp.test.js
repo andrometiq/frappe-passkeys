@@ -160,6 +160,34 @@ function element(tag) {
 		setAttribute(k, v) { this.attrs[k] = v; }, appendChild(child) { this.children.push(child); },
 		get innerHTML() { return this.children.map(child => `<${child.tag || "text"} class="${child.className || ""}">${child.textContent || ""}${child.innerHTML || ""}</${child.tag || "text"}>`).join(""); } };
 }
+test("the resolved panel shows what the server uses for the saved RP fields, and the typed ones while they are edited", () => {
+	const h = harness();
+	h.context.window.location = { hostname: "erp.example", origin: "https://erp.example" };
+	h.context.frappe.boot = {};
+	h.frm.doc.passkey_rp_id = "Bücher.example";
+	h.frm._passkey_rp_saved = h.context.rpCandidate(h.frm);
+	h.context.fetchResolvedRpId(h.frm);
+	h.calls[0].callback({ message: { rp_id: "xn--bcher-kva.example", origins: ["https://xn--bcher-kva.example"] } });
+	let ctx = h.context.buildContext(h.frm);
+	assert.equal(ctx.resolvedRpId, "xn--bcher-kva.example");
+	assert.deepEqual([...ctx.resolvedOrigins], ["https://xn--bcher-kva.example"]);
+	h.frm.doc.passkey_origins = "https://other.example";
+	ctx = h.context.buildContext(h.frm);
+	assert.equal(ctx.resolvedRpId, "bücher.example");
+	assert.deepEqual([...ctx.resolvedOrigins], ["https://other.example"]);
+});
+test("a saved RP ID the server refuses resolves to nothing, so the form says so", () => {
+	const h = harness();
+	h.context.window.location = { hostname: "erp.example", origin: "https://erp.example" };
+	h.context.frappe.boot = {};
+	h.frm.doc.passkey_rp_id = "10.0.0.5";
+	h.frm._passkey_rp_saved = h.context.rpCandidate(h.frm);
+	h.context.fetchResolvedRpId(h.frm);
+	h.calls[0].callback({ message: { rp_id: null, origins: [] } });
+	const ctx = h.context.buildContext(h.frm);
+	assert.equal(ctx.resolvedRpId, null);
+	assert.ok(M.settingsBanners({ login_with_passkey: 1 }, ctx).some((banner) => banner.key === M.COPY.rpIdUnresolved));
+});
 test("resolved field shows stale counts and removable action only when eligible, plus accessible validation", () => {
 	const h = harness();
 	let html, clicked;

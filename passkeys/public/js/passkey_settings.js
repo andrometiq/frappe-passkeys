@@ -190,13 +190,16 @@ function pickupRpSuggestion(frm) {
 	});
 }
 
+// The server reads the saved document: remember which RP fields its answer is for.
 function fetchResolvedRpId(frm) {
+	var saved = frm._passkey_rp_saved;
 	frappe.call({
 		method: "passkeys.passkeys.doctype.passkey_settings.passkey_settings.get_resolved_rp_id",
 		callback: function (r) {
 			if (!r || !r.message) return;
 			frm._passkey_server_rpid = r.message.rp_id || null;
 			frm._passkey_server_site_origin = r.message.configured_site_origin || null;
+			frm._passkey_server_origins = { candidate: saved, origins: r.message.origins || [] };
 			paintBanners(frm);
 		},
 	});
@@ -623,16 +626,19 @@ function linkedBanner(banner, text, link) {
 function buildContext(frm) {
 	var boot = frappe.boot.passkeys || {};
 	var sc = frm._passkey_settings_context || {};
-	// Mirrors policy.resolve_rp_id: the explicit RP ID, else the server's resolution.
-	// Never window.location.hostname, which is not what the server uses.
+	// While the RP fields are as saved, what the server uses; while they are edited, the RP ID
+	// and origins as typed. Never window.location.hostname, which is not what the server uses.
+	var server = frm._passkey_server_origins;
+	var asSaved = !!server && server.candidate === rpCandidate(frm);
 	var explicit = (frm.doc.passkey_rp_id || "").trim().toLowerCase();
 	var serverRpId = frm._passkey_server_rpid !== undefined ? frm._passkey_server_rpid : boot.rp_id;
 	var siteOrigin = frm._passkey_server_site_origin;
 	return {
 		currentHost: window.location.hostname,
 		currentOrigin: window.location.origin,
-		resolvedRpId: explicit || serverRpId || null,
-		resolvedOrigins: frappe.passkeys_manage_common.deriveOrigins(frm.doc.passkey_origins, siteOrigin),
+		resolvedRpId: (asSaved ? serverRpId : explicit || serverRpId) || null,
+		resolvedOrigins: asSaved ? server.origins
+			: frappe.passkeys_manage_common.deriveOrigins(frm.doc.passkey_origins, siteOrigin),
 		coreTwoFactor: sc.core_two_factor_auth,
 		disablePassLogin: sc.disable_user_pass_login,
 		passkeyOnlyUserCount: sc.passkey_only_user_count,

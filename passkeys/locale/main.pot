@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 19:04+0553\n"
-"PO-Revision-Date: 2026-11-29 19:04+0553\n"
+"POT-Creation-Date: 2026-11-29 19:05+0553\n"
+"PO-Revision-Date: 2026-11-29 19:05+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -493,7 +493,7 @@ msgstr ""
 msgid "Check the RP ID and origins."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:387
+#: passkeys/public/js/passkey_settings.js:390
 msgid "Checking your security posture…"
 msgstr ""
 
@@ -765,7 +765,7 @@ msgstr ""
 msgid "Discoverable"
 msgstr ""
 
-#: passkeys/public/js/passkey_site_alert.bundle.js:78
+#: passkeys/public/js/passkey_site_alert.bundle.js:81
 msgid "Dismiss"
 msgstr ""
 
@@ -861,7 +861,7 @@ msgstr ""
 msgid "Exemption removed: {0} needs a passkey again."
 msgstr ""
 
-#: passkeys/public/js/passkey_site_alert.bundle.js:30
+#: passkeys/public/js/passkey_site_alert.bundle.js:33
 msgid "Fix in Passkey Settings"
 msgstr ""
 
@@ -903,7 +903,7 @@ msgstr ""
 msgid "Hard-fail on Sign Count Regression"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:441
+#: passkeys/public/js/passkey_settings.js:444
 msgid "Hide report"
 msgstr ""
 
@@ -1186,7 +1186,7 @@ msgstr ""
 msgid "No usable passkey was found."
 msgstr ""
 
-#: passkeys/posture.py:387
+#: passkeys/posture.py:394
 #, python-brace-format
 msgid "None of this site's origins is inside the RP ID {0}, so passkey requirements are paused."
 msgstr ""
@@ -1270,7 +1270,7 @@ msgstr ""
 msgid "Only a passkey signs you in. Your password, email links and other sign-in methods stop working for this account."
 msgstr ""
 
-#: passkeys/public/js/passkey_site_alert.bundle.js:30
+#: passkeys/public/js/passkey_site_alert.bundle.js:33
 msgid "Open Passkey Settings"
 msgstr ""
 
@@ -1287,7 +1287,7 @@ msgstr ""
 msgid "Origin {0} cannot use RP ID {1}: its host must equal the RP ID or be a subdomain of it. Serving multiple unrelated domains requires Related Origin Requests, which is deferred."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:574
+#: passkeys/public/js/passkey_settings.js:577
 #, python-brace-format
 msgid "Origins: {0}"
 msgstr ""
@@ -1542,15 +1542,15 @@ msgstr ""
 msgid "Passkeys are off on this site, so every passkey would look stale. Fix the RP ID first."
 msgstr ""
 
-#: passkeys/posture.py:401
+#: passkeys/posture.py:408
 msgid "Passkeys are off on this site."
 msgstr ""
 
-#: passkeys/posture.py:390
+#: passkeys/posture.py:397
 msgid "Passkeys are off on this site: its address isn't covered by the RP ID."
 msgstr ""
 
-#: passkeys/public/js/passkey_site_alert.bundle.js:20
+#: passkeys/public/js/passkey_site_alert.bundle.js:23
 #, python-brace-format
 msgid "Passkeys are off on this site: its address {0} isn't covered by the RP ID {1}. Passkey requirements are paused until this is fixed."
 msgstr ""
@@ -1563,13 +1563,21 @@ msgstr ""
 msgid "Passkeys are off on this site: no RP ID resolves. Passkey requirements are paused. Set host_name in site config or a Passkey RP ID."
 msgstr ""
 
-#: passkeys/public/js/passkey_site_alert.bundle.js:16
+#: passkeys/public/js/passkey_site_alert.bundle.js:19
 #, python-brace-format
 msgid "Passkeys are off on this site: none of its origins is inside the RP ID {0}. Passkey requirements are paused until this is fixed."
 msgstr ""
 
-#: passkeys/posture.py:386
+#: passkeys/posture.py:393
 msgid "Passkeys are off on this site: none of its origins is inside the RP ID."
+msgstr ""
+
+#: passkeys/posture.py:386
+msgid "Passkeys are off on this site: the Passkey RP ID isn't a host name."
+msgstr ""
+
+#: passkeys/public/js/passkey_site_alert.bundle.js:16
+msgid "Passkeys are off on this site: the saved Passkey RP ID isn't a host name. Passkey requirements are paused until it is fixed."
 msgstr ""
 
 #: passkeys/public/js/passkey_manage_common.bundle.js:150
@@ -1719,11 +1727,11 @@ msgstr ""
 msgid "Re-authentication Window (Seconds)"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:540
+#: passkeys/public/js/passkey_settings.js:543
 msgid "Recalculate"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:234
+#: passkeys/public/js/passkey_settings.js:237
 msgid "Recounting in the background…"
 msgstr ""
 
@@ -1750,15 +1758,15 @@ msgstr ""
 msgid "Remove passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:666
+#: passkeys/public/js/passkey_settings.js:672
 msgid "Remove passkeys"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:590
+#: passkeys/public/js/passkey_settings.js:593
 msgid "Remove stale passkeys"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:664
+#: passkeys/public/js/passkey_settings.js:670
 msgid "Remove stale passkeys?"
 msgstr ""
 
@@ -1774,12 +1782,12 @@ msgstr ""
 msgid "Remove this user's passkeys before deleting their WebAuthn User Handle."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:665
+#: passkeys/public/js/passkey_settings.js:671
 #, python-brace-format
 msgid "Remove {0} passkey(s) that don't work with the saved RP ID {1}? Their owners get the usual email that a passkey was removed. Flagged passkeys are kept for review. This can't be undone."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:675
+#: passkeys/public/js/passkey_settings.js:681
 #, python-brace-format
 msgid "Removed {0} passkey(s)."
 msgstr ""
@@ -1821,7 +1829,7 @@ msgstr ""
 msgid "Resolved Configuration"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:570
+#: passkeys/public/js/passkey_settings.js:573
 msgid "Resolves to"
 msgstr ""
 
@@ -1861,7 +1869,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:595
+#: passkeys/public/js/passkey_settings.js:598
 msgid "Save the RP ID change first."
 msgstr ""
 
@@ -1874,8 +1882,8 @@ msgstr ""
 msgid "Security"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:425
-#: passkeys/public/js/passkey_settings.js:454
+#: passkeys/public/js/passkey_settings.js:428
+#: passkeys/public/js/passkey_settings.js:457
 msgid "Security posture"
 msgstr ""
 
@@ -1893,7 +1901,7 @@ msgstr ""
 msgid "Send either params or a payload fingerprint, not both."
 msgstr ""
 
-#: passkeys/posture.py:404
+#: passkeys/posture.py:411
 msgid "Set the Passkey RP ID to cover this site's address, or set host_name back. Passkeys made for another RP ID stay unusable."
 msgstr ""
 
@@ -1975,7 +1983,7 @@ msgstr ""
 msgid "Stop using your password?"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:579
+#: passkeys/public/js/passkey_settings.js:582
 #, python-brace-format
 msgid "Suggested from this site's address ({0}). Review it, then save."
 msgstr ""
@@ -2073,11 +2081,11 @@ msgstr ""
 msgid "The action couldn't be confirmed — please try again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:214
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:215
 msgid "The count could not start because the job queue is full. Try again later."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:197
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:198
 msgid "The enforcement preview recount could not start because the job queue is full. Try again later."
 msgstr ""
 
@@ -2110,7 +2118,11 @@ msgstr ""
 msgid "The resolved RP ID / origins do not match this site's current host — passkey sign-in will fail here until this is corrected."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:405
+#: passkeys/posture.py:388
+msgid "The saved Passkey RP ID isn't a host name, so no passkey can sign in here and passkey requirements are paused."
+msgstr ""
+
+#: passkeys/public/js/passkey_settings.js:408
 msgid "The security report couldn’t be loaded right now."
 msgstr ""
 
@@ -2232,12 +2244,12 @@ msgstr ""
 msgid "This site serves passkeys natively."
 msgstr ""
 
-#: passkeys/posture.py:392
+#: passkeys/posture.py:399
 #, python-brace-format
 msgid "This site's address isn't covered by the RP ID {0}, so no passkey can sign in here and passkey requirements are paused."
 msgstr ""
 
-#: passkeys/public/js/passkey_site_alert.bundle.js:24
+#: passkeys/public/js/passkey_site_alert.bundle.js:27
 #, python-brace-format
 msgid "This site's address {0} isn't covered by the RP ID {1}. Passkeys work only at: {2}."
 msgstr ""
@@ -2457,11 +2469,11 @@ msgstr ""
 msgid "Verifying…"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:430
+#: passkeys/public/js/passkey_settings.js:433
 msgid "View recommendations"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:430
+#: passkeys/public/js/passkey_settings.js:433
 msgid "View report"
 msgstr ""
 
@@ -2489,7 +2501,7 @@ msgstr ""
 msgid "We've recorded that you can't set up a passkey on this device. Ask your administrator what to do next, or try again on a device with a fingerprint, face or screen lock."
 msgstr ""
 
-#: passkeys/public/js/passkey_site_alert.bundle.js:22
+#: passkeys/public/js/passkey_site_alert.bundle.js:25
 #, python-brace-format
 msgid "Web sign-in on this site has no passkey path: its address {0} isn't covered by the RP ID {1}. Only the mobile app can use passkeys, and passkey requirements still apply."
 msgstr ""
@@ -2510,7 +2522,7 @@ msgstr ""
 msgid "WebAuthn uint32 counter; updated upward only, never regressed"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:465
+#: passkeys/public/js/passkey_settings.js:468
 msgid "What this checks"
 msgstr ""
 
@@ -2526,7 +2538,7 @@ msgstr ""
 msgid "When on, this user can sign in only with a passkey: not with a password, email link or social login. It needs at least one enabled passkey. Untick it to let them use their other sign-in methods again, for example after they lose a device."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:468
+#: passkeys/public/js/passkey_settings.js:471
 msgid "Why passkeys are safer — and when they aren’t →"
 msgstr ""
 
@@ -2797,7 +2809,7 @@ msgstr ""
 msgid "{0} passkey(s) of {1} user(s) made for {2} will work again."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:588
+#: passkeys/public/js/passkey_settings.js:591
 #, python-brace-format
 msgid "{0} passkey(s) of {1} user(s) were made for another RP ID and don't work on this site."
 msgstr ""

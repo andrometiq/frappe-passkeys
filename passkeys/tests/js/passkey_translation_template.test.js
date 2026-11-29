@@ -58,6 +58,7 @@ test("every site alert message and action is in the template", () => {
 	const base = { site_host: "new.example", rp_id: "old.example", working_origins: ["https://old.example"] };
 	const decisions = [
 		{ reason: "no_rp_id" },
+		{ reason: "invalid_rp_id" },
 		{ reason: "no_valid_origins" },
 		{ reason: "host_outside_rp", status: "off" },
 		{ reason: "host_outside_rp", status: "app_only" },

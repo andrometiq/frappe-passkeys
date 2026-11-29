@@ -498,6 +498,19 @@ class ResolvedRpIdEndpointTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(out["rp_id"], "site.example.org")
 		self.assertEqual(out["configured_site_origin"], "https://site.example.org")
 
+	def test_origins_are_the_ones_a_sign_in_trusts(self):
+		"""The form's Resolved Configuration shows them for the saved settings."""
+		frappe.db.set_single_value(
+			"Passkey Settings", "passkey_origins", "https://login.example.com\nhttps://evil.test"
+		)
+		self._set_rp_id("example.com")
+		frappe.conf.host_name = "https://example.com"
+		out = get_resolved_rp_id()
+		self.assertEqual(out["origins"], ["https://example.com", "https://login.example.com"])
+		self._set_rp_id("10.0.0.5")
+		out = get_resolved_rp_id()
+		self.assertEqual((out["rp_id"], out["origins"]), (None, []))
+
 	def test_none_when_nothing_resolves(self):
 		self._set_rp_id("")
 		frappe.conf.host_name = None

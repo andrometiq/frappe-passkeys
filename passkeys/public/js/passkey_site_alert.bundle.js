@@ -12,6 +12,9 @@
 		if (alert.reason === "no_rp_id") {
 			message = N_("Passkeys are off on this site: no RP ID resolves. Passkey requirements are paused. Set host_name in site config or a Passkey RP ID.");
 			args = [];
+		} else if (alert.reason === "invalid_rp_id") {
+			message = N_("Passkeys are off on this site: the saved Passkey RP ID isn't a host name. Passkey requirements are paused until it is fixed.");
+			args = [];
 		} else if (alert.reason === "no_valid_origins") {
 			message = N_("Passkeys are off on this site: none of its origins is inside the RP ID {0}. Passkey requirements are paused until this is fixed.");
 			args = [alert.rp_id];

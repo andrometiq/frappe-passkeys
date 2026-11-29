@@ -83,6 +83,12 @@ class ClassifyPostureTest(IntegrationTestCase):
 				"Passkeys are off on this site: no RP ID resolves.",
 				"No RP ID resolves for this site, so no passkey can sign in here and passkey requirements are paused.",
 			),
+			(
+				"invalid_rp_id",
+				None,
+				"Passkeys are off on this site: the Passkey RP ID isn't a host name.",
+				"The saved Passkey RP ID isn't a host name, so no passkey can sign in here and passkey requirements are paused.",
+			),
 		)
 		for reason, rp_id, headline, why in cases:
 			with self.subTest(reason=reason):

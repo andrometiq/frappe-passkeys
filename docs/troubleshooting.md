@@ -126,6 +126,17 @@ bench --site <site> set-config host_name https://erp.example.com
 
 Or enter **Passkey RP ID** on the **Relying Party** tab.
 
+### Passkeys are off on this site: the saved Passkey RP ID isn't a host name…
+
+Also **Passkeys are off on this site: the Passkey RP ID isn't a host name.** in the security posture,
+and **Passkey RP ID must be a bare host name…** when you save with a login mode on. The stored RP ID
+is an IP address, ends in a number, has a wildcard or other punctuation, or has `ß`, `ς` or a
+zero-width joiner. It may have been saved before an upgrade that made the rule stricter.
+
+On the **Relying Party** tab, enter the host name passkeys belong to, such as `example.com` (a name
+with `ß`, `ς` or a zero-width joiner in its `xn--` form), or clear the field to use the host of
+`host_name`, then save.
+
 ### This site's address … isn't covered by the RP ID …
 
 Also **Passkeys are off on this site: its address … isn't covered by the RP ID …**, and **The

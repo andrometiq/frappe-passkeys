@@ -445,7 +445,7 @@ def get_rp_scope_problem(settings) -> dict | None:
 	status = "web_works" if web else "app_only" if apps else "off"
 	reason = None
 	if not rp_id:
-		reason = "no_rp_id"
+		reason = "invalid_rp_id" if normalize_rp_id(settings.get("passkey_rp_id")) else "no_rp_id"
 	elif site_host and not is_in_rp_scope(site_host, rp_id):
 		reason = "host_outside_rp"
 	elif not web and not apps:

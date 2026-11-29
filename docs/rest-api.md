@@ -430,8 +430,9 @@ no sudo required. Impersonated sessions receive `ImpersonatedSessionRefused` (40
 ### Existing settings reads
 
 - `get_resolved_rp_id` (**30 / 60 s / user**) now returns
-  `{rp_id, site_rp_id, configured_site_origin}`. `rp_id` is the resolved configuration value;
-  `site_rp_id` additionally requires an operational web/app path.
+  `{rp_id, site_rp_id, configured_site_origin, origins}`. `rp_id` is the resolved configuration
+  value; `site_rp_id` additionally requires an operational web/app path; `origins` are the web
+  origins a sign-in trusts for the saved settings.
 - `get_settings_context` (**30 / 60 s / user**) adds
   `stale_passkeys: {site_rp_id, passkeys, users, removable}`, or null when no operational RP exists.
   Counts include disabled stale rows; `removable` excludes flagged rows.
@@ -441,9 +442,9 @@ no sudo required. Impersonated sessions receive `ImpersonatedSessionRefused` (40
 Desk and portal boot add `site_rp_id`; `credential_count` now counts usable keys. Existing `rp_id`
 remains the resolved configuration value. Only System Managers receive `rp_alert`: null when
 both modes are off, otherwise `{reason, status, rp_id, site_host, suggested_rp_id, working_origins}`.
-`status` is `off`, `app_only` or `web_works`; `reason` is `no_rp_id`, `host_outside_rp`,
-`no_valid_origins` or null. A null reason needs no banner. Origins and the site host come from
-configuration, never a caller's headers. `site_rp_id` describes operational scope separately from
+`status` is `off`, `app_only` or `web_works`; `reason` is `no_rp_id`, `invalid_rp_id` (a stored
+Passkey RP ID that isn't a host name), `host_outside_rp`, `no_valid_origins` or null. A null reason
+needs no banner. Origins and the site host come from configuration, never a caller's headers. `site_rp_id` describes operational scope separately from
 the login mode switches.
 
 ---

@@ -28,8 +28,8 @@ there can still sign in with a passkey until its Frappe **User** is disabled.
 For example, `host_name = https://login.example.com` and RP ID `example.com` trusts
 `https://login.example.com`; it does **not** also trust `https://example.com`. Add the apex origin
 explicitly only if the site or an iOS app genuinely uses it. The read-only **Resolved
-Configuration** panel shows the exact server-resolved set, plus the RP-change warning and stale
-inventory. The System Manager Desk alert distinguishes
+Configuration** panel shows the RP ID and origins the server uses for the saved settings (while you
+edit an RP field, the values as typed), plus the RP-change warning and stale inventory. The System Manager Desk alert distinguishes
 no working path, an app-only path, and web access at other configured origins. It uses configured
 `host_name`, not the request Host header.
 
