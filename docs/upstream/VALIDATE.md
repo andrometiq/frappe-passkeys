@@ -63,9 +63,9 @@ these checks, on top of the gates below.
   - [ ] Fold into System Settings, keep a linked single, or a hybrid of the two, chosen with core
         maintainers; one owner per stored value, never one setting split across two singles.
   - [ ] Wherever the fields land, the app's validate chain (passkey-only guard, mode floor, RP ID
-        and origin checks, numeric bounds, mobile association checks, second-factor floor) and the
-        two whitelisted reads come with them, and the settings client script and posture surfaces
-        follow.
+        and origin checks, numeric bounds, mobile association checks, second-factor floor) and its
+        whitelisted endpoints (five reads and the stale removal) come with them, and the settings
+        client script and posture surfaces follow.
 - **Enrollment-scoped email links**
   - [ ] The current `login_via_key` flow, its rate limits and its host-header hardening
         (CVE-2026-47194) are confirmed at the target ref.

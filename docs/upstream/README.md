@@ -95,8 +95,9 @@ without a current maintainer decision.
 
 ## Request hardening to preserve
 
-Core adoption must preserve the app's IPv6 /64 guest limits, email-only lowercase normalization,
+Core adoption must preserve the app's own per-address guest limits (an IPv6 client by its /64, a
+forwarded port ignored, core's limit kept underneath), email-only lowercase normalization,
 OAuth password-grant token insertion guard, and integer settings bounds documented in
 [`configuration.md`](../configuration.md#request-hardening-and-numeric-limits), and the
 per-login-name count under the address limit on the second-factor password leg
-([`security.md`](../security.md#hardening-administrator)).
+([`security.md`](../security.md#rate-limits-and-enumeration)).
