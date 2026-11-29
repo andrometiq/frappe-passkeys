@@ -15,7 +15,6 @@ failure here degrades to a passkey-less login page, never a broken one.
 """
 
 import frappe
-from frappe.utils import cint
 
 from passkeys import install, policy
 from passkeys.www.passkeys import add_page_assets
@@ -50,13 +49,3 @@ def website_context(context) -> None:
 		add_page_assets(context, LOGIN_JS, LOGIN_CSS)
 	except Exception:
 		frappe.log_error(title="passkeys: login-page website_context failed", defer_insert=True)
-
-
-def _any_login_mode_enabled() -> bool:
-	"""True iff `login_with_passkey` or `passkey_as_second_factor` is on (any-mode
-	gate). Webauthn-free settings read; fail-closed on any error."""
-	try:
-		settings = frappe.get_cached_doc("Passkey Settings")
-		return bool(cint(settings.login_with_passkey) or cint(settings.passkey_as_second_factor))
-	except Exception:
-		return False

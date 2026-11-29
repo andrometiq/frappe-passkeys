@@ -12,9 +12,9 @@ every website render calls it; it is webauthn-free and exception-hardened.
 """
 
 import frappe
+from frappe.utils import cint
 
 from passkeys import boot, install
-from passkeys.shims.login_page import _any_login_mode_enabled
 from passkeys.www.passkeys import PORTAL_CSS, PORTAL_JS, add_page_assets
 
 
@@ -30,7 +30,7 @@ def website_context(context) -> None:
 			return  # nudges are authenticated-only; the session-user check is free
 
 		if not _any_login_mode_enabled():
-			return  # any-mode gate (cached settings read; shared with login_page):
+			return  # any-mode gate (cached settings read):
 			# a 2FA-only site's users must still be nudged to enroll and manage
 
 		# boot bridge: the nudge reads the SERVER cadence verdict off
@@ -54,3 +54,13 @@ def website_context(context) -> None:
 		add_page_assets(context, PORTAL_JS, PORTAL_CSS)
 	except Exception:
 		frappe.log_error(title="passkeys: portal-nudge website_context failed", defer_insert=True)
+
+
+def _any_login_mode_enabled() -> bool:
+	"""True iff `login_with_passkey` or `passkey_as_second_factor` is on (any-mode
+	gate). Webauthn-free settings read; fail-closed on any error."""
+	try:
+		settings = frappe.get_cached_doc("Passkey Settings")
+		return bool(cint(settings.login_with_passkey) or cint(settings.passkey_as_second_factor))
+	except Exception:
+		return False
