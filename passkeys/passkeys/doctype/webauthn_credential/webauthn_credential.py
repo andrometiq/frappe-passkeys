@@ -34,6 +34,14 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 		if self._is_disabling():
 			self._notify(removed=False, is_signed_out=self._sign_out_owner())
 			self._report_incomplete_sign_out()
+			if not self.flags.passkeys_sign_out_incomplete:
+				frappe.msgprint(
+					_("{0} is disabled and can't be used to sign in.").format(
+						escape_html(self.label or self.name)
+					),
+					alert=True,
+					indicator="green",
+				)
 
 	def on_trash(self):
 		super().on_trash()

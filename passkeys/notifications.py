@@ -151,16 +151,15 @@ def record_enforcement_incapable(user: str) -> None:
 			return  # admins already advised within the window; the Activity Log still recorded
 		managers = [m for m in _system_manager_emails() if m and m != user]
 		if managers:
-			frappe.sendmail(
-				recipients=managers,
-				subject=_("A user cannot satisfy passkey enrollment enforcement"),
-				message=_(
+			_queue_mail(
+				managers,
+				_("A user cannot satisfy passkey enrollment enforcement"),
+				_(
 					"{0} is required to register a passkey to keep signing in, but reports that"
 					" their device cannot create one. Consider granting this user an exemption"
 					" from the Passkeys section of their User form, resetting their grace budget,"
 					" or issuing a hardware security key."
 				).format(user),
-				now=False,
 			)
 			_mark_incapable_notified(user)  # only after a dispatch — a manager-less site retries
 	except Exception:
@@ -176,14 +175,13 @@ def record_sign_out_incomplete(user: str) -> None:
 	try:
 		managers = _system_manager_emails()
 		if managers:
-			frappe.sendmail(
-				recipients=managers,
-				subject=_("Some sessions may still be signed in after a passkey was revoked"),
-				message=_(
+			_queue_mail(
+				managers,
+				_("Some sessions may still be signed in after a passkey was revoked"),
+				_(
 					"A passkey of {0} was disabled or removed on {1}, but some of {0}'s sessions may"
 					" still be signed in. Clear the site cache once it can be reached: see {2}."
 				).format(escape_html(user), _site_label(), sign_out_recovery_link()),
-				now=False,
 			)
 	except Exception:
 		frappe.log_error(title="passkeys: sign-out-incomplete email failed")
@@ -238,7 +236,18 @@ def _send(user: str, subject: str, message: str) -> None:
 	email = frappe.db.get_value("User", user, "email") or user
 	if not email or "@" not in email:
 		return  # no deliverable address (system user) — Activity Log still recorded
-	frappe.sendmail(recipients=[email], subject=subject, message=message, now=False)
+	_queue_mail([email], subject, message)
+
+
+def _queue_mail(recipients: list[str], subject: str, message: str) -> None:
+	"""Queue the email. When it can't be queued (no outgoing account), drop the message Frappe
+	added for the page, so the change that sent it doesn't read as failed; the caller logs it."""
+	message_count = len(frappe.local.message_log)
+	try:
+		frappe.sendmail(recipients=recipients, subject=subject, message=message, now=False)
+	except Exception:
+		del frappe.local.message_log[message_count:]
+		raise
 
 
 def _activity_log(user: str, operation: str, subject: str) -> None:

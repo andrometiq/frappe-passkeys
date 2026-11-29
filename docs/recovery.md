@@ -22,8 +22,8 @@ If no System Manager can sign in, go to
   If someone may be using the account right now, also follow
   [Someone may be using the account right now](#someone-may-be-using-the-account-right-now).
   Prefer disabling to deleting: the row stays for investigation. The owner is emailed when
-  **Notify on Passkey Changes** is on. If outgoing email is unconfigured, Desk may show an email-setup message even though the disable
-  succeeds; check the saved row. The email failure is recorded in Error Log as
+  **Notify on Passkey Changes** is on. Desk confirms the save with "… is disabled and can't be
+  used to sign in." If outgoing email is unconfigured, the email failure is recorded in Error Log as
   `passkeys: change-notification email failed`; the Activity Log is written independently. The
   form refuses to disable the user's last usable credential while their **Passkey
   Only Login** is on, or while System Settings → **Disable Username/Password Login**

@@ -280,6 +280,29 @@ class NotificationTest(_Base):
 			notifications.record_risk_event(notifications.RISK_FALLBACK_USED, user, "otp fallback")
 		self.assertEqual(len(self.sent), 1)
 
+	def test_a_change_email_that_cannot_be_queued_leaves_no_message_for_the_page(self):
+		user = self._user()
+
+		def no_account(**kwargs):
+			frappe.throw("no account", frappe.OutgoingEmailError)
+
+		frappe.sendmail = no_account
+		senders = (
+			(lambda: notifications.notify_credential_disabled(user, "Phone"), "change-notification"),
+			(lambda: notifications.record_enforcement_incapable(user), "enforcement-incapable"),
+			(lambda: notifications.record_sign_out_incomplete(user), "sign-out-incomplete"),
+		)
+		for send, kind in senders:
+			with (
+				self.subTest(kind),
+				patch("frappe.utils.user.get_system_managers", return_value=["manager@example.com"]),
+				patch("frappe.log_error") as log_error,
+			):
+				before = list(frappe.local.message_log)
+				send()
+				self.assertEqual(frappe.local.message_log, before)
+				log_error.assert_called_with(title=f"passkeys: {kind} email failed")
+
 	def test_enforcement_email_survives_audit_failure_and_excludes_reporter(self):
 		user = self._user()
 		with (
@@ -336,6 +359,19 @@ class AdminInterlockTest(_Base):
 		doc.save(ignore_permissions=True)  # another enabled survives ⇒ allowed
 		self.assertEqual(frappe.db.get_value("WebAuthn Credential", drop.name, "enabled"), 0)
 		self.assertTrue(any("disabled" in m["subject"].lower() for m in self.sent))
+
+	def test_disabling_a_passkey_on_its_form_says_it_is_disabled(self):
+		user = self._user()
+		make_credential(user)
+		doc = frappe.get_doc("WebAuthn Credential", make_credential(user, label="Old tablet").name)
+		doc.enabled = 0
+		frappe.local.message_log = []
+		doc.save(ignore_permissions=True)
+		alerts = [m for m in frappe.local.message_log if m.get("alert")]
+		self.assertEqual(
+			[(m.get("message"), m.get("indicator")) for m in alerts],
+			[("Old tablet is disabled and can't be used to sign in.", "green")],
+		)
 
 	def test_the_credential_and_user_handle_records_are_titled_by_passkey_name_and_user(self):
 		self.assertEqual(frappe.get_meta("WebAuthn Credential").title_field, "label")

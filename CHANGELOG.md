@@ -42,6 +42,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Fixed
 
+- Disabling a passkey on a site with no outgoing email account no longer shows a red email-setup
+  error, and Desk now says the passkey is disabled. The email failure still goes to Error Log.
 - With Passkey as Second Factor on, people who share one internet address, such as an office, are
   no longer turned away at busy times. The password step allowed 10 sign-ins a minute per address;
   it now allows 60 a minute per address and 10 a minute per login name at one address. The login
