@@ -101,6 +101,19 @@ def notify_credential_disabled(user: str, label: str, *, is_signed_out: bool = F
 	)
 
 
+def notify_credential_enabled(user: str, label: str) -> None:
+	""" "Passkey enabled" notice: a System Manager turned a disabled credential back on."""
+	_safe(
+		user,
+		activity=("passkey_enabled", _("Passkey enabled: {0}").format(label)),
+		subject=_("A passkey on your account was enabled again"),
+		body=_(
+			"The passkey “{0}” on your account was enabled again by an administrator on {1}, so it signs"
+			" in there again. If you didn't expect this, contact your administrator."
+		).format(escape_html(label), _site_label()),
+	)
+
+
 def notify_credential_flagged(user: str, label: str, reason: str | None = None) -> None:
 	""" "Passkey flagged" email + Activity Log: a sign-count regression, a possible clone."""
 	_safe(

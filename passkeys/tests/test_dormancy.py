@@ -257,10 +257,10 @@ class DormantHooksTest(PinnedSiteRp, IntegrationTestCase):
 		make_handle(new)
 		user_doc = frappe.get_doc("User", old)
 		# control: the refusal really fires when the app is live
-		with self.assertRaisesRegex(frappe.ValidationError, "both users have passkeys"):
+		with self.assertRaisesRegex(frappe.ValidationError, f"{old} has passkeys"):
 			passkey.refuse_enrolled_user_merge(user_doc, "before_rename", old, new, merge=True)
 		# dormant: silent pass, and no app table is read (core owns User merges)
-		with _core_native(), patch("frappe.db.count", side_effect=AssertionError("app table read")):
+		with _core_native(), patch("frappe.db.exists", side_effect=AssertionError("app table read")):
 			self.assertIsNone(
 				passkey.refuse_enrolled_user_merge(user_doc, "before_rename", old, new, merge=True)
 			)

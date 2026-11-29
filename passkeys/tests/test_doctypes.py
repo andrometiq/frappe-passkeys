@@ -219,15 +219,39 @@ class TestWebAuthnCredential(PasskeyTestCase):
 		frappe.db.set_value(credential.doctype, credential.name, "sign_count", 9, update_modified=False)
 		self.assertEqual(frappe.db.get_value(credential.doctype, credential.name, "sign_count"), 9)
 
-	def test_sign_count_never_regresses(self):
-		credential = make_credential(make_user(self), sign_count=10)
-		credential.sign_count = 5
-		self.assertRaises(frappe.ValidationError, credential.save)
+	def test_a_save_changes_only_the_label_and_enabled(self):
+		"""Core doesn't enforce read_only on the server, so a System Manager's set_value could reach
+		any field. The app's own writes (counter, flags, last use) go through frappe.db.set_value."""
+		from frappe.client import set_value
 
-		credential.reload()
-		credential.sign_count = 11
-		credential.save()
-		self.assertEqual(frappe.db.get_value("WebAuthn Credential", credential.name, "sign_count"), 11)
+		user = make_user(self)
+		make_credential(user)  # another enabled passkey, so a disable isn't the last one
+		credential = make_credential(user, sign_count=10, transports='["usb"]')
+		for field, value in (
+			("sign_count", 5),
+			("sign_count", 11),
+			("uv_initialized", 1),
+			("flagged", 1),
+			("flagged_reason", "cleared"),
+			("transports", '["usb", "<b>x</b>"]'),
+			("discoverable", "No"),
+			("last_used_ip", "203.0.113.9"),
+		):
+			with self.subTest(field=field, value=value):
+				stored = frappe.db.get_value(credential.doctype, credential.name, field)
+				with self.assertRaisesRegex(frappe.ValidationError, "Only Label and Enabled"):
+					set_value(credential.doctype, credential.name, field, value)
+				self.assertEqual(frappe.db.get_value(credential.doctype, credential.name, field), stored)
+
+		set_value(credential.doctype, credential.name, "label", "Renamed")
+		set_value(credential.doctype, credential.name, "enabled", 0)
+		self.assertEqual(
+			frappe.db.get_value(credential.doctype, credential.name, ["label", "enabled"]), ("Renamed", 0)
+		)
+		frappe.db.set_value(credential.doctype, credential.name, {"sign_count": 11, "flagged": 1})
+		self.assertEqual(
+			frappe.db.get_value(credential.doctype, credential.name, ["sign_count", "flagged"]), (11, 1)
+		)
 
 
 class TestWebAuthnUserHandle(PasskeyTestCase):

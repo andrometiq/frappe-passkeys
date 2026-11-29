@@ -5,14 +5,17 @@ import re
 
 import frappe
 from frappe import _
+from frappe.model import display_fieldtypes
 from frappe.model.document import Document
-from frappe.utils import cint, escape_html, strip_html
+from frappe.utils import cint, cstr, escape_html, strip_html
 
 from passkeys import policy
 from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import lock_login_floor
 from passkeys.session import ReadOnlyWhileImpersonated, end_sessions
 
 LABEL_MAX_LENGTH = 140
+# The app writes the counter, flags and last use with frappe.db.set_value, never a save.
+SAVEABLE_FIELDS = ("label", "enabled")
 
 
 class FlaggedPasskeyKept(frappe.ValidationError):
@@ -39,7 +42,11 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 
 	def on_update(self):
 		# A disable (preferred to a delete, for forensics) ends the owner's sessions, then tells
-		# the owner. Fires after the write persisted.
+		# the owner. Fires after the write persisted. A re-enable is told too.
+		if self._is_enabling():
+			from passkeys import notifications
+
+			notifications.notify_credential_enabled(self.user, self.label or self.name)
 		if self._is_disabling():
 			self._notify(removed=False, is_signed_out=self._sign_out_owner())
 			self._report_incomplete_sign_out()
@@ -78,13 +85,17 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 
 	def _is_disabling(self) -> bool:
 		"""True iff this save flips ``enabled`` 1→0 (disable direction)."""
-		if self.is_new():
-			return False
+		return not self.is_new() and self._was_enabled() and not cint(self.enabled)
+
+	def _is_enabling(self) -> bool:
+		"""True iff this save flips ``enabled`` 0→1."""
+		return not self.is_new() and not self._was_enabled() and bool(cint(self.enabled))
+
+	def _was_enabled(self) -> bool:
 		before = self.get_doc_before_save()
-		was_enabled = (
+		return bool(
 			cint(before.enabled) if before else cint(frappe.db.get_value(self.doctype, self.name, "enabled"))
 		)
-		return bool(was_enabled and not cint(self.enabled))
 
 	def _sanitize_label(self):
 		# server-side length-cap + sanitize (stored-XSS class)
@@ -92,38 +103,24 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 			self.label = clean_label(self.label)
 
 	def _enforce_write_once_invariants(self):
+		"""A save changes only :data:`SAVEABLE_FIELDS`, checked here on the server: the identity,
+		counter, flags and transports are refused."""
 		if self.is_new():
 			return
-		before = self.get_doc_before_save()
-		if not before:
-			before = frappe.db.get_value(
-				self.doctype,
-				self.name,
-				[
-					"rp_id",
-					"user",
-					"credential_id",
-					"credential_id_sha256",
-					"public_key",
-					"backup_eligible",
-					"sign_count",
-				],
-				as_dict=True,
+		before = self.get_doc_before_save() or frappe.get_doc(self.doctype, self.name)
+		changed = [
+			_(df.label)
+			for df in self.meta.fields
+			if df.fieldname not in SAVEABLE_FIELDS
+			and df.fieldtype not in display_fieldtypes
+			and cstr(self.get(df.fieldname)) != cstr(before.get(df.fieldname))
+		]
+		if changed:
+			frappe.throw(
+				_("Only Label and Enabled of a WebAuthn Credential can be changed, not {0}.").format(
+					", ".join(changed)
+				)
 			)
-		if self.rp_id != before.rp_id:
-			frappe.throw(_("The RP ID of a WebAuthn Credential can never change."))
-		if self.user != before.user:
-			frappe.throw(_("The user of a WebAuthn Credential can never change."))
-		if self.credential_id != before.credential_id:
-			frappe.throw(_("A WebAuthn credential ID is immutable."))
-		if self.credential_id_sha256 != before.credential_id_sha256:
-			frappe.throw(_("A WebAuthn credential ID digest is immutable."))
-		if self.public_key != before.public_key:
-			frappe.throw(_("A WebAuthn credential public key is immutable."))
-		if cint(self.backup_eligible) != cint(before.backup_eligible):
-			frappe.throw(_("Backup eligibility is set at registration and can never change."))
-		if cint(self.sign_count) < cint(before.sign_count):
-			frappe.throw(_("The signature counter is never written downward."))
 
 	def _guard_last_login_method(self, action: str):
 		"""Refuse removing/disabling the caller's final passkey-capable credential

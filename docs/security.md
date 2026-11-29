@@ -225,6 +225,13 @@ session ended this way stays ended: its browser has to sign in again. **Remove s
 signs nobody out. See [operations](operations.md) for how to sign a user out without touching a
 passkey.
 
+**A saved passkey changes only its name and Enabled.** The WebAuthn Credential controller refuses
+any save on the server (Desk, `frappe.client`,
+`/api/resource`) that changes another field: its identity, signature counter, flags, user
+verification state or transports. The app writes the counter, flags and last use itself, without a
+save. Turning a disabled passkey back on emails its owner, as disabling does, and a User merge is
+refused while the source user has passkeys.
+
 **An impersonated session is read-only for passkeys.** Core's "Impersonate" is open to the
 Administrator and, on Frappe v16, to any role granted the User `impersonate` permission. The lock
 stops accidental or hidden changes to the user's passkeys from that session. It is not a boundary

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 23:59+0553\n"
-"PO-Revision-Date: 2026-11-29 23:59+0553\n"
+"POT-Creation-Date: 2026-11-30 00:11+0553\n"
+"PO-Revision-Date: 2026-11-30 00:11+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -37,7 +37,7 @@ msgstr ""
 msgid "(empty)"
 msgstr ""
 
-#: passkeys/notifications.py:305
+#: passkeys/notifications.py:318
 #, python-brace-format
 msgid "(from IP {0})"
 msgstr ""
@@ -78,18 +78,6 @@ msgstr ""
 msgid "<p class=\"text-muted small\">The resolved RP ID and origins are validated when a login mode is enabled.</p>"
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:120
-msgid "A WebAuthn credential ID digest is immutable."
-msgstr ""
-
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:118
-msgid "A WebAuthn credential ID is immutable."
-msgstr ""
-
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:122
-msgid "A WebAuthn credential public key is immutable."
-msgstr ""
-
 #: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:101
 msgid "A WebAuthn user handle is immutable."
 msgstr ""
@@ -119,7 +107,7 @@ msgstr ""
 msgid "A passkey name cannot be empty."
 msgstr ""
 
-#: passkeys/notifications.py:212
+#: passkeys/notifications.py:225
 #, python-brace-format
 msgid "A passkey of {0} was disabled or removed on {1}, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {2}."
 msgstr ""
@@ -129,6 +117,10 @@ msgid "A passkey on your account was disabled"
 msgstr ""
 
 #: passkeys/notifications.py:109
+msgid "A passkey on your account was enabled again"
+msgstr ""
+
+#: passkeys/notifications.py:122
 msgid "A passkey on your account was flagged"
 msgstr ""
 
@@ -156,15 +148,15 @@ msgstr ""
 msgid "A user can sign in with their LDAP / Active Directory password instead of a passkey."
 msgstr ""
 
-#: passkeys/notifications.py:186
+#: passkeys/notifications.py:199
 msgid "A user cannot satisfy passkey enrollment enforcement"
 msgstr ""
 
-#: passkeys/passkey.py:514
+#: passkeys/passkey.py:517
 msgid "A verification code could not be started for this sign-in."
 msgstr ""
 
-#: passkeys/passkey.py:502
+#: passkeys/passkey.py:505
 msgid "A verification code is not available for this sign-in."
 msgstr ""
 
@@ -377,10 +369,6 @@ msgstr ""
 msgid "Backup State"
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:124
-msgid "Backup eligibility is set at registration and can never change."
-msgstr ""
-
 #. Description of the 'Starting on' (Date) field in DocType 'Passkey Settings'
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:189
 msgid "Blank means now. Until this date, covered people get a reminder instead of the requirement."
@@ -436,9 +424,9 @@ msgstr ""
 msgid "Cannot enable passkeys: the encryption_key in this site's site_config.json is empty. Remove the empty entry so Frappe can create a new key, or restore the original key."
 msgstr ""
 
-#: passkeys/passkey.py:48
+#: passkeys/passkey.py:51
 #, python-brace-format
-msgid "Cannot merge {0} into {1}: both users have passkeys. Delete the passkeys and the WebAuthn User Handle of {0} first."
+msgid "Cannot merge {0} into {1}: {0} has passkeys. Delete the passkeys and the WebAuthn User Handle of {0} first."
 msgstr ""
 
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:142
@@ -455,12 +443,12 @@ msgstr ""
 msgid "Cannot uninstall passkeys: username/password login is disabled and no other login method (Social Login, LDAP, Login with Email Link) is enabled. Enable one in System Settings first."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:150
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:147
 #, python-brace-format
 msgid "Cannot {0} the only enabled passkey of {1}: Disable Username/Password Login is on in System Settings. Add another enabled passkey or turn off Disable Username/Password Login in System Settings, then retry."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:144
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:141
 #, python-brace-format
 msgid "Cannot {0} the only enabled passkey of {1}: passkey-only sign-in is on for that account, so this would lock them out. Turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 msgstr ""
@@ -1268,12 +1256,17 @@ msgstr ""
 msgid "One more step for this passkey"
 msgstr ""
 
-#: passkeys/passkey.py:158
+#: passkeys/passkey.py:161
 msgid "One more step to finish setting up this passkey."
 msgstr ""
 
 #: passkeys/posture.py:370
 msgid "One or more stock authentication settings could not be read."
+msgstr ""
+
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:120
+#, python-brace-format
+msgid "Only Label and Enabled of a WebAuthn Credential can be changed, not {0}."
 msgstr ""
 
 #: passkeys/public/js/passkey_manage_common.bundle.js:172
@@ -1381,18 +1374,18 @@ msgstr ""
 #: passkeys/ceremony.py:65 passkeys/ceremony.py:138 passkeys/ceremony.py:164
 #: passkeys/ceremony.py:166 passkeys/ceremony.py:169 passkeys/ceremony.py:212
 #: passkeys/ceremony.py:217 passkeys/confirm.py:371 passkeys/confirm.py:378
-#: passkeys/confirm.py:388 passkeys/engine.py:260 passkeys/passkey.py:112
-#: passkeys/passkey.py:119 passkeys/passkey.py:122 passkeys/passkey.py:142
-#: passkeys/passkey.py:176 passkeys/passkey.py:184 passkeys/passkey.py:186
-#: passkeys/passkey.py:190 passkeys/passkey.py:197 passkeys/passkey.py:221
-#: passkeys/passkey.py:224 passkeys/passkey.py:246 passkeys/passkey.py:255
-#: passkeys/passkey.py:382 passkeys/passkey.py:388 passkeys/passkey.py:391
-#: passkeys/passkey.py:441 passkeys/passkey.py:443 passkeys/passkey.py:494
-#: passkeys/passkey.py:499 passkeys/passkey.py:663 passkeys/passkey.py:666
+#: passkeys/confirm.py:388 passkeys/engine.py:260 passkeys/passkey.py:115
+#: passkeys/passkey.py:122 passkeys/passkey.py:125 passkeys/passkey.py:145
+#: passkeys/passkey.py:179 passkeys/passkey.py:187 passkeys/passkey.py:189
+#: passkeys/passkey.py:193 passkeys/passkey.py:200 passkeys/passkey.py:224
+#: passkeys/passkey.py:227 passkeys/passkey.py:249 passkeys/passkey.py:258
+#: passkeys/passkey.py:385 passkeys/passkey.py:391 passkeys/passkey.py:394
+#: passkeys/passkey.py:444 passkeys/passkey.py:446 passkeys/passkey.py:497
+#: passkeys/passkey.py:502 passkeys/passkey.py:666 passkeys/passkey.py:669
 msgid "Passkey could not be verified."
 msgstr ""
 
-#: passkeys/passkey.py:457
+#: passkeys/passkey.py:460
 msgid "Passkey could not be verified. Please sign in again."
 msgstr ""
 
@@ -1410,6 +1403,11 @@ msgid "Passkey disabled: {0}"
 msgstr ""
 
 #: passkeys/notifications.py:108
+#, python-brace-format
+msgid "Passkey enabled: {0}"
+msgstr ""
+
+#: passkeys/notifications.py:121
 #, python-brace-format
 msgid "Passkey flagged: {0} ({1})"
 msgstr ""
@@ -1471,7 +1469,7 @@ msgstr ""
 msgid "Passkey requirement"
 msgstr ""
 
-#: passkeys/passkey.py:296
+#: passkeys/passkey.py:299
 msgid "Passkey second factor is not available."
 msgstr ""
 
@@ -1527,20 +1525,20 @@ msgstr ""
 msgid "Passkey-only sign-in requires at least one passkey login mode to be enabled."
 msgstr ""
 
-#: passkeys/notifications.py:128
+#: passkeys/notifications.py:141
 msgid "Passkey-only sign-in was turned off for your account"
 msgstr ""
 
-#: passkeys/notifications.py:130
+#: passkeys/notifications.py:143
 #, python-brace-format
 msgid "Passkey-only sign-in was turned off for your account on {0}: your password signs you in there again. If this wasn't you, change your password and contact your administrator."
 msgstr ""
 
-#: passkeys/notifications.py:122
+#: passkeys/notifications.py:135
 msgid "Passkey-only sign-in was turned on for your account"
 msgstr ""
 
-#: passkeys/notifications.py:124
+#: passkeys/notifications.py:137
 #, python-brace-format
 msgid "Passkey-only sign-in was turned on for your account on {0}: your password alone no longer signs you in there. If this wasn't you, contact your administrator."
 msgstr ""
@@ -1629,7 +1627,7 @@ msgstr ""
 msgid "Passkeys aren't available on this page."
 msgstr ""
 
-#: passkeys/ceremony.py:51 passkeys/confirm.py:320 passkeys/passkey.py:558
+#: passkeys/ceremony.py:51 passkeys/confirm.py:320 passkeys/passkey.py:561
 msgid "Passkeys aren't set up for this site."
 msgstr ""
 
@@ -1657,7 +1655,7 @@ msgstr ""
 msgid "Passkeys let you sign in with your fingerprint, face, screen lock, or a security key — no password to type."
 msgstr ""
 
-#: passkeys/passkey.py:536
+#: passkeys/passkey.py:539
 msgid "Passkeys require this site's encryption key. Contact your administrator."
 msgstr ""
 
@@ -1698,7 +1696,7 @@ msgstr ""
 msgid "Password sign-in is not allowed for this account. Sign in using the site's login page."
 msgstr ""
 
-#: passkeys/passkey.py:300
+#: passkeys/passkey.py:303
 msgid "Password sign-in is turned off for this site."
 msgstr ""
 
@@ -1970,11 +1968,11 @@ msgstr ""
 msgid "Social login is enabled: {0}."
 msgstr ""
 
-#: passkeys/notifications.py:210
+#: passkeys/notifications.py:223
 msgid "Some sessions may still be signed in after a passkey was revoked"
 msgstr ""
 
-#: passkeys/notifications.py:222
+#: passkeys/notifications.py:235
 msgid "Someone may be using the account right now"
 msgstr ""
 
@@ -2059,11 +2057,11 @@ msgstr ""
 msgid "That passkey didn't work here — it may have been removed. Sign in another way on this page, then add a new passkey."
 msgstr ""
 
-#: passkeys/passkey.py:478
+#: passkeys/passkey.py:481
 msgid "That passkey didn't work — please try again."
 msgstr ""
 
-#: passkeys/confirm.py:447 passkeys/passkey.py:236
+#: passkeys/confirm.py:447 passkeys/passkey.py:239
 msgid "That password didn't match — try again."
 msgstr ""
 
@@ -2072,8 +2070,8 @@ msgid "That password wasn't right. Try again."
 msgstr ""
 
 #: passkeys/api/registration.py:93 passkeys/ceremony.py:125
-#: passkeys/confirm.py:376 passkeys/passkey.py:116 passkeys/passkey.py:219
-#: passkeys/passkey.py:242 passkeys/passkey.py:385 passkeys/passkey.py:497
+#: passkeys/confirm.py:376 passkeys/passkey.py:119 passkeys/passkey.py:222
+#: passkeys/passkey.py:245 passkeys/passkey.py:388 passkeys/passkey.py:500
 #: passkeys/public/js/passkey_common.bundle.js:322
 #: passkeys/public/js/passkey_manage_common.bundle.js:86
 msgid "That took too long — please try again."
@@ -2092,10 +2090,6 @@ msgstr ""
 msgid "The RP ID changed since this page loaded. Reload and try again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:114
-msgid "The RP ID of a WebAuthn Credential can never change."
-msgstr ""
-
 #. Description of the 'RP ID' (Data) field in DocType 'WebAuthn Credential'
 #: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.json:173
 msgid "The RP ID this passkey was made for. It works only while the site's RP ID is exactly this value."
@@ -2105,12 +2099,12 @@ msgstr ""
 msgid "The action couldn't be confirmed — please try again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:195
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:192
 #, python-brace-format
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Ask an administrator to clear the site cache: see {1}."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:191
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:188
 #, python-brace-format
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {1}."
 msgstr ""
@@ -2118,6 +2112,11 @@ msgstr ""
 #: passkeys/notifications.py:98
 #, python-brace-format
 msgid "The passkey “{0}” on your account was disabled by an administrator on {1}. You can no longer sign in with it.{2} Contact your administrator if this was unexpected."
+msgstr ""
+
+#: passkeys/notifications.py:111
+#, python-brace-format
+msgid "The passkey “{0}” on your account was enabled again by an administrator on {1}, so it signs in there again. If you didn't expect this, contact your administrator."
 msgstr ""
 
 #: passkeys/notifications.py:73
@@ -2142,16 +2141,8 @@ msgstr ""
 msgid "The security report couldn’t be loaded right now."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:126
-msgid "The signature counter is never written downward."
-msgstr ""
-
 #: passkeys/boot.py:421
 msgid "The unsaved enforcement settings could not be read."
-msgstr ""
-
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:116
-msgid "The user of a WebAuthn Credential can never change."
 msgstr ""
 
 #: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:99
@@ -2226,7 +2217,7 @@ msgstr ""
 msgid "This needs you to confirm it's you, but this sign-in can't be confirmed with a passkey or password. Sign in again with your password or a passkey, then try again."
 msgstr ""
 
-#: passkeys/passkey.py:139
+#: passkeys/passkey.py:142
 msgid "This passkey can't complete a passwordless sign-in. Please verify another way."
 msgstr ""
 
@@ -2238,7 +2229,7 @@ msgstr ""
 msgid "This passkey was flagged: it may have been copied."
 msgstr ""
 
-#: passkeys/ceremony.py:174 passkeys/passkey.py:129 passkeys/passkey.py:259
+#: passkeys/ceremony.py:174 passkeys/passkey.py:132 passkeys/passkey.py:262
 #: passkeys/public/js/passkey_common.bundle.js:451
 msgid "This passkey was made for another address and doesn't work on this site."
 msgstr ""
@@ -2289,7 +2280,7 @@ msgstr ""
 msgid "To use 'Passkey as Second Factor', first tick 'Enable Two Factor Auth' in {0}."
 msgstr ""
 
-#: passkeys/confirm.py:443 passkeys/passkey.py:231
+#: passkeys/confirm.py:443 passkeys/passkey.py:234
 msgid "Too many attempts. Please try again later."
 msgstr ""
 
@@ -2385,7 +2376,7 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: passkeys/passkey.py:627
+#: passkeys/passkey.py:630
 msgid "Unknown enforcement event."
 msgstr ""
 
@@ -2603,11 +2594,11 @@ msgstr ""
 msgid "You just signed in from another device. Add a passkey here to sign in directly next time."
 msgstr ""
 
-#: passkeys/notifications.py:309
+#: passkeys/notifications.py:322
 msgid "You may need to sign in again."
 msgstr ""
 
-#: passkeys/notifications.py:157
+#: passkeys/notifications.py:170
 msgid "You signed in with a one-time code instead of your passkey"
 msgstr ""
 
@@ -2628,7 +2619,7 @@ msgstr ""
 msgid "You've hit the rate limit. Please try again shortly."
 msgstr ""
 
-#: passkeys/notifications.py:159
+#: passkeys/notifications.py:172
 #, python-brace-format
 msgid "Your account has a passkey, but a recent sign-in on {0} used a one-time code (OTP) instead. If this wasn't you, review your account security."
 msgstr ""
@@ -2646,7 +2637,7 @@ msgstr ""
 msgid "Your organization requires a passkey. It only takes a moment: use your fingerprint, face, screen lock or a security key. Once your skips run out, this request can't be put off."
 msgstr ""
 
-#: passkeys/notifications.py:111
+#: passkeys/notifications.py:124
 #, python-brace-format
 msgid "Your passkey “{0}” was flagged after a sign-in on {1}: it may have been copied. If you don't recognize a recent sign-in, remove this passkey on your My Passkeys page{2} and contact your administrator."
 msgstr ""
@@ -2791,7 +2782,7 @@ msgstr ""
 msgid "{0} has no supported export signature."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:48
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:55
 #, python-brace-format
 msgid "{0} is disabled and can't be used to sign in."
 msgstr ""
@@ -2801,7 +2792,7 @@ msgstr ""
 msgid "{0} is not a passkeys credential export."
 msgstr ""
 
-#: passkeys/notifications.py:188
+#: passkeys/notifications.py:201
 #, python-brace-format
 msgid "{0} is required to register a passkey to keep signing in, but reports that their device cannot create one. Consider granting this user an exemption from the Passkeys section of their User form, resetting their grace budget, or issuing a hardware security key."
 msgstr ""

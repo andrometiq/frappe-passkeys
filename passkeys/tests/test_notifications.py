@@ -132,6 +132,34 @@ class NotificationTest(PinnedSiteRp, IntegrationTestCase):
 					[([user], subject, body)],
 				)
 
+	def test_re_enabling_a_passkey_emails_the_owner(self):
+		"""A disabled passkey (a lost device, say) working again is as worth knowing as its disable."""
+		from frappe.client import set_value
+
+		user = self._user()
+		make_credential(user)
+		credential = make_credential(user, label="Old phone", enabled=0)
+		self._open_at("https://erp.example.com")
+		filters = {"content": "passkeys:passkey_enabled", "user": user}
+		before = activity_log_count(filters)
+		set_value("WebAuthn Credential", credential.name, "enabled", 1)
+		self.assertEqual(activity_log_count(filters), before + 1)
+		self.assertEqual(
+			[(m["recipients"], m["subject"], m["message"]) for m in self.sent],
+			[
+				(
+					[user],
+					"A passkey on your account was enabled again",
+					"The passkey “Old phone” on your account was enabled again by an administrator on"
+					" erp.example.com, so it signs in there again. If you didn't expect this, contact your"
+					" administrator.",
+				)
+			],
+		)
+		self.sent.clear()
+		set_value("WebAuthn Credential", credential.name, "label", "Older phone")  # no change to enabled
+		self.assertEqual(self.sent, [])
+
 	def test_added_email_escapes_the_ip(self):
 		for is_conditional_create in (False, True):
 			notifications.notify_credential_added(

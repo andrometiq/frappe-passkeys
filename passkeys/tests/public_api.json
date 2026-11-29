@@ -137,6 +137,7 @@
     "passkeys:grant_issued",
     "passkeys:passkey_added",
     "passkeys:passkey_disabled",
+    "passkeys:passkey_enabled",
     "passkeys:passkey_flagged",
     "passkeys:passkey_only_cleared",
     "passkeys:passkey_only_set",

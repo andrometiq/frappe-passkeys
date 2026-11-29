@@ -26,26 +26,28 @@ from passkeys.errors import (
 )
 from passkeys.request_security import rate_limit
 
+PASSKEY_DOCTYPES = ("WebAuthn Credential", "WebAuthn User Handle")
+
 
 def cascade_delete_user_artifacts(doc, method=None):
 	"""User on_trash: drop the user's credential, handle, and Defaults rows. A dormant
 	shell leaves the cascade to core, and never raises (that would block User deletion)."""
 	if install.dormant():
 		return
-	for doctype in ("WebAuthn Credential", "WebAuthn User Handle"):
+	for doctype in PASSKEY_DOCTYPES:
 		frappe.db.delete(doctype, {"user": doc.name})
 	boot.clear_user_state(doc.name)
 
 
 def refuse_enrolled_user_merge(doc, method=None, old=None, new=None, merge=False):
-	"""User before_rename: a merge would re-point both users' handle rows at one user and
-	fail on the handle's unique index; refuse it with a clear message instead."""
+	"""User before_rename: a merge would hand the source user's passkeys to the target unseen
+	(or fail on the handle's unique index), so it is refused while the source has any."""
 	if install.dormant():
 		return
-	if merge and frappe.db.count("WebAuthn User Handle", {"user": ("in", [old, new])}) > 1:
+	if merge and any(frappe.db.exists(doctype, {"user": old}) for doctype in PASSKEY_DOCTYPES):
 		frappe.throw(
 			_(
-				"Cannot merge {0} into {1}: both users have passkeys. Delete the passkeys and the WebAuthn User Handle of {0} first."
+				"Cannot merge {0} into {1}: {0} has passkeys. Delete the passkeys and the WebAuthn User Handle of {0} first."
 			).format(old, new),
 			frappe.ValidationError,
 		)

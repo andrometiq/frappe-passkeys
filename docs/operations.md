@@ -21,8 +21,9 @@ This matters for every backup, restore, and deploy.
 - Per-user prompt state, skip counters, passkey-requirement exemptions and incapable-device
   notification markers (DefaultValue rows under `__passkeys`). User renames
   carry these values forward; merges retain each existing target value and otherwise
-  carry the source value. The old keys are removed. Merging two users who both have a
-  WebAuthn User Handle is refused: delete the source user's passkeys and handle first.
+  carry the source value. The old keys are removed. Merging a user who has passkeys (or a
+  WebAuthn User Handle) into another is refused, so a merge never hands one account's passkeys to
+  another: delete the source user's passkeys and handle first.
 
 **Ephemeral — in Redis, TTL-expiring, deliberately not durable:**
 
@@ -206,7 +207,7 @@ Activity Log rows (filter on the `content` field, which is `passkeys:<event>`):
 
 | Event | Meaning |
 |---|---|
-| `passkeys:passkey_added` / `passkey_removed` / `passkey_disabled` | A credential was added, removed, or admin-disabled. |
+| `passkeys:passkey_added` / `passkey_removed` / `passkey_disabled` / `passkey_enabled` | A credential was added, removed, admin-disabled, or admin-enabled again. |
 | `passkeys:passkey_flagged` | A sign-in's signature counter went backwards and the passkey was flagged. Written once per passkey; not written when Hard-fail on Sign Count Regression is on (the sign-in is refused). |
 | `passkeys:fallback_used` | A passkey holder chose a one-time code instead of their passkey. Written when the code step starts, whether or not the code is then entered. |
 | `passkeys:external_login_enrollment` | A user signed in by email link, social login or LDAP started adding their first passkey. Written when the add starts, whether or not a passkey is added. |

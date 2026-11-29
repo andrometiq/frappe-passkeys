@@ -238,10 +238,24 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 		old, new = self._user(), self._user()
 		make_handle(old)
 		make_handle(new)
-		with self.assertRaisesRegex(frappe.ValidationError, "both users have passkeys"):
+		with self.assertRaisesRegex(frappe.ValidationError, f"{old} has passkeys"):
 			frappe.rename_doc("User", old, new, merge=True)
 		self.assertTrue(frappe.db.exists("User", old))
 		self.assertEqual(frappe.db.count("WebAuthn User Handle", {"user": ("in", [old, new])}), 2)
+
+	def test_a_merge_never_hands_the_source_users_passkeys_to_the_target(self):
+		"""The target has none, so no unique index stops it: the refusal is what keeps a passkey
+		enrolled on one account from silently signing in as another."""
+		for has_handle in (True, False):
+			with self.subTest(has_handle=has_handle):
+				old, new = self._user(), self._user()
+				if has_handle:
+					make_handle(old)
+				credential = make_credential(old)
+				with self.assertRaisesRegex(frappe.ValidationError, f"{old} has passkeys"):
+					frappe.rename_doc("User", old, new, merge=True)
+				self.assertEqual(frappe.db.get_value("WebAuthn Credential", credential.name, "user"), old)
+				self.assertFalse(frappe.db.exists("WebAuthn User Handle", {"user": new}))
 
 	def test_state_reads_never_fall_back_to_a_scrubbed_key(self):
 		# frappe.db.get_default falls back to scrub(key): "mary-jane@x" would read

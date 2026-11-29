@@ -48,6 +48,11 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   request (`count_enforcement_draft`).
 - `frappe.passkeys.manage.openManagerDialog()` is deprecated and logs a console warning; it goes in
   the next release that raises the middle number (see Deprecated).
+- A WebAuthn Credential save now changes only **Label** and **Enabled**. A script that changed
+  another field through a document save (`doc.save()`, `frappe.client.set_value`, `/api/resource`)
+  is refused; such a repair is a console write (`frappe.db.set_value`), as in `docs/recovery.md`.
+  Merging a user who has passkeys into another user is refused: delete the source user's passkeys
+  and WebAuthn User Handle first.
 
 ### Added
 
@@ -196,6 +201,14 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   **Allow password sign-in again** included), now emails the user while **Notify on Passkey
   Changes** is on. Turning it on is recorded in the Activity Log too (`passkeys:passkey_only_set`,
   a new event name).
+- A WebAuthn Credential save (Desk, `frappe.client.set_value`, `/api/resource`) can change only
+  **Label** and **Enabled**; any other field is refused, where before only the identity fields, Backup
+  Eligible and a lower signature counter were. The app's own counter, flag and last-use writes are
+  unaffected.
+- Turning a disabled passkey back on now emails its owner (under **Notify on Passkey Changes**) and
+  writes an Activity Log row (`passkeys:passkey_enabled`, a new event name).
+- Merging a user who has passkeys into another user is refused; before, it was refused only when
+  both users had passkeys, and the source user's passkeys moved to the target.
 - The credential export that an uninstall writes to the site's private files now has 16 random
   characters in its name after the timestamp, so the name can't be guessed from the uninstall time.
 - A site-cache clear no longer resets the app's rate limits or the password-confirmation lock, and
