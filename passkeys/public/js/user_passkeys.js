@@ -3,7 +3,8 @@
 // (System Manager): the inventory with its lost-device steps, plus enforcement recovery.
 // eslint-env browser
 // Core's user.js and other apps' User scripts run in one function with this file: keep names local.
-(function () {
+// The leading ";" stops a script before this one that ends without one from calling this function.
+;(function () {
 	frappe.ui.form.on("User", {
 		refresh: function (frm) {
 			var htmlField = frm.fields_dict.passkeys_html;

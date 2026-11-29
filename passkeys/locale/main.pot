@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 16:33+0553\n"
-"PO-Revision-Date: 2026-11-29 16:33+0553\n"
+"POT-Creation-Date: 2026-11-29 16:34+0553\n"
+"PO-Revision-Date: 2026-11-29 16:34+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -266,15 +266,15 @@ msgstr ""
 msgid "Allow OTP Fallback for Passkey Second Factor"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:155
+#: passkeys/public/js/user_passkeys.js:156
 msgid "Allow password sign-in"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:145
+#: passkeys/public/js/user_passkeys.js:146
 msgid "Allow password sign-in again"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:150
+#: passkeys/public/js/user_passkeys.js:151
 msgid "Allow password sign-in again?"
 msgstr ""
 
@@ -678,7 +678,7 @@ msgstr ""
 msgid "Couldn't start confirmation."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:86
+#: passkeys/public/js/user_passkeys.js:87
 msgid "Couldn't update this user's passkey requirement — please try again."
 msgstr ""
 
@@ -746,7 +746,7 @@ msgstr ""
 msgid "Disable LDAP in LDAP Settings, or accept that LDAP logins can bypass passkeys."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:137
+#: passkeys/public/js/user_passkeys.js:138
 msgid "Disable passkey"
 msgstr ""
 
@@ -759,7 +759,7 @@ msgstr ""
 msgid "Disable these Social Login Keys, or accept that these providers can bypass passkeys."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:135
+#: passkeys/public/js/user_passkeys.js:136
 #, python-brace-format
 msgid "Disable {0}?"
 msgstr ""
@@ -856,15 +856,15 @@ msgstr ""
 msgid "Exempt"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:75
+#: passkeys/public/js/user_passkeys.js:76
 msgid "Exempt from the passkey requirement"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:79
+#: passkeys/public/js/user_passkeys.js:80
 msgid "Exempt: no passkey needed"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:84
+#: passkeys/public/js/user_passkeys.js:85
 #, python-brace-format
 msgid "Exemption removed: {0} needs a passkey again."
 msgstr ""
@@ -959,7 +959,7 @@ msgstr ""
 msgid "Invalid passkey origin {0}: write each origin as scheme://host[:port] on its own line, with no path, where the host is a host name such as login.example.com, not an IP address or a wildcard."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:133
+#: passkeys/public/js/user_passkeys.js:134
 #, python-brace-format
 msgid "It stops working for sign-in right away, and {0} is signed out everywhere. You can turn it back on later from the passkey's record."
 msgstr ""
@@ -1282,7 +1282,7 @@ msgstr ""
 msgid "Open Passkey Settings"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:124
+#: passkeys/public/js/user_passkeys.js:125
 msgid "Open all of this user's passkeys →"
 msgstr ""
 
@@ -1428,7 +1428,7 @@ msgstr ""
 msgid "Passkey not found."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:82
+#: passkeys/public/js/user_passkeys.js:83
 msgid "Passkey not required"
 msgstr ""
 
@@ -1461,15 +1461,15 @@ msgstr ""
 msgid "Passkey renamed."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:81
+#: passkeys/public/js/user_passkeys.js:82
 msgid "Passkey required, added"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:80
+#: passkeys/public/js/user_passkeys.js:81
 msgid "Passkey required, not added yet"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:74
+#: passkeys/public/js/user_passkeys.js:75
 msgid "Passkey requirement"
 msgstr ""
 
@@ -1505,7 +1505,7 @@ msgstr ""
 msgid "Passkey-only sign-in"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:152
+#: passkeys/public/js/user_passkeys.js:153
 #, python-brace-format
 msgid "Passkey-only sign-in is off for {0}."
 msgstr ""
@@ -1529,12 +1529,12 @@ msgstr ""
 msgid "Passkey-only sign-in requires at least one passkey login mode to be enabled."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:143
+#: passkeys/public/js/user_passkeys.js:144
 msgid "Passkey-only sign-in: On"
 msgstr ""
 
 #: passkeys/public/js/passkey_portal.bundle.js:481
-#: passkeys/public/js/user_passkeys.js:230
+#: passkeys/public/js/user_passkeys.js:231
 msgid "Passkeys"
 msgstr ""
 
@@ -1778,7 +1778,7 @@ msgstr ""
 msgid "Remove stale passkeys?"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:76
+#: passkeys/public/js/user_passkeys.js:77
 msgid "Remove the exemption"
 msgstr ""
 
@@ -1828,7 +1828,7 @@ msgstr ""
 msgid "Require a passkey from the users you want covered, then turn on 'Passkey-only sign-in' for them."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:77
+#: passkeys/public/js/user_passkeys.js:78
 msgid "Reset skips"
 msgstr ""
 
@@ -1945,12 +1945,12 @@ msgstr ""
 msgid "Skips allowed"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:85
+#: passkeys/public/js/user_passkeys.js:86
 #, python-brace-format
 msgid "Skips reset: {0} left."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:78
+#: passkeys/public/js/user_passkeys.js:79
 #, python-brace-format
 msgid "Skips used: {0} of {1} ({2} left)."
 msgstr ""
@@ -1978,11 +1978,11 @@ msgstr ""
 msgid "Still signing you in — this can take a moment on a slow connection."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:243
+#: passkeys/public/js/user_passkeys.js:244
 msgid "Stop requiring"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:243
+#: passkeys/public/js/user_passkeys.js:244
 msgid "Stop requiring a passkey?"
 msgstr ""
 
@@ -2260,7 +2260,7 @@ msgid "This site's address {0} isn't covered by the RP ID {1}. Passkeys work onl
 msgstr ""
 
 #: passkeys/public/js/passkey_manage_common.bundle.js:84
-#: passkeys/public/js/user_passkeys.js:115
+#: passkeys/public/js/user_passkeys.js:116
 msgid "This user has no passkeys."
 msgstr ""
 
@@ -2749,12 +2749,12 @@ msgstr ""
 msgid "{0} belongs to a different site."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:144
+#: passkeys/public/js/user_passkeys.js:145
 #, python-brace-format
 msgid "{0} can sign in only with a passkey."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:146
+#: passkeys/public/js/user_passkeys.js:147
 #, python-brace-format
 msgid "{0} can then sign in with any other method their account has, such as a password or an email link, where this site allows them. This doesn't set a password. Make sure it's really them first: a lost-device story is also how attackers get an administrator to weaken an account."
 msgstr ""
@@ -2799,7 +2799,7 @@ msgstr ""
 msgid "{0} must be true or false."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:83
+#: passkeys/public/js/user_passkeys.js:84
 #, python-brace-format
 msgid "{0} no longer needs a passkey."
 msgstr ""
@@ -2834,7 +2834,7 @@ msgstr ""
 msgid "{0} was made for another address and doesn't work on this site."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:241
+#: passkeys/public/js/user_passkeys.js:242
 #, python-brace-format
 msgid "{0} won't be asked to add a passkey until you remove this exemption. This is recorded in the Activity Log."
 msgstr ""

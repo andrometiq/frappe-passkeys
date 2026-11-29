@@ -287,3 +287,13 @@ test("the User form's passkeys section stays hidden, without an error, when the 
 	handlers.refresh(frm);
 	assert.deepEqual(shown, [["passkeys_html", false]]);
 });
+test("the User form's passkeys script runs after another User script that ends without a semicolon", () => {
+	// Frappe joins core's user.js and every app's User script into one function body.
+	let handlers;
+	const context = { window: {}, document: {}, __: text => text,
+		frappe: { ui: { form: { on: (_, value) => { handlers = value; } } }, boot: {}, session: { user: "a@example.com" } } };
+	vm.createContext(context);
+	const before = 'frappe.ui.form.on("User", {})\n'; // returns undefined
+	vm.runInContext(before + fs.readFileSync(require.resolve("../../public/js/user_passkeys.js"), "utf8"), context);
+	assert.equal(typeof handlers.refresh, "function");
+});
