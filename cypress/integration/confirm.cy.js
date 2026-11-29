@@ -283,7 +283,7 @@ chromium_only("passkey action-confirmation", () => {
 			cy.get(".modal.show", { timeout: 10000 }).should("not.exist");
 		});
 
-		it("keeps the dialog silent when the automatic prompt is refused, and its passkey button confirms", () => {
+		it("says no passkey was used when the automatic prompt is refused, and its passkey button confirms", () => {
 			let begins = 0;
 			cy.login(USER, PW());
 			cy.visit_desk(USER);
@@ -307,13 +307,69 @@ chromium_only("passkey action-confirmation", () => {
 			cy.get("#confirm-trigger").real_press();
 			cy.get("@credentials_get").should("have.been.calledOnce");
 			cy.get(".modal.show .passkey-confirm-action").should("be.visible");
-			cy.get(".modal.show .passkey-confirm-msg").should("have.text", "");
+			cy.get(".modal.show .passkey-confirm-msg").should(
+				"have.text",
+				"No passkey was used. To try again, choose Confirm with passkey, or use your password instead."
+			);
 			cy.contains(".modal.show button", "Use your password instead").should("be.visible");
 			cy.get(".passkey-confirm-passkey").should("not.be.disabled").click();
 			cy.wait("@verify_confirmation", { timeout: 20000 }).its("response.statusCode").should("eq", 200);
 			cy.window().its("__confirm.grant", { timeout: 20000 }).should("be.a", "string");
 			cy.get("@credentials_get").should("have.been.calledTwice");
 			cy.then(() => expect(begins, "one begin_confirmation for both prompts").to.eq(1));
+		});
+
+		it("goes back to the choices when the prompt after Confirm with passkey is closed", () => {
+			cy.login(USER, PW());
+			cy.visit_desk(USER);
+			cy.intercept("POST", "**/passkeys.confirm.verify_confirmation").as("verify_confirmation");
+			cy.window().then((win) => {
+				const credentials = win.navigator.credentials;
+				const real_get = credentials.get.bind(credentials);
+				let calls = 0;
+				cy.stub(credentials, "get")
+					.as("credentials_get")
+					.callsFake((options) => {
+						calls += 1;
+						if (calls === 1) return Promise.reject(new win.DOMException("closed", "NotAllowedError"));
+						return real_get(options);
+					});
+				win.__confirm = {};
+				win.frappe.passkeys
+					.confirm(ACTION, { token: "B1" })
+					.then((grant) => (win.__confirm.grant = grant), (err) => (win.__confirm.err = err.code));
+			});
+			cy.get(".modal.show .passkey-confirm-passkey").should("be.visible").click();
+			cy.get("@credentials_get").should("have.been.calledOnce");
+			cy.get(".modal.show .passkey-confirm-msg").should(
+				"have.text",
+				"No passkey was used. To try again, choose Confirm with passkey, or use your password instead."
+			);
+			cy.window().its("__confirm").should("deep.equal", {});
+			cy.contains(".modal.show button", "Use your password instead").should("be.visible");
+			cy.get(".modal.show .passkey-confirm-passkey").should("not.be.disabled").click();
+			cy.wait("@verify_confirmation", { timeout: 20000 }).its("response.statusCode").should("eq", 200);
+			cy.window().its("__confirm.grant", { timeout: 20000 }).should("be.a", "string");
+			cy.get("@credentials_get").should("have.been.calledTwice");
+		});
+
+		it("offers Use a passkey instead on the password step, and confirms with the passkey", () => {
+			cy.login(USER, PW());
+			cy.visit_desk(USER);
+			cy.intercept("POST", "**/passkeys.confirm.reauth_password").as("reauth_password");
+			cy.intercept("POST", "**/passkeys.confirm.verify_confirmation").as("verify_confirmation");
+			cy.window().then((win) => {
+				win.__confirm = {};
+				win.frappe.passkeys
+					.confirm(ACTION, { token: "B2" })
+					.then((grant) => (win.__confirm.grant = grant), (err) => (win.__confirm.err = err.code));
+			});
+			cy.contains(".modal.show button", "Use your password instead").should("be.visible").click();
+			cy.get(".modal.show .passkey-confirm-pw").should("be.visible");
+			cy.contains(".modal.show button", "Use a passkey instead").should("be.visible").click();
+			cy.wait("@verify_confirmation", { timeout: 20000 }).its("response.statusCode").should("eq", 200);
+			cy.window().its("__confirm.grant", { timeout: 20000 }).should("be.a", "string");
+			cy.get("@reauth_password.all").should("have.length", 0);
 		});
 	});
 
@@ -330,7 +386,7 @@ chromium_only("passkey action-confirmation", () => {
 
 		after(() => cy.confirm_teardown());
 
-		it("maps a cancelled OS sheet to user_cancelled", () => {
+		it("keeps the choices after a cancelled OS sheet; closing the dialog then rejects user_cancelled", () => {
 			cy.login(USER, PW());
 			cy.visit_desk(USER);
 			cy.window().then((win) => {
@@ -343,6 +399,8 @@ chromium_only("passkey action-confirmation", () => {
 				);
 			});
 			cy.get(".passkey-confirm-passkey").should("be.visible").click();
+			cy.get(".modal.show .passkey-confirm-msg").should("contain", "No passkey was used");
+			cy.get("body").type("{esc}");
 			cy.window().then((win) =>
 				cy.wrap(win.__passkey_confirm_reject, { timeout: 20000 }).should("eq", "user_cancelled")
 			);

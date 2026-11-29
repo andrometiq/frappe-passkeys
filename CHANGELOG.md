@@ -54,6 +54,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   it. **Not counted yet**, the two daily jobs and the form's preview endpoints are gone.
 - The count's **Recalculate** button is now **Count again**, and when only System Managers are
   covered, a line under the count says 'Always require a passkey from System Managers' is why.
+- Closing the passkey prompt in **Confirm it's you**, on Desk and the website, no longer ends the
+  confirmation: the dialog says no passkey was used and offers its choices again, and its password
+  step offers **Use a passkey instead**. A custom confirm controller opts in with the new optional
+  `promptClosed`; `chooseMethod` can then run again in one confirmation (custom-ui.md).
 - Under the default **Device cannot create a passkey** (Degrade to Nudge), each use of **I can't set
   one up here** on the required prompt is now recorded in the Activity Log
   (`passkeys:enforce_incapable_device`), once per browser session; no email is sent. The **Skips

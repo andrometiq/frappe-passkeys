@@ -303,16 +303,17 @@ frappe.passkeys.call = frappe.passkeys.call || engine.call;
 
 `ui` is a controller object, or a function returning a fresh one per confirmation. The
 engine calls a supplied factory once per ceremony; clean up listeners in `done` when reusing DOM.
-Implement all six methods:
+Implement the six required methods; `promptClosed` is optional:
 
 | Method | Called when |
 |---|---|
 | `chooseMethod({action, actionLabel, parameterSummary, canPasskey, canPassword, cancel})` | A passkey is available (password may also be available). Resolve `"passkey"` or `"password"`; reject to cancel. Call `cancel()` when the user closes your dialog, before or after the pick (below). With `promptWithDialog`, it may stay unsettled: the automatic prompt can finish first. |
-| `collectPassword({action, actionLabel, parameterSummary, cancel})` | The password leg starts, and again after each refused password. Resolve the password; reject to cancel. Call `cancel()` when the user closes your dialog, also while the password is checked (below). |
+| `collectPassword({action, actionLabel, parameterSummary, cancel, usePasskey})` | The password leg starts, and again after each refused password. Resolve the password; reject to cancel. Call `cancel()` when the user closes your dialog, also while the password is checked (below). `usePasskey` is there while a passkey can still be used: call it once when the user picks their passkey instead (for example a **Use a passkey instead** button), and leave this promise unsettled; the engine opens the passkey prompt. |
 | `passwordError(message)` | The server refused the password step and the engine is about to call `collectPassword` again: a wrong password, the 5-failure lockout, an action that needs a passkey, password re-authentication turned off for a passkey holder, or a 429. Show `message`, the server's reason, on the retry prompt; don't replace it with your own "wrong password" text. |
 | `announce(message)` | Status for screen readers (for example "Waiting for your passkey…"). |
 | `busy(isBusy)` | A passkey is being verified, or a prompt the user picked is open. |
 | `done(isOk)` | The confirmation finished or failed. Close your modal here. With `promptWithDialog`, it may come, with `true` or `false`, while `chooseMethod` is still pending; so may `done(false)` after `cancel()`, with `chooseMethod` or `collectPassword` still pending. |
+| `promptClosed({action, actionLabel, parameterSummary, canPasskey, canPassword, cancel})` (optional) | The passkey prompt closed, or the browser refused it, without a passkey, and your dialog's choices stay. Say so and how to try again, in your own buttons' words. Implementing it also turns on the return to the choice (below). |
 
 With only password available, the engine goes straight to `collectPassword`, whose argument
 carries the same `cancel()`.
@@ -331,6 +332,15 @@ Without `promptWithDialog` (the default), the engine opens the passkey prompt on
 `chooseMethod` resolves `"passkey"`: it calls `busy(true)` and `announce`, then `runGesture`, and
 `done` comes after `chooseMethod` has settled, unless you call `cancel()` first.
 
+**Back to the choice.** When your controller has `promptClosed`, a prompt the user picked (with
+**Confirm with passkey**, or with `usePasskey`) that closes without a passkey doesn't end the
+confirmation. The engine calls `busy(false)`, then `chooseMethod` again on the same ceremony, then
+`promptClosed`; it never opens the prompt by itself then, because the click that opened the last one
+may still count as user activation. So `chooseMethod` can run more than once in one confirmation:
+show the choices again in the same dialog, and resolve it only from the user's next pick, never on
+its own, or the prompt reopens in a loop. A closed dialog (`cancel()`) or a refused verify still
+ends it. Without `promptClosed`, a closed prompt rejects `user_cancelled`, as in earlier releases.
+
 With `promptWithDialog: true` (the desk and portal dialogs set it), the engine opens the prompt
 itself, so the user confirms without a click while your dialog shows what is being confirmed:
 
@@ -347,13 +357,14 @@ itself, so the user confirms without a click while your dialog shows what is bei
    touch, PIN or biometric.
 3. If the prompt succeeds, the engine verifies and calls `done(true)`, or `done(false)` if the
    verify fails; your `chooseMethod` promise is left unsettled.
-4. If the browser refuses the prompt or the user closes it, the engine reports nothing and waits
-   for `chooseMethod`: `"passkey"` then runs a fresh gesture on the same ceremony, `"password"` the
-   password leg. A `"passkey"` pick while the prompt is still open uses that prompt and calls
-   `busy(true)` and `announce` under it. Until the prompt finishes or the user picks passkey, the
-   engine calls neither `busy` nor `announce`.
-5. `signal` is aborted when `chooseMethod` resolves `"password"` or rejects, or when you call
-   `cancel()` (the user closed the dialog). Pass it to `navigator.credentials.get` so the prompt
+4. If the browser refuses the prompt or the user closes it, the engine calls `promptClosed` if your
+   controller has it, and waits for `chooseMethod`: `"passkey"` then runs a fresh gesture on the
+   same ceremony, `"password"` the password leg. A `"passkey"` pick while the prompt is still open
+   uses that prompt and calls `busy(true)` and `announce` under it. Until the prompt finishes or the
+   user picks passkey, the engine calls neither `busy` nor `announce`.
+5. `signal` is aborted when `chooseMethod` resolves `"password"` while the prompt is open, or
+   rejects, or when you call `cancel()` (the user closed the dialog). After a password pick that
+   closed an open prompt, `collectPassword` gets no `usePasskey`. Pass it to `navigator.credentials.get` so the prompt
    closes with your dialog; an assertion that arrives after that is never verified. After a
    `"passkey"` pick, only `cancel()` stops the prompt.
 

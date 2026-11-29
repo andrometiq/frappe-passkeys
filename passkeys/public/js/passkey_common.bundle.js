@@ -261,27 +261,18 @@
 		if (!PKC) return Promise.resolve(result);
 		result.supported = true;
 
+		// One static for a key still unknown; a failure leaves it unknown.
+		function probe(key, name) {
+			if (result[key] !== null || typeof PKC[name] !== "function") return null;
+			return Promise.resolve()
+				.then(function () { return PKC[name](); })
+				.then(function (v) { result[key] = !!v; }, function () { /* leave unknown */ });
+		}
 		function staticProbes() {
-			var jobs = [];
-			if (result.conditionalMediation === null &&
-				typeof PKC.isConditionalMediationAvailable === "function") {
-				jobs.push(
-					Promise.resolve()
-						.then(function () { return PKC.isConditionalMediationAvailable(); })
-						.then(function (v) { result.conditionalMediation = !!v; })
-						.catch(function () { /* leave unknown */ })
-				);
-			}
-			if (result.uvpaa === null &&
-				typeof PKC.isUserVerifyingPlatformAuthenticatorAvailable === "function") {
-				jobs.push(
-					Promise.resolve()
-						.then(function () { return PKC.isUserVerifyingPlatformAuthenticatorAvailable(); })
-						.then(function (v) { result.uvpaa = !!v; })
-						.catch(function () { /* leave unknown */ })
-				);
-			}
-			return Promise.all(jobs).then(function () { return result; });
+			return Promise.all([
+				probe("conditionalMediation", "isConditionalMediationAvailable"),
+				probe("uvpaa", "isUserVerifyingPlatformAuthenticatorAvailable"),
+			]).then(function () { return result; });
 		}
 
 		if (typeof PKC.getClientCapabilities === "function") {
@@ -742,13 +733,9 @@
 	function confirmSignature(action, params, payloadFingerprint) {
 		if (payloadFingerprint) return "fp:" + action + ":" + payloadFingerprint;
 		var p = params || {};
-		var keys = Object.keys(p).sort();
-		var parts = [];
-		for (var i = 0; i < keys.length; i++) {
-			var v = p[keys[i]];
-			parts.push(keys[i] + "=" + (typeof v === "object" ? JSON.stringify(v) : String(v)));
-		}
-		return "pp:" + action + ":" + parts.join("&");
+		return "pp:" + action + ":" + Object.keys(p).sort().map(function (key) {
+			return key + "=" + (typeof p[key] === "object" ? JSON.stringify(p[key]) : String(p[key]));
+		}).join("&");
 	}
 
 	function extractGrant(body) {
@@ -868,27 +855,27 @@
 						"with a passkey or password. Sign in again with your password or a passkey, then try again."));
 				}
 				var controller = ui();
-				var flow = Promise.resolve()
-					.then(function () {
-						if (!caps.passkey) return { method: "password" };
-						var choice = {
-							action: displayContext.action,
-							actionLabel: displayContext.actionLabel,
-							parameterSummary: displayContext.parameterSummary,
-							canPasskey: caps.passkey,
-							canPassword: caps.password,
-							cancel: stop.cancel,
-						};
-						if (promptWithDialog) return chooseWithPromptOpen(controller, options, choice, stop.prompt);
-						return Promise.resolve(controller.chooseMethod(choice)).then(function (method) { return { method: method }; });
-					})
-					.then(function (picked) {
-						stop.check();
-						if (picked.method === "password") {
-							return passwordLeg(controller, action, fingerprint, displayContext, stop);
-						}
-						return passkeyLeg(controller, stateId, options, picked.sheet, stop);
+				var choice = Object.assign({ canPasskey: caps.passkey, canPassword: caps.password }, displayContext);
+				function choose(again) {
+					var picked = promptWithDialog && !again
+						? chooseWithPromptOpen(controller, options, choice, stop.prompt)
+						: Promise.resolve(controller.chooseMethod(choice)).then(function (method) { return { method: method }; });
+					if (again) controller.promptClosed(choice);
+					return picked.then(leg);
+				}
+				function leg(picked) {
+					stop.check();
+					if (picked.method === "password") return new Promise(function (resolve, reject) {
+						if (caps.passkey && !stop.prompt.signal.aborted) displayContext.usePasskey = function () { resolve(leg({ method: "passkey" })); };
+						passwordLeg(controller, action, fingerprint, displayContext, stop).then(resolve, reject);
 					});
+					return passkeyLeg(controller, stateId, options, picked.sheet, stop).catch(function (err) {
+						if (err.code !== CONFIRM_CODES.USER_CANCELLED || stop.prompt.signal.aborted || !controller.promptClosed) throw err;
+						controller.busy(false);
+						return choose(true);
+					});
+				}
+				var flow = Promise.resolve().then(function () { return caps.passkey ? choose() : leg({ method: "password" }); });
 				return Promise.race([flow, stop.cancelled])
 					.then(function (grant) {
 						controller.done(true);
@@ -917,7 +904,7 @@
 
 		// One frame after chooseMethod (the controller's dialog must be on screen by then), and only
 		// when the page had a click or key press in the last few seconds, the passkey prompt opens by
-		// itself. A refused or closed prompt is silent and the dialog's choices stay; a passkey pick
+		// itself. A refused or closed prompt keeps the choices and calls promptClosed; a passkey pick
 		// joins an open prompt; a password pick or a cancel aborts it.
 		function chooseWithPromptOpen(controller, options, choice, prompt) {
 			return new Promise(function (resolve, reject) {
@@ -925,8 +912,8 @@
 				var sheet = null;
 				Promise.resolve(controller.chooseMethod(choice)).then(function (method) {
 					chosen = true;
-					if (method === "password") prompt.abort();
-					resolve({ method: method, sheet: method === "password" ? null : sheet });
+					if (method === "password" && sheet) prompt.abort();
+					resolve({ method: method, sheet: sheet });
 				}, function (err) {
 					chosen = true;
 					prompt.abort();
@@ -937,8 +924,10 @@
 					var automatic = sheet = new Promise(function (start) {
 						start(runGesture(options, { signal: prompt.signal }));
 					});
-					automatic.then(function () { resolve({ method: "passkey", sheet: automatic }); },
-						function () { if (sheet === automatic) sheet = null; });
+					automatic.then(function () { resolve({ method: "passkey", sheet: automatic }); }, function () {
+						if (sheet === automatic) sheet = null;
+						if (!chosen && !prompt.signal.aborted && controller.promptClosed) controller.promptClosed(choice);
+					});
 				});
 			});
 		}

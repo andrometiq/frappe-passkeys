@@ -372,3 +372,59 @@ test("the passkey-management confirm names the change in plain words", () => {
 	assert.match(html, /To keep your account safe, confirm it&#39;s you before changing your passkeys\./);
 	assert.doesNotMatch(html, /strongly verified/);
 });
+
+function loadDeskUI() {
+	const Dialog = makeDialogClass();
+	global.document = makeDoc();
+	Object.defineProperty(globalThis, "navigator", { configurable: true, value: {}, writable: true });
+	global.window = { frappe: { passkeys_common: C, ui: { Dialog: Dialog } } };
+	delete require.cache[require.resolve("../../public/js/passkey_confirm.bundle.js")];
+	return { Dialog, ui: require("../../public/js/passkey_confirm.bundle.js").makeDialogUI() };
+}
+
+test("after a closed passkey prompt the desk dialog shows the choices again and says no passkey was used", async () => {
+	const { Dialog, ui } = loadDeskUI();
+	const msgBox = () => Dialog.instances[0].fields_dict.alert.$wrapper.get(0).querySelector(".passkey-confirm-msg");
+	const choice = { action: "myapp.release_payment", canPasskey: true, canPassword: true, cancel() {} };
+	const first = ui.chooseMethod(choice);
+	Dialog.instances[0].get_primary_btn().handlers.click();
+	assert.strictEqual(await first, "passkey");
+	ui.busy(true);
+	ui.announce("Waiting for your passkey…");
+	// The engine's order when the prompt closes: busy(false), chooseMethod, promptClosed.
+	ui.busy(false);
+	const again = ui.chooseMethod(choice);
+	ui.promptClosed(choice);
+	assert.strictEqual(Dialog.instances.length, 1, "the same dialog");
+	assert.strictEqual(Dialog.instances[0].get_primary_btn().disabled, false);
+	assert.strictEqual(msgBox().textContent,
+		"No passkey was used. To try again, choose Confirm with passkey, or use your password instead.");
+	assert.ok(!msgBox().classList.contains("passkey-confirm-msg--error"), "not an error");
+	assert.strictEqual(Dialog.instances[0]._secondaryLabel, "Use your password instead");
+	Dialog.instances[0].get_primary_btn().handlers.click();
+	assert.strictEqual(await again, "passkey", "the new choice answers");
+	ui.promptClosed({ canPassword: false });
+	assert.strictEqual(msgBox().textContent, "No passkey was used. To try again, choose Confirm with passkey.");
+});
+
+test("the desk password step offers Use a passkey instead only when the engine passes usePasskey", async () => {
+	const { Dialog, ui } = loadDeskUI();
+	let used = 0;
+	let answered = false;
+	ui.collectPassword({ action: "myapp.release_payment", usePasskey: () => { used += 1; } }).then(() => { answered = true; });
+	const dialog = Dialog.instances[0];
+	assert.strictEqual(dialog._secondaryLabel, "Use a passkey instead");
+	assert.ok(!dialog._secondary.className.includes("hide"));
+	dialog._secondary.handlers.click();
+	dialog._secondary.handlers.click();
+	assert.strictEqual(used, 1, "once");
+	assert.strictEqual(dialog.fields_dict.password.df.hidden, 1, "the password field is gone");
+	assert.ok(dialog._secondary.className.includes("hide"));
+	dialog.fields_dict.password.$input.handlers.keydown({ key: "Enter", preventDefault() {} });
+	await Promise.resolve();
+	assert.strictEqual(answered, false, "a late Enter sends no password");
+
+	const plain = loadDeskUI();
+	plain.ui.collectPassword({ action: "myapp.release_payment" });
+	assert.ok(plain.Dialog.instances[0]._secondary.className.includes("hide"), "no passkey: no second button");
+});

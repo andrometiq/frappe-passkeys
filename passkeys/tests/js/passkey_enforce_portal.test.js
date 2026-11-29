@@ -701,3 +701,53 @@ test("portal call: a success's server messages open the portal's own message dia
 		assert.strictEqual(global.document.body.children.length, 0, "Close closes it");
 	} finally { global.fetch = normalFetch; }
 });
+
+test("portal confirm: after a closed passkey prompt the same dialog shows the choices again and says no passkey was used", async () => {
+	global.document = makeDoc();
+	const ui = mod.makeConfirmUI();
+	const choice = { action: "myapp.pay", actionLabel: "Pay invoice", canPasskey: true, canPassword: true, cancel() {} };
+	const primary = (b) => (b.className || "").includes("btn-primary");
+	const first = ui.chooseMethod(choice);
+	findButton(global.document.body, primary).click();
+	assert.strictEqual(await first, "passkey");
+	ui.announce("Waiting for your passkey…");
+	const again = ui.chooseMethod(choice);
+	ui.promptClosed(choice);
+	assert.strictEqual(global.document.body.children.length, 1, "one dialog, still open");
+	const box = findLastNode(global.document.body, (n) => n.className === "passkey-confirm-msg");
+	assert.strictEqual(box.textContent,
+		"No passkey was used. To try again, choose Confirm with passkey, or use your password instead.");
+	assert.strictEqual(box.getAttribute("aria-live"), "polite");
+	findLastNode(global.document.body, (n) => n.tagName === "BUTTON" && primary(n)).click();
+	assert.strictEqual(await again, "passkey", "the new choice answers");
+	ui.promptClosed({ canPassword: false });
+	assert.strictEqual(findLastNode(global.document.body, (n) => n.className === "passkey-confirm-msg").textContent,
+		"No passkey was used. To try again, choose Confirm with passkey.");
+	pressEscape();
+});
+
+test("portal confirm: the password step offers Use a passkey instead only when the engine passes usePasskey", async () => {
+	global.document = makeDoc();
+	const ui = mod.makeConfirmUI();
+	let used = 0;
+	let cancels = 0;
+	let answered = false;
+	ui.collectPassword({ action: "myapp.pay", usePasskey: () => { used += 1; }, cancel: () => { cancels += 1; } })
+		.then(() => { answered = true; }, () => { answered = true; });
+	const switchButton = findButton(global.document.body, (b) => b.textContent === "Use a passkey instead");
+	assert.ok(switchButton);
+	switchButton.click();
+	switchButton.click();
+	assert.strictEqual(used, 1, "once");
+	assert.ok(findButton(global.document.body, (b) => b.textContent === "Confirm"), "the fake keeps old nodes");
+	findButton(global.document.body, (b) => b.textContent === "Confirm").click();
+	await tick();
+	assert.strictEqual(answered, false, "the old Confirm sends no password");
+	pressEscape();
+	assert.strictEqual(cancels, 1, "a close after the switch still cancels");
+
+	global.document = makeDoc();
+	mod.makeConfirmUI().collectPassword({ action: "myapp.pay" }).catch(() => {});
+	assert.strictEqual(findButton(global.document.body, (b) => b.textContent === "Use a passkey instead"), null);
+	pressEscape();
+});

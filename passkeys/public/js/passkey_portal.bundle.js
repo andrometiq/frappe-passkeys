@@ -121,22 +121,32 @@
 		function cancelLink() {
 			return M.button("default", t("Cancel"), function () { if (modal) modal.close(); });
 		}
-		return {
+		// What is being confirmed, and the line for the passkey prompt's progress and failures
+		// (inside the aria-modal dialog: outside it they're pruned).
+		function showContext(opts) {
+			modal.body.innerHTML = "";
+			modal.actions.innerHTML = "";
+			appendConfirmationContext(modal.body, opts);
+			(modal.msg = modal.body.appendChild(el("div", "passkey-confirm-msg"))).setAttribute("aria-live", "polite");
+		}
+		var ui = {
+			// Also called again in the same ceremony, after a picked passkey prompt closed: the
+			// dialog stays open and shows the choices again.
 			chooseMethod: function (opts) {
 				return new Promise(function (resolve, reject) {
 					passwordMessage = "";
 					cancelCeremony = opts.cancel || null;
-					freshModal();
+					var reopened = !!modal;
+					if (!reopened) freshModal();
 					pendingReject = reject;
-					appendConfirmationContext(modal.body, opts);
-					// The prompt's progress and failures, inside the aria-modal dialog (outside it they're pruned).
-					(modal.msg = modal.body.appendChild(el("div", "passkey-confirm-msg"))).setAttribute("aria-live", "polite");
-					modal.actions.appendChild(M.button("primary", t("Confirm with passkey"), function () { settle(resolve, "passkey"); }));
+					showContext(opts);
+					var first = modal.actions.appendChild(M.button("primary", t("Confirm with passkey"), function () { settle(resolve, "passkey"); }));
 					if (opts.canPassword) {
 						modal.actions.appendChild(M.button("default", t("Use your password instead"), function () { settle(resolve, "password"); }));
 					}
 					modal.actions.appendChild(cancelLink());
-					modal.open();
+					if (reopened) first.focus();
+					else modal.open();
 				});
 			},
 			collectPassword: function (opts) {
@@ -172,6 +182,16 @@
 						settle(resolve, value);
 					}
 					modal.actions.appendChild(M.button("primary", t("Confirm"), submit));
+					if (opts && opts.usePasskey) {
+						modal.actions.appendChild(M.button("default", t("Use a passkey instead"), function () {
+							if (!pendingReject) return;
+							pendingReject = null; // the password step is over: its Confirm does nothing now
+							passwordMessage = "";
+							showContext(opts);
+							modal.actions.appendChild(cancelLink());
+							opts.usePasskey();
+						}));
+					}
 					modal.actions.appendChild(cancelLink());
 					input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submit(); } });
 					if (mustOpen) modal.open();
@@ -182,6 +202,12 @@
 				if (!modal || !modal.msg) return announce(message);
 				modal.msg.textContent = message;
 				modal.msg.classList.remove("passkey-confirm-msg--error"); // progress, not an error
+			},
+			// The passkey prompt closed without a passkey; the choices stay.
+			promptClosed: function (opts) {
+				ui.announce(opts.canPassword
+					? t("No passkey was used. To try again, choose Confirm with passkey, or use your password instead.")
+					: t("No passkey was used. To try again, choose Confirm with passkey."));
 			},
 			busy: function () {},
 			passwordError: function (message) {
@@ -202,6 +228,7 @@
 				current.close();
 			},
 		};
+		return ui;
 	}
 	// The portal's msgprint: titled and colored by the first message. The messages are
 	// server-authored HTML, as msgprint renders them.

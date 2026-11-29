@@ -120,6 +120,7 @@
 		}
 
 		var controller = {
+			// Also called again in the same ceremony, after a picked passkey prompt closed.
 			chooseMethod: function (opts) {
 				return new Promise(function (resolve, reject) {
 					var action = actionName(opts);
@@ -185,6 +186,15 @@
 						box.setAttribute("aria-live", "assertive");
 					}
 					var submitted = false;
+					// The engine opens the passkey prompt; the password step is over.
+					function usePasskey() {
+						if (submitted) return;
+						submitted = true;
+						passwordMessage = "";
+						dialog.set_df_property("password", "hidden", 1);
+						dialog.get_secondary_btn().addClass("hide");
+						opts.usePasskey();
+					}
 					function submit() {
 						if (submitted) return;
 						submitted = true;
@@ -201,8 +211,13 @@
 					}
 					dialog.set_primary_action(t("Confirm"), submit);
 					tagPrimary("passkey-confirm-pwgo", "passkey-confirm-passkey");
-					var secondary = dialog.get_secondary_btn && dialog.get_secondary_btn();
-					if (secondary && secondary.addClass) secondary.addClass("hide");
+					if (opts && opts.usePasskey) {
+						dialog.set_secondary_action_label(t("Use a passkey instead"));
+						dialog.set_secondary_action(usePasskey);
+					} else {
+						var secondary = dialog.get_secondary_btn && dialog.get_secondary_btn();
+						if (secondary && secondary.addClass) secondary.addClass("hide");
+					}
 					if (input && input.on) {
 						input.on("keydown", function (ev) {
 							if (ev.key === "Enter") { ev.preventDefault(); submit(); }
@@ -220,6 +235,13 @@
 			},
 
 			announce: showMessage,
+
+			// The passkey prompt closed without a passkey; the choices stay.
+			promptClosed: function (opts) {
+				showMessage(opts.canPassword
+					? t("No passkey was used. To try again, choose Confirm with passkey, or use your password instead.")
+					: t("No passkey was used. To try again, choose Confirm with passkey."));
+			},
 
 			busy: function (on) {
 				var pk = primaryBtn();

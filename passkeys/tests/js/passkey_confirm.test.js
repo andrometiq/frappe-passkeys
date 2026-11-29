@@ -359,8 +359,9 @@ test("concurrency (A44): identical concurrent confirms share ONE ceremony", asyn
 
 // ---------------------------------------- the passkey prompt opening with the dialog
 // Opt-in (promptWithDialog): once the dialog has painted, and only when the user's own click led
-// here, the engine starts the gesture itself. A refused or dismissed prompt is silent and leaves
-// the dialog's choices; a passkey pick joins an open prompt; a password pick or a cancel aborts it.
+// here, the engine starts the gesture itself. A refused or dismissed prompt leaves the dialog's
+// choices, silently for a controller without promptClosed (below); a passkey pick joins an open
+// prompt; a password pick or a cancel aborts it.
 // Without the option the gesture waits for the pick, as before.
 
 function deferred() {
@@ -784,6 +785,151 @@ test("a password-only controller that never calls cancel works as before: a reje
 // returned a non-contract error (417/4xx/5xx) is `confirmation_failed` — never
 // `network`. Codes stay inside the fixed taxonomy, and callers (which
 // branch only on user_cancelled) keep working.
+
+// ------------------------------------------- back to the choice (a controller with promptClosed)
+// A closed passkey prompt leaves the dialog's choices and says so through the optional
+// promptClosed. After a prompt the user picked, the engine calls chooseMethod again, never the
+// automatic prompt. The password step offers usePasskey while a passkey can still be used.
+
+// A dialog double with promptClosed whose every chooseMethod call waits for the test's pick.
+function makeReturningUI() {
+	const events = [];
+	const picks = [];
+	const controller = {
+		chooseMethod(info) { events.push(["choose", info]); const pick = deferred(); picks.push(pick); return pick.promise; },
+		collectPassword(info) { events.push(["password", info]); return deferred().promise; },
+		announce(m) { events.push(["announce", m]); },
+		busy(b) { events.push(["busy", b]); },
+		passwordError(m) { events.push(["pwerror", m]); },
+		promptClosed(info) { events.push(["closed", info]); },
+		done(ok) { events.push(["done", ok]); },
+	};
+	return { controller, events, pick: (method) => picks[picks.length - 1].resolve(method), names: () => events.map((e) => e[0]) };
+}
+const closedPrompt = () => Object.assign(new Error("closed"), { name: "NotAllowedError" });
+
+test("a closed automatic prompt leaves the choices and says so through promptClosed", async () => {
+	browser();
+	const post = makePost(sheetScript());
+	const ui = makeReturningUI();
+	let settled = null;
+	promptEngine(post, ui, () => Promise.reject(closedPrompt())).confirm("myapp.pay", { id: 1 })
+		.then((g) => { settled = g; }, (e) => { settled = e; });
+	await paint();
+	assert.deepStrictEqual(ui.names(), ["choose", "closed"]);
+	assert.strictEqual(ui.events[1][1], ui.events[0][1], "promptClosed gets the choice, with canPassword");
+	assert.strictEqual(settled, null, "chooseMethod is still pending");
+});
+
+test("closing the dialog while the automatic prompt is open calls no promptClosed", async () => {
+	browser();
+	const post = makePost(sheetScript());
+	const ui = makeReturningUI();
+	const engine = promptEngine(post, ui, (o, { signal }) => new Promise((resolve, reject) => {
+		signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+	}));
+	const grant = engine.confirm("myapp.pay", { id: 1 });
+	await paint();
+	ui.events[0][1].cancel();
+	await assert.rejects(grant, (e) => e.code === C.CONFIRM_CODES.USER_CANCELLED);
+	await flush();
+	assert.deepStrictEqual(ui.names(), ["choose", "done"]);
+});
+
+test("with promptClosed, a closed prompt after Confirm with passkey goes back to the choice, without the automatic prompt", async () => {
+	browser();
+	const post = makePost(sheetScript());
+	const ui = makeReturningUI();
+	let gestures = 0;
+	const engine = promptEngine(post, ui, () => { gestures += 1; return gestures === 1 ? Promise.reject(closedPrompt()) : Promise.resolve(ASSERTION); });
+	const grant = engine.confirm("myapp.pay", { id: 1 });
+	await flush();
+	ui.pick("passkey"); // before the frame: the explicit pick opens the first prompt
+	await paint();
+	assert.strictEqual(gestures, 1);
+	assert.deepStrictEqual(ui.names(), ["choose", "busy", "announce", "busy", "choose", "closed"]);
+	assert.deepStrictEqual(ui.events[3], ["busy", false], "the dialog's buttons work again");
+	await paint();
+	assert.strictEqual(gestures, 1, "no automatic prompt on the way back, though the user's activation is live");
+	ui.pick("passkey");
+	assert.strictEqual(await grant, "SHEET-GRANT");
+	assert.strictEqual(gestures, 2);
+	assert.strictEqual(post.calls.filter((c) => c.method === "passkeys.confirm.begin_confirmation").length, 1, "the same ceremony");
+});
+
+test("with promptClosed, closing the dialog after Confirm with passkey ends it: no choice again", async () => {
+	browser({ activation: false });
+	const post = makePost(sheetScript());
+	const ui = makeReturningUI();
+	const engine = promptEngine(post, ui, (o, { signal }) => new Promise((resolve, reject) => {
+		signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+	}));
+	const grant = engine.confirm("myapp.pay", { id: 1 });
+	await paint();
+	ui.pick("passkey");
+	await flush();
+	ui.events[0][1].cancel();
+	await assert.rejects(grant, (e) => e.code === C.CONFIRM_CODES.USER_CANCELLED);
+	await flush();
+	assert.deepStrictEqual(ui.names(), ["choose", "busy", "announce", "done"]);
+});
+
+test("with promptClosed, a refused verify still ends the confirmation", async () => {
+	browser({ activation: false });
+	const post = makePost(sheetScript({
+		"passkeys.confirm.verify_confirmation": [{ ok: false, status: 400, body: { exc_type: "CeremonyFailed" } }],
+	}));
+	const ui = makeReturningUI();
+	const grant = promptEngine(post, ui, () => Promise.resolve(ASSERTION)).confirm("myapp.pay", { id: 1 });
+	await paint();
+	ui.pick("passkey");
+	await assert.rejects(grant, (e) => e.code === C.CONFIRM_CODES.CONFIRMATION_FAILED);
+	assert.strictEqual(ui.names().filter((n) => n === "choose").length, 1);
+});
+
+test("the password step's usePasskey opens the passkey prompt; its close goes back to the choice", async () => {
+	browser({ activation: false });
+	const post = makePost(sheetScript());
+	const ui = makeReturningUI();
+	let gestures = 0;
+	const engine = promptEngine(post, ui, () => { gestures += 1; return gestures === 1 ? Promise.reject(closedPrompt()) : Promise.resolve(ASSERTION); });
+	const grant = engine.confirm("myapp.pay", { id: 1 });
+	await paint();
+	ui.pick("password");
+	await flush();
+	const step = ui.events.find((e) => e[0] === "password")[1];
+	assert.strictEqual(typeof step.usePasskey, "function");
+	step.usePasskey();
+	await flush();
+	assert.strictEqual(gestures, 1);
+	assert.deepStrictEqual(ui.names(), ["choose", "password", "busy", "announce", "busy", "choose", "closed"]);
+	ui.pick("passkey");
+	assert.strictEqual(await grant, "SHEET-GRANT");
+	assert.ok(!post.calls.some((c) => c.method === "passkeys.confirm.reauth_password"), "no password was sent");
+});
+
+test("no usePasskey without a passkey, or after a password pick closed an open prompt", async () => {
+	browser({ activation: false });
+	const passwordOnly = makePost(sheetScript({
+		"passkeys.confirm.begin_confirmation": [{ ok: true, status: 200, body: { message: { state_id: "s", options: REQ_OPTIONS, methods: ["password"] } } }],
+	}));
+	const direct = makeReturningUI();
+	promptEngine(passwordOnly, direct, () => Promise.resolve(ASSERTION)).confirm("myapp.pay", { id: 1 });
+	await flush();
+	assert.deepStrictEqual(direct.names(), ["password"]);
+	assert.strictEqual(direct.events[0][1].usePasskey, undefined);
+
+	browser();
+	const ui = makeReturningUI();
+	const signals = [];
+	promptEngine(makePost(sheetScript()), ui, (o, { signal }) => { signals.push(signal); return deferred().promise; }).confirm("myapp.pay", { id: 1 });
+	await paint();
+	ui.pick("password");
+	await flush();
+	assert.strictEqual(signals[0].aborted, true, "the open prompt was closed");
+	assert.strictEqual(ui.events.find((e) => e[0] === "password")[1].usePasskey, undefined,
+		"its aborted signal would end any later prompt");
+});
 
 test("call(): transport failure (fetch rejects) -> network", async () => {
 	const post = makePost({ "myapp.api.x": [new Error("offline")] });
