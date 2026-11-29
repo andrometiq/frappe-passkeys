@@ -48,19 +48,19 @@ def on_login_veto(login_manager=None, **kwargs):
 		return  # Guest/empty are not logins
 
 	restrictions = get_password_login_restrictions(target)
-	if "second_factor" in restrictions:
-		if _is_password_reset_completion():
-			# Core rotates the password and then calls login_as(). Let the reset
-			# transaction finish, but downgrade that login_as() to Guest so possession
-			# of an emailed reset key never satisfies the passkey second factor.
-			login_manager.user = "Guest"
-		elif not _consume_allowed_otp_fallback(target):
-			frappe.throw(
-				_(
-					"This account requires a passkey after the password. Please sign in from the passkey login form."
-				),
-				frappe.AuthenticationError,
-			)
+	if restrictions & {"second_factor", "passkey_only"} and _is_password_reset_completion():
+		# Core rotates the password and then calls login_as(). Let the reset transaction
+		# finish, but downgrade that login_as() to Guest: a reset key is never a passkey, and
+		# the user signs in again with theirs.
+		login_manager.user = "Guest"
+		return
+	if "second_factor" in restrictions and not _consume_allowed_otp_fallback(target):
+		frappe.throw(
+			_(
+				"This account requires a passkey after the password. Please sign in from the passkey login form."
+			),
+			frappe.AuthenticationError,
+		)
 
 	# Preserve the existing passkey-only break-glass exemption. An Administrator
 	# who explicitly enrolled a second-factor credential was handled above.
@@ -168,7 +168,7 @@ def _consume_allowed_otp_fallback(user: str) -> bool:
 def _is_password_reset_completion() -> bool:
 	"""The request dispatched to core's ``update_password``, which validates the reset
 	key before its ``login_as``. The caller downgrades that login to Guest, so a reset key
-	never mints a session; passkey-only users still reach the later veto."""
+	never mints a session for a user a passkey is required of."""
 	return _request_is_core_method("frappe.core.doctype.user.user.update_password")
 
 

@@ -11,6 +11,8 @@ every exemption. One test pins the hook is actually wired; one drives the
 disable-guard that prevents lockout; one demonstrates the out-of-band recovery
 escape."""
 
+from urllib.parse import parse_qs, urlparse
+
 import frappe
 from frappe.utils import add_to_date, now_datetime, set_request
 
@@ -175,6 +177,35 @@ class PasskeyOnlyVetoTest(PinnedSiteRp, IntegrationTestCase):
 		)
 
 	# ---- exemptions -------------------------------------------------------
+
+	def test_a_password_reset_completes_but_signs_the_passkey_only_user_in_as_guest(self):
+		"""Core's reset sets the password and then logs the user in: the password changes, no
+		session is minted, and the user signs in again with their passkey."""
+		from frappe.auth import CookieManager, LoginManager
+		from frappe.core.doctype.user.user import update_password as complete_password_reset
+		from frappe.utils.password import check_password
+
+		user = self._user(passkey_only=True)
+		link = frappe.get_doc("User", user)._reset_password(send_email=False, password_expired=True)
+		key = parse_qs(urlparse(link).query)["key"][0]
+		method = "frappe.core.doctype.user.user.update_password"
+		set_request(method="POST", path=f"/api/method/{method}")
+		frappe.local.form_dict = frappe._dict(cmd=method, key=key)
+		frappe.local.cookie_manager = CookieManager()
+		frappe.local.login_manager = LoginManager()
+		self._guest_context()  # the reset page is a Guest request
+		new_password = "Reset_passw0rd_4z!"
+
+		complete_password_reset(new_password, key=key)
+
+		self.assertEqual(frappe.local.login_manager.user, "Guest")
+		self.assertEqual(frappe.session.user, "Guest")
+		self.assertEqual(check_password(user, new_password), user)
+		self.assertFalse(frappe.db.get_value("User", user, "reset_password_key"))
+		set_request(method="POST", path="/api/method/login")
+		frappe.local.form_dict = frappe._dict()
+		with self.assertRaises(frappe.AuthenticationError):  # the new password doesn't sign in either
+			auth_hooks.on_login_veto(login_manager=_LM(user))
 
 	def test_non_passkey_only_user_passes(self):
 		user = self._user(passkey_only=False)

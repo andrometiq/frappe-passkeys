@@ -203,6 +203,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   place of the session, where before it came after the password alone. On Frappe v16 and later the
   reset link is now emailed to the user, as Frappe's own sign-in sends it, instead of being returned
   in the response.
+- A user with **Passkey-only sign-in** on can finish a password reset: the password changes and no
+  session starts, as for a passkey second-factor user, and the user signs in with a passkey. Before,
+  the reset was refused at its last step and the password stayed unchanged.
 - With **Passkey-only sign-in** on and a usable passkey, the password no longer re-authenticates
   or confirms an action (as under **Disable Username/Password Login**): adding or removing a passkey
   takes one of the account's passkeys. Administrator, whom the switch doesn't cover, is unchanged.

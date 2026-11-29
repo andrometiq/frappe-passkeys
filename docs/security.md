@@ -166,8 +166,8 @@ user, as Frappe's own sign-in sends it.
 **Password-reset keys rotate a password but do not satisfy a passkey factor.** Frappe core calls
 `login_as` after a successful reset. For an enrolled second-factor user, the app lets the reset
 transaction finish but downgrades that automatic login to Guest; the user must then sign in with the
-new password and passkey (or an explicitly enabled OTP fallback). Passkey-only accounts keep their
-stricter veto.
+new password and passkey (or an explicitly enabled OTP fallback). A passkey-only account is treated
+the same way: its password changes, no session starts, and it signs in again with a passkey.
 
 **Passwordless passkey sign-in is limited per address, not by core's wrong-password lockout.**
 `begin_login` and `verify_login` keep their per-IP rate limits (below) and never check, feed or
