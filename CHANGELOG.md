@@ -34,6 +34,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
+- My Passkeys on the website no longer shows a **Reload** button beside **Add a passkey**; the list
+  already refreshes after every change made on the page, so reload the page for changes made elsewhere.
 - Screen text uses one word per idea: *add* a passkey, *covered* people, and the *passkey
   requirement* (CONTRIBUTING.md, "Words on screen"). The Passkey Settings descriptions are rewritten
   in plain words. The two-factor warning links to System Settings, and its save refusal says how to

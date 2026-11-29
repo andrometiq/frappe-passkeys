@@ -239,12 +239,7 @@
 			mountRoot.appendChild(M.cardList(payload.credentials, r[1], function (vm) {
 				return { onRename: function () { renameCard(vm); }, onDelete: function () { deleteCard(vm); } };
 			}));
-			var addRow = M.enrollmentPrompt(payload, addPasskey);
-			// For changes made on another device while the page is open.
-			var reload = M.button("default", t("Reload"), function () { render(); });
-			if (addRow.classList.contains("alert")) reload.classList.add("ml-2");
-			addRow.appendChild(reload);
-			mountRoot.appendChild(addRow);
+			mountRoot.appendChild(M.enrollmentPrompt(payload, addPasskey));
 			mountRoot.appendChild(M.passkeyOnlyRow(payload, confirmPasskeyOnly));
 		});
 	}
