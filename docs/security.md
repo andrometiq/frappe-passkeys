@@ -132,6 +132,8 @@ Frappe core has no switch that disables Administrator's password. Administrator 
 
 Use named System Manager accounts day to day. Enrol a passkey for Administrator with Passkey as Second Factor on. Restrict Administrator by IP (User → Restrict IP). Set `notify_admin_access_to_system_manager` in site config so System Managers are emailed when Administrator logs in. Keep a strong, vaulted password. Recovery is in [`recovery.md`](recovery.md#no-system-manager-can-sign-in).
 
+## Passwords at sign-in
+
 **Password rotation is checked at the session boundary.** Every password-to-passkey ceremony stores
 a keyed, non-reversible version of the password hash at leg one and compares it with the current
 version before minting a session. A password change during the ceremony fails closed. The marker
@@ -155,6 +157,8 @@ would protect nothing there, while letting anyone who types wrong passwords agai
 that user's passkey sign-in. The password-backed legs keep core's lock: the uv-setup password step
 checks and feeds it, and a passkey second factor (the second leg of a password sign-in) checks,
 feeds and resets it.
+
+## Action confirmation and the sudo window
 
 **Action-confirmation grants are tightly bound.** A grant from the
 `@passkey_protected` primitive is single-use, ~180 s, and bound to
@@ -194,6 +198,8 @@ management power. Signing out drops the session's window. Disabling or deleting 
 not drop the acting administrator's window: on version-15 and version-16 core runs the logout hook
 in the administrator's request first, so the app clears a window only once the request has ended
 that session.
+
+## Revocation and impersonation
 
 **Revoking a passkey ends its owner's sessions.** Disabling or deleting someone else's passkey ends
 every session of its owner; revoking your own ends all of yours but the one you are using. A
@@ -235,6 +241,8 @@ Password classification and OTP-fallback acceptance follow command dispatch prec
 `/api/method/login` path. Redeeming an email-link key through that URL remains an external login and
 cannot spend an OTP fallback marker.
 
+## Locking and lifecycle
+
 **Security invariants are transactionally locked.** Authentication locks the user and credential
 before counter/UV updates; registration locks the user, handle, and credential census before cap
 enforcement and insertion; credential deletion and passkey-only toggles share a locked login-floor
@@ -265,6 +273,8 @@ cooldown on Desk and portal; renaming a User preserves these budgets.
 and returns `417 PasskeyServedByCore` only when core defines the exact marker
 `FRAPPE_PASSKEYS_APP_HANDOVER = "frappe-passkeys-app-handover-v1"`. Module presence alone is not
 accepted as evidence of a complete or safe handover.
+
+## Rate limits and enumeration
 
 **Password-oracle throttling** on the password-taking endpoints the app adds
 beyond core's login surface (the uv-setup step and the confirmation password
