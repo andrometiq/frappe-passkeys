@@ -116,12 +116,13 @@ git checkout -B version-15 develop   # then set __version__ = "15.x.y" and frapp
 git checkout -B version-16 develop   # then set __version__ = "16.x.y" and frappe = ">=16.18.3,<17.0.0"; commit "chore(release): 16.x.y"
 bash .github/helper/aaguid_freshness.sh   # provider names fresh enough to ship (docs/aaguid-map.md)
 bash .github/helper/public_api_release_check.sh "$(git describe --tags --abbrev=0 --match 'v16.*' version-16)" 16.x.y   # public API kept, or retired as RELEASES.md says
+# Release audit steps 1 and 3-6 (see Releases) on the two release commits; push only if they pass
 git push origin develop version-15 version-16
 ```
 
-Once CI passes on both version branches, tag each release commit and publish a GitHub release for
-each tag, with that version's changelog section as its notes. Frappe's update check reads these
-releases.
+Once CI passes on both version branches and the [release audit](#release-audit) says GO, tag each
+release commit and publish a GitHub release for each tag, with that version's changelog section as
+its notes. Frappe's update check reads these releases.
 
 ```bash
 git tag -a v15.x.y version-15 -m "15.x.y"
@@ -214,11 +215,9 @@ that's asked.
 
 ## Releases
 
-Only maintainers publish releases. A green test run is necessary but not sufficient: release a
-clean, reviewed commit whose pinned CI (server, JavaScript, Cypress, lifecycle, secret scan) is
-green on each release branch, after a changelog review and a private-data scan. Refresh the
-provider-name snapshot first (`python3 scripts/refresh_aaguid_map.py`,
-[`docs/aaguid-map.md`](docs/aaguid-map.md)) and run
+Only maintainers publish releases. A green test run is necessary but not sufficient: tag only
+after the [release audit](#release-audit) says GO. Refresh the provider-name snapshot first
+(`python3 scripts/refresh_aaguid_map.py`, [`docs/aaguid-map.md`](docs/aaguid-map.md)) and run
 `.github/helper/aaguid_freshness.sh` before pushing the release branches; their CI runs it again
 and fails when the snapshot misses an upstream change older than 30 days.
 
@@ -234,6 +233,27 @@ test counts and commit hashes that become stale as soon as the tree changes.
 Dependabot opens one grouped update PR per ecosystem (GitHub Actions, pre-commit, Python) each
 week, only for releases at least 7 days old. Maintainers merge them into `develop` like every other
 change once CI is green; the version branches pick them up at the next release.
+
+### Release audit
+
+Audit the exact commits you will tag: the two release commits, by hash. Hashes don't change on
+push, and the push is what ships (operators upgrade with `git pull` on the branch), so run steps 1
+and 3-6 on the locally cut commits before the release push. Only step 2 sits between the push and
+the tag. Record GO or NO-GO, with both hashes, in your local work log (`WORKLOG.md`, which git
+ignores); don't commit an audit file. Tag only on GO. On NO-GO, fix it on `develop`, cut the
+release again and audit the new hashes.
+
+1. The working tree is clean, and `git diff develop version-15` and `git diff develop version-16`
+   each show only that line's version number and Frappe range.
+2. After the push: every CI job passed on both exact commits (a run for an earlier commit doesn't
+   count). CI runs every gate in [Development setup](#development-setup).
+3. A full scan of the history being published finds no secrets and no personal data.
+4. A reviewer who wrote none of it reviews the whole diff since the last release tag. For changes
+   written with an AI model, a different model reviews them.
+5. A security pass covers every change in that diff to sign-in, ceremonies, grants, RP ID or origin
+   checks, rate limits and hook-path imports.
+6. The changelog section covers every user-visible change in that diff, with Upgrade notes for
+   anything an operator or integrator must act on.
 
 ## Code style
 
