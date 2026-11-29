@@ -627,11 +627,26 @@ test("settingsBanners: Block+Notify incapable policy warns; report-only preview 
 	assert.strictEqual(preview.action, "recalculate");
 });
 
-test("settingsBanners: no count before the form has fetched one; a zero count shows with Recalculate", () => {
+test("settingsBanners: no count before the form has fetched one; a zero count shows with Count again", () => {
 	const doc = { login_with_passkey: 1, passkey_enforce_scope: "All users" };
 	assert.ok(!M.settingsBanners(doc, {}).some((x) => x.key === M.COPY.enforcePreview), "nothing before the form has fetched the context");
 	const counted = M.settingsBanners(doc, { enforcementPreview: { count: 0, computed_at: "2026-10-20T10:00:00" } }).find((x) => x.key === M.COPY.enforcePreview);
 	assert.deepStrictEqual(counted, { level: "info", key: M.COPY.enforcePreview, args: [0, "2026-10-20T10:00:00"], action: "recalculate" });
+});
+
+test("settingsBanners: with No one plus System Managers, the count names the System Managers box", () => {
+	const saved = { enforcementPreview: { count: 3, computed_at: "2026-10-20T10:00:00" } };
+	const doc = { login_with_passkey: 1, passkey_enforce_scope: "No one", passkey_enforce_privileged_always: 1 };
+	const cause = { level: "info", key: M.COPY.enforcePrivilegedOnlyCause, muted: true };
+	const after = (banners, key) => banners[banners.findIndex((x) => x.key === key) + 1];
+	assert.match(M.COPY.enforcePrivilegedOnlyCause || "", /^Only System Managers are covered, because 'Always require a passkey from System Managers' is on/);
+	assert.deepStrictEqual(after(M.settingsBanners(doc, saved), M.COPY.enforcePreview), cause, "right after the saved count");
+	const draft = M.settingsBanners(doc, { ...saved, enforcementDraft: { status: "counted", count: 2 } });
+	assert.deepStrictEqual(after(draft, M.COPY.enforceDraftPreview), cause, "and after an unsaved choice's count");
+	const has = (changes) => M.settingsBanners({ ...doc, ...changes }, saved).some((x) => x.key === M.COPY.enforcePrivilegedOnlyCause);
+	assert.ok(!has({ passkey_enforce_scope: "All users" }), "everyone is covered");
+	assert.ok(!has({ passkey_enforce_scope: "Selected roles", passkey_enforce_roles: [{ role: "Sales User" }] }), "roles are covered too");
+	assert.ok(!has({ login_with_passkey: 0 }), "passkeys are off: nothing is counted");
 });
 
 test("settingsBanners: no enforcement banners when scope is No one and privileged is off", () => {
@@ -1085,7 +1100,7 @@ test("settingsBanners: an unsaved choice shows its own count in place of the sav
 		args: [0], action: "recount_draft",
 	}]);
 	assert.deepStrictEqual(preview({ status: "failed" }), [{
-		level: "warning", key: "We couldn't count who this change affects. Click Recalculate to try again.",
+		level: "warning", key: "We couldn't count who this change affects. Click Count again to retry.",
 		action: "recount_draft",
 	}]);
 	assert.deepStrictEqual(preview(undefined).map((x) => x.key), [M.COPY.enforcePreview], "no draft: the saved count");
@@ -1159,7 +1174,7 @@ function fakeElement(tag) {
 	return node;
 }
 
-test("Recalculate re-reads the saved count", () => {
+test("Count again re-reads the saved count", () => {
 	const calls = [];
 	const context = {
 		frappe: {
@@ -1190,7 +1205,9 @@ test("Recalculate re-reads the saved count", () => {
 		.find((banner) => banner.textContent.startsWith("People this policy covers"));
 	context.paintBanners(frm);
 	assert.match(countBanner().textContent, /yet: 4\./);
-	countBanner().children.find((node) => node.tag === "button").listeners.click();
+	const button = countBanner().children.find((node) => node.tag === "button");
+	assert.strictEqual(button.textContent, "Count again");
+	button.listeners.click();
 	assert.strictEqual(calls.length, 1);
 	assert.strictEqual(calls[0].method, SETTINGS_API + "get_settings_context");
 	calls[0].callback({ message: { enforcement_preview: { count: 5, computed_at: "2026-10-20 10:05:00" } } });
@@ -1221,7 +1238,7 @@ test("an unsaved enforcement choice is counted in one request, then shown", () =
 	assert.deepStrictEqual({ ...h.draft() }, { status: "counted", count: 42 });
 	assert.strictEqual(h.timers.size, 0, "no poll, and the deadline is cleared");
 	assert.strictEqual(h.calls.length, 0);
-	// The same choice again asks nothing; Recalculate on its banner counts it again.
+	// The same choice again asks nothing; Count again on its banner counts it again.
 	h.handlers.passkey_enforce_privileged_always(h.frm);
 	h.tick(1000);
 	assert.strictEqual(h.calls.length, 0);

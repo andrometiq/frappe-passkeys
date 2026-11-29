@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 19:20+0553\n"
-"PO-Revision-Date: 2026-11-29 19:20+0553\n"
+"POT-Creation-Date: 2026-11-29 19:31+0553\n"
+"PO-Revision-Date: 2026-11-29 19:31+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -679,6 +679,10 @@ msgstr ""
 msgid "Couldn't use a passkey — sign in another way."
 msgstr ""
 
+#: passkeys/public/js/passkey_settings.js:462
+msgid "Count again"
+msgstr ""
+
 #: passkeys/public/js/passkey_manage_common.bundle.js:167
 msgid "Counting who will be affected…"
 msgstr ""
@@ -730,7 +734,7 @@ msgstr ""
 msgid "Device passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:778
+#: passkeys/public/js/passkey_manage_common.bundle.js:781
 msgid "Disable"
 msgstr ""
 
@@ -742,7 +746,7 @@ msgstr ""
 msgid "Disable passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:780
+#: passkeys/public/js/passkey_manage_common.bundle.js:783
 #, python-brace-format
 msgid "Disable passkey {0}"
 msgstr ""
@@ -1262,6 +1266,10 @@ msgstr ""
 msgid "One or more stock authentication settings could not be read."
 msgstr ""
 
+#: passkeys/public/js/passkey_manage_common.bundle.js:172
+msgid "Only System Managers are covered, because 'Always require a passkey from System Managers' is on."
+msgstr ""
+
 #: passkeys/public/js/passkey_manage_common.bundle.js:122
 msgid "Only a passkey signs you in. Your password, email links and other sign-in methods stop working for this account."
 msgstr ""
@@ -1721,10 +1729,6 @@ msgstr ""
 #. Label of the passkey_reauth_window (Int) field in DocType 'Passkey Settings'
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:282
 msgid "Re-authentication Window (Seconds)"
-msgstr ""
-
-#: passkeys/public/js/passkey_settings.js:462
-msgid "Recalculate"
 msgstr ""
 
 #: passkeys/install.py:306
@@ -2474,7 +2478,7 @@ msgid "We confirmed it's you, but the action still didn't go through — please 
 msgstr ""
 
 #: passkeys/public/js/passkey_manage_common.bundle.js:170
-msgid "We couldn't count who this change affects. Click Recalculate to try again."
+msgid "We couldn't count who this change affects. Click Count again to retry."
 msgstr ""
 
 #: passkeys/public/js/passkey_manage_common.bundle.js:114

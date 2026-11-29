@@ -249,7 +249,7 @@ function onEnforcementInput(frm) {
 	}, 1000);
 }
 
-// isRetry: the banner's Recalculate, which counts the same choice again.
+// isRetry: the banner's Count again, which counts the same choice again.
 function countEnforcementDraft(frm, isRetry) {
 	var json = enforcementDraftJson(frm);
 	var current = frm._passkey_draft;
@@ -459,7 +459,7 @@ function paintBanners(frm) {
 			: bannerEl(bn.level, M.format(__(bn.key), bn.args || []));
 		if (bn.muted) banner.classList.add("text-muted");
 		if (bn.action === "recalculate" || bn.action === "recount_draft") {
-			var button = settingsElement("button", "btn btn-xs btn-default ml-2", __("Recalculate"));
+			var button = settingsElement("button", "btn btn-xs btn-default ml-2", __("Count again"));
 			button.type = "button";
 			button.addEventListener("click", function () {
 				if (bn.action === "recount_draft") countEnforcementDraft(frm, true);

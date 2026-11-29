@@ -90,13 +90,14 @@ unaffected: the prompt is a post-login interstitial, not the boundary.
 
 While **Require a passkey from** isn't *No one*, or System Managers are always included, and a login
 mode is on, the form shows how many covered people have no passkey yet, and when that was counted:
-it counts when the form opens and when you select **Recalculate**. Changing **Require a passkey
-from**, **Roles**, **Always require a passkey from System Managers**, a login mode, or the RP ID or
-origins counts that unsaved choice a second after you stop changing it: the form shows **Counting
-who will be affected…**, then how many people the change covers who don't have a passkey yet. Saving
-never runs or waits for this count. If it fails or has no answer within about 30 seconds, the form
-says **We couldn't count who this change affects. Click Recalculate to try again.** instead of a
-number. Each count is one database query, about 0.1 s on a 20,000-user test site.
+it counts when the form opens and when you select **Count again**; when only System Managers are
+covered, a line under it says **Always require a passkey from System Managers** is why. Changing
+**Require a passkey from**, **Roles**, **Always require a passkey from System Managers**, a login
+mode, or the RP ID or origins counts that unsaved choice a second after you stop changing it: the
+form shows **Counting who will be affected…**, then how many people the change covers who don't have
+a passkey yet. Saving never runs or waits for this count. If it fails or has no answer within about
+30 seconds, the form says **We couldn't count who this change affects. Click Count again to retry.**
+instead of a number. Each count is one database query, about 0.1 s on a 20,000-user test site.
 
 For sites upgrading from before 15.0.0, the migration maps the old enrollment policy and scope
 to these settings. Non-enforcing policies also turn off **Always require a passkey from System

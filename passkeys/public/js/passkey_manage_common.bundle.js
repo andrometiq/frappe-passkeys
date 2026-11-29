@@ -167,7 +167,9 @@
 		enforceDraftCounting: N_("Counting who will be affected…"),
 		enforceDraftPreview:
 			N_("With this unsaved change, people covered who don't have a passkey yet: {0}."),
-		enforceDraftFailed: N_("We couldn't count who this change affects. Click Recalculate to try again."),
+		enforceDraftFailed: N_("We couldn't count who this change affects. Click Count again to retry."),
+		enforcePrivilegedOnlyCause:
+			N_("Only System Managers are covered, because 'Always require a passkey from System Managers' is on."),
 	};
 
 	// {0}/{1} placeholders; the caller translates first.
@@ -442,6 +444,7 @@
 				args: [preview.count, preview.computed_at],
 				action: "recalculate",
 			});
+			if (anyMode && scope === "No one") banners.push({ level: "info", key: COPY.enforcePrivilegedOnlyCause, muted: true });
 		}
 
 		if (!anyMode) {

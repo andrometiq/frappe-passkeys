@@ -49,9 +49,11 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
-- Passkey Settings counts who a policy covers when the form opens or on **Recalculate**, not in a
+- Passkey Settings counts who a policy covers when the form opens or on **Count again**, not in a
   background job: the count shows at once, even with the workers down or busy, and saving never runs
   it. **Not counted yet**, the two daily jobs and the form's preview endpoints are gone.
+- The count's **Recalculate** button is now **Count again**, and when only System Managers are
+  covered, a line under the count says 'Always require a passkey from System Managers' is why.
 - Saving Passkey Settings no longer opens a dialog that repeats the form's warnings; the warnings stay
   on the form while you edit.
 - The Activity Log subject for a skips reset is now "Passkey skips reset by …" (it was "Passkey grace
