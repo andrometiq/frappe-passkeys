@@ -29,6 +29,28 @@ const ensure_desk_access = (user) =>
 		return null;
 	});
 
+// WCAG relative luminance and contrast of two computed CSS colours.
+const channels = (css) => css.match(/[\d.]+/g).map(Number);
+const luminance = (css) => {
+	const [r, g, b] = channels(css).slice(0, 3).map((v) => {
+		const c = v / 255;
+		return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+	const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+	return (high + 0.05) / (low + 0.05);
+};
+// The first opaque background behind an element.
+const background = (node) => {
+	for (; node; node = node.parentElement) {
+		const color = getComputedStyle(node).backgroundColor;
+		if (channels(color)[3] !== 0) return color;
+	}
+	return "rgb(255, 255, 255)";
+};
+
 chromium_only("passkey action-confirmation — password fallback", () => {
 	before(() => {
 		cy.login(USER, PW());
@@ -103,6 +125,30 @@ chromium_only("passkey action-confirmation — password fallback", () => {
 				expect(red, "the message is red").to.be.greaterThan(Math.max(green, blue) + 60);
 			});
 		cy.get(".passkey-confirm-pw").should("have.attr", "aria-invalid", "true").type("{esc}");
+	});
+
+	it("keeps the wrong-password red readable in dark mode", () => {
+		cy.login(FALLBACK_USER, FALLBACK_PW);
+		cy.call(SEED_NUDGE, { declines: 0, last_shown: null, opt_out: 1 });
+		cy.visit_desk(FALLBACK_USER);
+		cy.get('html[data-passkeys-nudge-evaluated="true"]', { timeout: 20000 });
+		cy.window().its("frappe.session.user").should("eq", FALLBACK_USER);
+		cy.document().then((doc) => { doc.documentElement.dataset.theme = "dark"; });
+		cy.intercept("POST", "**/api/method/passkeys.confirm.reauth_password").as("reauthPassword");
+		cy.window().then((win) => {
+			win.frappe.passkeys.call(PROBE, { token: "PF-dark" }).catch(() => {}); // cancelled below
+		});
+		cy.get(".passkey-confirm-pw").should("be.visible").type("not-the-password", { delay: 0 });
+		cy.get(".passkey-confirm-pwgo").click();
+		cy.wait("@reauthPassword");
+		// WCAG 1.4.3: text at least 4.5:1 against the dialog; 1.4.11: the field's border at least 3:1.
+		cy.get(".modal.show .passkey-confirm-msg").should("have.class", "passkey-confirm-msg--error").and(($box) => {
+			expect(contrast(getComputedStyle($box[0]).color, background($box[0])), "message contrast").to.be.at.least(4.5);
+		});
+		cy.get(".passkey-confirm-pw").should("have.attr", "aria-invalid", "true").and(($field) => {
+			expect(contrast(getComputedStyle($field[0]).borderTopColor, background($field[0].parentElement)),
+				"border contrast").to.be.at.least(3);
+		}).type("{esc}");
 	});
 
 	it("closing the dialog while the password is checked cancels: a wrong one opens nothing, a right one runs nothing", () => {
