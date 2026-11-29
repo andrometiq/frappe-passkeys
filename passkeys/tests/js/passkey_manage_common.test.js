@@ -624,14 +624,14 @@ test("settingsBanners: Block+Notify incapable policy warns; report-only preview 
 	const preview = b.find((x) => x.key === M.COPY.enforcePreview);
 	assert.ok(preview && preview.level === "info");
 	assert.deepStrictEqual(preview.args, [7, "2026-10-20T10:00:00"]);
-	assert.strictEqual(preview.action, "recalculate");
+	assert.strictEqual(preview.action, "recount");
 });
 
 test("settingsBanners: no count before the form has fetched one; a zero count shows with Count again", () => {
 	const doc = { login_with_passkey: 1, passkey_enforce_scope: "All users" };
 	assert.ok(!M.settingsBanners(doc, {}).some((x) => x.key === M.COPY.enforcePreview), "nothing before the form has fetched the context");
 	const counted = M.settingsBanners(doc, { enforcementPreview: { count: 0, computed_at: "2026-10-20T10:00:00" } }).find((x) => x.key === M.COPY.enforcePreview);
-	assert.deepStrictEqual(counted, { level: "info", key: M.COPY.enforcePreview, args: [0, "2026-10-20T10:00:00"], action: "recalculate" });
+	assert.deepStrictEqual(counted, { level: "info", key: M.COPY.enforcePreview, args: [0, "2026-10-20T10:00:00"], action: "recount" });
 });
 
 test("settingsBanners: with No one plus System Managers, the count names the System Managers box", () => {
@@ -1031,7 +1031,7 @@ test(`RP ID confirm waits for blur or save, and asks once (${changedRpId || "bla
 	frm.doc.passkey_rp_id = "new.example";
 	handlers.passkey_rp_id(frm);
 	assert.strictEqual(warns.length, 0, "typing never raises the confirm");
-	assert.strictEqual(timers.length, 1, "it only queues the background count");
+	assert.strictEqual(timers.length, 1, "it only queues the debounced count");
 	frm.doc.passkey_rp_id = "example.com";
 	// Typed but not yet debounced into the doc: blur commits the input's text first.
 	typed = changedRpId;
@@ -1212,6 +1212,46 @@ test("Count again re-reads the saved count", () => {
 	assert.strictEqual(calls[0].method, SETTINGS_API + "get_settings_context");
 	calls[0].callback({ message: { enforcement_preview: { count: 5, computed_at: "2026-10-20 10:05:00" } } });
 	assert.match(countBanner().textContent, /yet: 5\. They'll be asked to add one\. Counted at 2026-10-20 10:05:00\./);
+});
+
+test("after a save the old policy's count is gone until the new count lands", () => {
+	const calls = [];
+	let handlers;
+	const context = {
+		frappe: {
+			ui: { form: { on: (_, value) => { handlers = value; } } },
+			boot: { passkeys: {} },
+			passkeys_manage_common: M,
+			passkeys_common: require("../../public/js/passkey_common.bundle.js"),
+			call: (options) => { calls.push(options); },
+			datetime: { str_to_user: (value) => value },
+		},
+		window: { location: { hostname: "example.com", origin: "https://example.com" } },
+		document: { createElement: fakeElement },
+		__: (text) => text,
+		$: (button) => button,
+	};
+	require("node:vm").createContext(context);
+	require("node:vm").runInContext(require("node:fs").readFileSync(
+		require.resolve("../../public/js/passkey_settings.js"), "utf8"
+	), context);
+	const mount = fakeElement("div");
+	const frm = {
+		doc: { modified: "2026-10-20 10:00:00", login_with_passkey: 1, passkey_enforce_scope: "All users" },
+		layout: { wrapper: { get: () => mount } },
+		get_field: () => null,
+		_passkey_settings_context: { enforcement_preview: { count: 3, computed_at: "2026-10-20 10:00:00" }, stale_passkeys: 2 },
+	};
+	const countBanner = () => frm._passkey_banner_host.children
+		.find((banner) => banner.textContent.startsWith("People this policy covers"));
+	handlers.after_save(frm);
+	// Frappe refreshes the form after after_save: the paint before the recount lands.
+	context.paintBanners(frm);
+	assert.strictEqual(countBanner(), undefined, "the count of the policy before the save is not shown");
+	assert.strictEqual(frm._passkey_settings_context.stale_passkeys, 2, "the rest of the context stays");
+	context.fetchSettingsContext(frm);
+	calls.pop().callback({ message: { enforcement_preview: { count: 250, computed_at: "2026-10-20 10:05:00" } } });
+	assert.match(countBanner().textContent, /yet: 250\./);
 });
 
 test("an unsaved enforcement choice is counted in one request, then shown", () => {

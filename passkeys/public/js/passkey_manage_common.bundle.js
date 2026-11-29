@@ -442,7 +442,7 @@
 				level: "info",
 				key: COPY.enforcePreview,
 				args: [preview.count, preview.computed_at],
-				action: "recalculate",
+				action: "recount",
 			});
 			if (anyMode && scope === "No one") banners.push({ level: "info", key: COPY.enforcePrivilegedOnlyCause, muted: true });
 		}

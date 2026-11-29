@@ -88,16 +88,17 @@ unaffected: the prompt is a post-login interstitial, not the boundary.
 | **Days between prompts** (`passkey_nudge_cooldown_days`) | 30 | Minimum days between those prompts. |
 | **Conditional Create** (`passkey_conditional_create`) | On | Lets the browser silently create a passkey after a password login when the platform supports it (no dialog). The server only allows this off a **password**-seeded fresh-login window. The owner still gets the "passkey added" email; it says their browser saved the passkey after a password sign-in. Off: the server refuses it, and only the explicit nudge/enroll flow creates passkeys. |
 
-While **Also require a passkey from** isn't *No one*, or System Managers are always included, and a login
-mode is on, the form shows how many covered people have no passkey yet, and when that was counted:
-it counts when the form opens and when you select **Count again**; when only System Managers are
-covered, a line under it says **Always require a passkey from System Managers** is why. Changing
-**Also require a passkey from**, **Roles**, **Always require a passkey from System Managers**, a login
-mode, or the RP ID or origins counts that unsaved choice a second after you stop changing it: the
-form shows **Counting who will be affected…**, then how many people the change covers who don't have
-a passkey yet. Saving never runs or waits for this count. If it fails or has no answer within about
-30 seconds, the form says **We couldn't count who this change affects. Click Count again to retry.**
-instead of a number. Each count is one database query, about 0.1 s on a 20,000-user test site.
+While **Also require a passkey from** isn't *No one*, or System Managers are always included, and a
+login mode is on, the form shows how many covered people have no passkey yet, and when that was
+counted: it counts when the form opens, after each save, and when you select **Count again**; when
+only System Managers are covered, a line under it says **Always require a passkey from System
+Managers** is why. Changing **Also require a passkey from**, **Roles**, **Always require a passkey
+from System Managers**, a login mode, or the RP ID or origins counts that unsaved choice a second
+after you stop changing it: the form shows **Counting who will be affected…**, then how many people
+the change covers who don't have a passkey yet. The save itself never runs or waits for a count. If
+it fails or has no answer within about 30 seconds, the form says **We couldn't count who this change
+affects. Click Count again to retry.** instead of a number. Each count is one database query, about
+0.1 s on a 20,000-user test site (MariaDB 11.8).
 
 For sites upgrading from before 15.0.0, the migration maps the old enrollment policy and scope
 to these settings. Non-enforcing policies also turn off **Always require a passkey from System

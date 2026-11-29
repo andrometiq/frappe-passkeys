@@ -29,6 +29,8 @@ frappe.ui.form.on("Passkey Settings", {
 	after_save: function (frm) {
 		if (!hasPasskeyScripts()) return;
 		frm._passkey_rpid_suggestion = null;
+		// The count was for the policy before the save; refresh recounts.
+		if (frm._passkey_settings_context) delete frm._passkey_settings_context.enforcement_preview;
 	},
 	// Repaint on any knob change so the banners stay live before save; the inputs the
 	// enforcement count reads also recount the unsaved choice.
@@ -458,7 +460,7 @@ function paintBanners(frm) {
 			? linkedBanner(bannerEl(bn.level), __(bn.key), bn.link)
 			: bannerEl(bn.level, M.format(__(bn.key), bn.args || []));
 		if (bn.muted) banner.classList.add("text-muted");
-		if (bn.action === "recalculate" || bn.action === "recount_draft") {
+		if (bn.action === "recount" || bn.action === "recount_draft") {
 			var button = settingsElement("button", "btn btn-xs btn-default ml-2", __("Count again"));
 			button.type = "button";
 			button.addEventListener("click", function () {
