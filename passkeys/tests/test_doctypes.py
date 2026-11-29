@@ -263,17 +263,24 @@ class TestWebAuthnCredential(PasskeyTestCase):
 		)
 
 	def _use(self, name: str, sign_count: int) -> None:
-		"""One verified use of the passkey, recorded as a sign-in records it."""
-		with patch.object(frappe.local, "request_ip", "203.0.113.7", create=True):
+		"""One verified use of the passkey, recorded as a sign-in records it. The address is
+		restored, never deleted: later code (an Activity Log insert, say) reads it."""
+		previous = getattr(frappe.local, "request_ip", None)
+		frappe.local.request_ip = "203.0.113.7"
+		try:
 			ceremony.advance_credential(
 				name, frappe._dict(new_sign_count=sign_count, backup_state=True), values={"uv_initialized": 1}
 			)
+		finally:
+			frappe.local.request_ip = previous
 
 	def _save_from_form(self, opened: str, **changes) -> None:
-		"""Post the document back as the Desk form does: the JSON it loaded, with the user's edits."""
+		"""Post the document back as the Desk form does: the JSON it loaded, with the user's edits,
+		in a request's response (savedocs appends the saved document to its ``docs``)."""
 		from frappe.desk.form.save import savedocs
 
-		savedocs(json.dumps({**json.loads(opened), **changes}), "Save")
+		with patch.object(frappe.local, "response", frappe._dict(docs=[])):
+			savedocs(json.dumps({**json.loads(opened), **changes}), "Save")
 
 	def test_a_form_opened_before_the_passkeys_latest_use_still_saves(self):
 		"""The app's writes after a use don't change ``modified``, so core lets the stale form save;
