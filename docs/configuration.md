@@ -140,7 +140,7 @@ levers below go from least to most drastic. Pick the narrowest one that fits.
    recorded in the Activity Log ([Operations](operations.md#monitoring-the-risk-events)).
 4. **Adjust scope or roles.** If a whole non-privileged group is caught wrongly,
    set **Require a passkey from** to *Selected roles* and list **Roles**.
-   This takes effect on the next login. System Managers stay in scope while
+   This takes effect on the next sign-in. System Managers stay covered while
    *Always require a passkey from System Managers* is on.
 5. **If no System Manager can reach Desk,** follow
    [No System Manager can sign in](recovery.md#no-system-manager-can-sign-in). Lifting the

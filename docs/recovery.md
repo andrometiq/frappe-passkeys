@@ -55,7 +55,7 @@ If no System Manager can sign in, go to
 - **Exempt a user from the enrollment prompt.** Open the user's **User** form →
   **Passkeys** section, click **Exempt from the passkey requirement** and confirm. **Reset
   skips** in the same section gives them their **Skips allowed** budget again.
-  **Remove the exemption** puts them back in scope. These buttons show while
+  **Remove the exemption** makes them covered again. These buttons show while
   a passkey is required from someone.
 
 Once the user is back in, they enroll a replacement from **User → Passkeys** or

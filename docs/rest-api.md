@@ -377,10 +377,10 @@ permit password sign-in or change a passkey-only switch without a passkey grant.
   (`"shown"` / `"declined"` / `"opt_out"`) into per-user cadence state. `shown` counts toward the
   prompt cap (send it only after the prompt renders) and `opt_out` stops future prompts, so the
   cadence depends on both. Rate limit: 30 / 3600 s / user.
-- **`passkeys.passkey.record_enforcement`** — records `"defer"` or `"incapable"`. A defer consumes
-  at most one grace login per user/session, atomically across tabs/workers, while the server's
-  current verdict allows grace. Events from exempt, out-of-scope, or already-enrolled users
-  leave enforcement state unchanged. Incapability alerts require the applicable Block + Notify
+- **`passkeys.passkey.record_enforcement`** — records `"defer"` or `"incapable"`. A defer spends
+  at most one skip per user/session, atomically across tabs/workers, while the server's
+  current verdict allows skips. Events from users who are exempt, not covered, or already have a
+  passkey leave enforcement state unchanged. Incapability alerts require the applicable Block + Notify
   Admin policy. Rate limit: 30 / 3600 s / user.
 - **`passkeys.passkey.get_app_translations`** (`GET`) — the app's i18n catalog, for
   rendering the shipped copy on v15/v16 pages. Responses are never cached (`private, no-store`
