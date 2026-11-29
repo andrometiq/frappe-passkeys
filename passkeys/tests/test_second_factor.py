@@ -123,6 +123,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 	def _enroll(self, user, seed="sf") -> SoftAuthenticator:
 		sign_in(user)
 		state.set_sudo_window(frappe.session.sid, {"user": user, "seeded_by": "password"}, ttl=600)
+		self._request("/api/method/passkeys.api.registration.begin_registration")
 		begun = registration.begin_registration(flow="explicit")
 		auth = SoftAuthenticator(seed=f"{seed}-{self._ip}")
 		credential = auth.registration(

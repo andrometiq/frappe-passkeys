@@ -85,6 +85,7 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		index (`credential_id_sha256`)."""
 		sign_in(user)
 		state.set_sudo_window(frappe.session.sid, {"user": user, "seeded_by": "password"}, ttl=600)
+		self._request("/api/method/passkeys.api.registration.begin_registration")
 		begun = registration.begin_registration(flow="explicit")
 		auth = SoftAuthenticator(seed=f"{seed}-{self._ip}")
 		credential = auth.registration(
@@ -632,38 +633,15 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 					self.assertIsInstance(rejected.exception.__cause__, failure_class)
 		track_verify_failure.assert_not_called()
 
-	def test_begin_login_refuses_a_foreign_request_origin(self):
-		"""Cross-site origin: a request whose Origin is not in the configured
-		origins fails closed at begin (host-mismatch diagnosability)."""
-		# reset the request after us so the foreign Origin never leaks onto
-		# frappe.local.request into a later test (same discipline as the
-		# host-mismatch test below — never rely on lucky test ordering).
-		self.addCleanup(set_request, method="POST", path="/api/method/passkeys.passkey.begin_login")
-		set_request(
-			method="POST",
-			path="/api/method/passkeys.passkey.begin_login",
-			headers=[("Origin", "https://evil.example.net")],
-		)
-		frappe.local.cookie_manager = CookieManager()
-		frappe.local.request_ip = frappe.generate_hash(length=12)
-		frappe.local.form_dict = frappe._dict()
-		with self.assertRaises(frappe.AuthenticationError):
-			passkey.begin_login()
-
 	def test_host_mismatch_diagnostic_survives_the_refusal_rollback(self):
-		"""The host-mismatch Error Log row outlives the rollback core gives a POST that raised:
-		it waits in core's deferred-insert queue and lands from there."""
-		# reset the request after us so the foreign Origin never leaks into a later
-		# test's _enroll (which begins a registration without re-setting the request).
+		"""A begin whose Origin is not a configured origin fails closed, and its host-mismatch
+		Error Log row outlives the rollback core gives a POST that raised: it waits in core's
+		deferred-insert queue and lands from there."""
+		# reset the request after us so the foreign Origin never leaks into a later test or module
 		self.addCleanup(set_request, method="POST", path="/api/method/passkeys.passkey.begin_login")
-		set_request(
-			method="POST",
-			path="/api/method/passkeys.passkey.begin_login",
-			headers=[("Origin", "https://evil.example.net")],
+		self._request(
+			"/api/method/passkeys.passkey.begin_login", headers=[("Origin", "https://evil.example.net")]
 		)
-		frappe.local.cookie_manager = CookieManager()
-		frappe.local.request_ip = frappe.generate_hash(length=12)
-		frappe.local.form_dict = frappe._dict()
 		with deferred_error_logs("passkeys: request host not in configured origins") as records:
 			with self.assertRaises(frappe.AuthenticationError):
 				passkey.begin_login()
