@@ -13,37 +13,7 @@ const USER = "Administrator";
 const PW = () => Cypress.env("adminPassword") || "admin";
 const CLEAR_SUDO = "passkeys.tests.ui_test_helpers.clear_sudo_window";
 
-const visit_user_passkeys = () => {
-	cy.visit_desk(USER);
-	cy.window().its("cur_frm.doc.name", { timeout: 20000 }).should("eq", USER);
-	cy.document().then((doc) => {
-		// The Passkeys section lives in the Settings tab now (right after the password
-		// area), not the Connections tab.
-		const tabs = Array.from(doc.querySelectorAll("a, button, [role='tab']"));
-		const tab = tabs.find(
-			(el) =>
-				(el.textContent || "").trim() === "Settings" ||
-				el.getAttribute("href") === "#user-settings_tab" ||
-				el.getAttribute("data-target") === "#user-settings_tab" ||
-				el.getAttribute("data-bs-target") === "#user-settings_tab" ||
-				el.getAttribute("aria-controls") === "user-settings_tab"
-		);
-		expect(tab, "Settings tab").to.exist;
-		tab.click();
-	});
-	cy.get("#user-settings_tab", { timeout: 20000 }).should("be.visible");
-	// The "Passkeys" section is collapsible and renders collapsed by default
-	// (install.py marks the Section Break collapsible: 1). Expand it — only if it is
-	// currently collapsed — so its cards become visible; the toggle handler lives on
-	// the section head.
-	cy.get("#user-settings_tab [data-fieldname='passkeys_section'] .section-head", {
-		timeout: 20000,
-	}).then(($head) => {
-		if ($head.hasClass("collapsed")) {
-			cy.wrap($head).click();
-		}
-	});
-};
+const visit_user_passkeys = () => cy.open_user_passkeys(USER);
 
 const own_passkey_root = () => cy.get(".passkey-cards-root:visible", { timeout: 20000 }).last();
 
