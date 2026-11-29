@@ -108,7 +108,7 @@ chromium_only("registration serialization fallback", () => {
 		cy.login(USER, PW());
 		cy.purge_server_passkeys(USER);
 		cy.clear_virtual_credentials();
-		cy.clear_user_rate_limits(USER);
+		cy.clear_rate_limits();
 		cy.call(SEED_NUDGE, { declines: 0, last_shown: null, opt_out: 0 });
 	});
 

@@ -252,102 +252,16 @@ def purge_passkeys(user: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-def clear_registration_rate_limit(user: str) -> dict:
-	"""Clear the test-setup registration throttles for ``user``.
-
-	Cypress specs call the real registration ceremony many times while seeding
-	fixtures. The production limit is still tested below the API layer; this helper
-	only keeps repeated local UI-suite runs from depending on Redis TTL expiry."""
+def clear_rate_limits() -> dict:
+	"""Clear every passkeys throttle on this test site: the app's per-user, per-address (IPv6
+	/64) and password-failure counters, and core's ``@rate_limit`` counters for app endpoints
+	(``rl:passkeys.*`` on every line). Specs call it at setup so a rerun on the same bench never
+	waits on a Redis TTL. The limits themselves are covered by the server tests."""
 	_guard()
 	from passkeys import state
 
-	for method in ("begin_registration", "verify_registration"):
-		state.clear_counter(f"{state.RATE_LIMIT_PREFIX}{method}:{user}")
-	return {"ok": 1}
-
-
-# Every app endpoint that self-limits per session user via state.rate_limit_user.
-# Kept in sync with the rate_limit_user call sites (grep the tree); clearing the
-# whole set in test setup makes UI specs immune to per-user budget exhaustion no
-# matter which endpoint a suite+rerun happens to fill.
-_USER_RATE_LIMITED_ENDPOINTS = (
-	"begin_registration",
-	"verify_registration",
-	"list_credentials",
-	"rename_credential",
-	"delete_credential",
-	"get_user_enforcement_admin",
-	"set_user_exemption",
-	"reset_enforcement_grace",
-	"begin_confirmation",
-	"verify_confirmation",
-	"reauth_password",
-	"get_signal_data",
-	"record_nudge",
-	"record_enforcement",
-	"get_resolved_rp_id",
-	"get_security_posture",
-)
-
-
-@frappe.whitelist(methods=["POST"])
-def clear_user_rate_limits(user: str) -> dict:
-	"""Reset every app-owned per-user throttle for ``user`` (see
-	``_USER_RATE_LIMITED_ENDPOINTS``).
-
-	App endpoints self-limit per session user (e.g. ``delete_credential`` 10/hr,
-	``record_nudge`` 30/hr, ``reauth_password`` 5/5min — the counters live in
-	``state.rate_limit_user``). A single suite run fires each a handful of times for
-	Administrator; across a full suite AND same-hour reruns the shared per-user
-	budget fills, and a late call 429s — a card never disappears, a nudge-record
-	assertion times out. Clearing the whole set in a spec's ``before()``/
-	``beforeEach`` makes it immune regardless of which endpoint the accumulation
-	happens to trip. The production limits stay covered in server tests; this only
-	keeps repeated same-user UI runs from depending on Redis TTL expiry."""
-	_guard()
-	from passkeys import state
-
-	for method in _USER_RATE_LIMITED_ENDPOINTS:
-		state.clear_counter(f"{state.RATE_LIMIT_PREFIX}{method}:{user}")
-	return {"ok": 1}
-
-
-@frappe.whitelist(methods=["POST"])
-def clear_password_failures(user: str) -> dict:
-	"""Clear the app-owned password-oracle throttle for ``user``.
-
-	UI specs that intentionally exercise wrong-password or interrupted password
-	step-up paths run repeatedly on a shared bench. The production throttle remains
-	covered in server tests; this helper keeps setup from depending on Redis TTLs."""
-	_guard()
-	from passkeys import state
-
-	state.clear_password_failures(user)
-	return {"ok": 1}
-
-
-@frappe.whitelist(methods=["POST"])
-def clear_guest_ceremony_rate_limit() -> dict:
-	"""Clear frappe's IP-keyed ``@rate_limit`` counters for the guest passkey
-	ceremony endpoints (``begin_login`` and ``get_app_translations`` at 30/min/IP,
-	and ``verify_login`` at 10/min/IP).
-
-	Every Cypress spec runs from the same CI runner IP against one shared bench,
-	and each login-page visit fires ``begin_login`` (button-config channel) plus
-	``get_app_translations``; across the suite that shared-IP 60s window fills
-	up, so a spec that runs late (``passkey_uv_setup`` is #18 of 19) 429s on
-	``begin_login`` and the step-up dialog never opens. The production limits stay
-	covered in server tests (``test_login_api``); this only keeps repeated
-	same-IP UI runs from depending on Redis TTL expiry. Wildcard-clears every
-	identity, so it is robust to how the proxy presents the client IP."""
-	_guard()
-
-	for method in (
-		"passkeys.passkey.begin_login",
-		"passkeys.passkey.verify_login",
-		"passkeys.passkey.get_app_translations",
-	):
-		frappe.cache.delete_keys(f"rl:{method}:")
+	for prefix in (state.RATE_LIMIT_PREFIX, state.PASSWORD_FAILURE_PREFIX, "rl:passkeys."):
+		frappe.cache.delete_keys(prefix)
 	return {"ok": 1}
 
 

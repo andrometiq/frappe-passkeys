@@ -15,7 +15,7 @@ chromium_only("passkey login degradation", () => {
 		cy.login(USER, PW());
 		cy.visit_desk(USER);
 		cy.setup_passkey_settings();
-		cy.clear_guest_ceremony_rate_limit(); // clean IP ceremony budget for this spec
+		cy.clear_rate_limits(); // clean IP ceremony budget for this spec
 		cy.call("logout");
 	});
 

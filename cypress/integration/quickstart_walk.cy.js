@@ -29,8 +29,7 @@ chromium_only("Quickstart walk", { baseUrl: ORIGIN }, () => {
 			previous_host_name = r.message.previous;
 		});
 		cy.purge_server_passkeys(USER);
-		cy.clear_registration_rate_limit(USER);
-		cy.clear_guest_ceremony_rate_limit();
+		cy.clear_rate_limits();
 	});
 
 	after(() => {

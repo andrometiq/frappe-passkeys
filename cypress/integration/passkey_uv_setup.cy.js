@@ -25,11 +25,10 @@ chromium_only("passkey uv-setup step-up", () => {
 		cy.login("Administrator", ADMIN_PW());
 		cy.visit_desk("Administrator");
 		cy.call("passkeys.tests.ui_test_helpers.make_uv_uninitialized", { user: USER });
-		cy.clear_password_failures(USER);
 		// This spec runs late in the suite; the shared CI runner IP has been hitting
-		// the 30/min guest begin_login limit across earlier specs. Reset it (while still
-		// authed) so the step-up ceremony below starts with a fresh budget instead of 429ing.
-		cy.call("passkeys.tests.ui_test_helpers.clear_guest_ceremony_rate_limit");
+		// the 30/min guest begin_login limit across earlier specs. Reset the throttles (while
+		// still authed) so the step-up ceremony below starts with a fresh budget instead of 429ing.
+		cy.clear_rate_limits();
 		cy.call("logout");
 	});
 

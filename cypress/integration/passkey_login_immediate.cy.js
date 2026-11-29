@@ -54,7 +54,7 @@ immediate_only("passkey sign-in with immediate UI mode", () => {
 		cy.login(USER, PW());
 		cy.visit_desk(USER);
 		cy.setup_passkey_settings();
-		cy.clear_guest_ceremony_rate_limit();
+		cy.clear_rate_limits();
 		cy.purge_server_passkeys(USER);
 		cy.register_passkey(USER, PW());
 	});

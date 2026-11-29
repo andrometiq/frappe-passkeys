@@ -22,7 +22,7 @@ chromium_only("passkey guest i18n", () => {
 		cy.login(USER, PW());
 		cy.visit_desk(USER);
 		cy.setup_passkey_settings();
-		cy.clear_guest_ceremony_rate_limit();
+		cy.clear_rate_limits();
 		cy.call(SET, { source: SOURCE, translated: LABEL, language: "de" }).then((res) => {
 			const message = res.message !== undefined ? res.message : res;
 			translationName = message.name;

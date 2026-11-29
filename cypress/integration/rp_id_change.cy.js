@@ -16,8 +16,7 @@ describe("passkeys after an RP ID change", () => {
 		original_rp = site.hostname;
 		cy.login(USER, PW());
 		cy.setup_passkey_settings();
-		cy.clear_user_rate_limits(USER);
-		cy.clear_password_failures(USER);
+		cy.clear_rate_limits();
 		cy.purge_server_passkeys(USER);
 		cy.call("passkeys.tests.fake_webauthn.enroll", {
 			user: USER,

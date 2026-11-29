@@ -59,7 +59,7 @@ describe("server session isolation", () => {
 		// Return the shared-IP guest ceremony budget this spec's /login visits
 		// consume, so suite-order neighbours never inherit a drained window.
 		cy.login(USER, PW());
-		cy.call("passkeys.tests.ui_test_helpers.clear_guest_ceremony_rate_limit");
+		cy.clear_rate_limits();
 	});
 
 	after(() => {
@@ -123,7 +123,7 @@ describe("server session isolation", () => {
 describe("cy.call CSRF freshness", () => {
 	before(() => {
 		cy.login(USER, PW());
-		cy.call("passkeys.tests.ui_test_helpers.clear_guest_ceremony_rate_limit");
+		cy.clear_rate_limits();
 	});
 
 	after(() => {

@@ -75,7 +75,7 @@ chromium_only("passkey conditional-UI login", () => {
 		// 30/60s, verify_login 10/60s) across earlier specs. Reset them (while still
 		// authed) so this spec's login ceremonies start with a fresh budget instead
 		// of 429ing.
-		cy.call("passkeys.tests.ui_test_helpers.clear_guest_ceremony_rate_limit");
+		cy.clear_rate_limits();
 	});
 
 	after(() => {

@@ -16,7 +16,7 @@ chromium_only("passkey login retry recovery", () => {
 		cy.login(USER, PW());
 		cy.visit_desk(USER);
 		cy.setup_passkey_settings();
-		cy.clear_guest_ceremony_rate_limit();
+		cy.clear_rate_limits();
 		cy.purge_server_passkeys(USER);
 		cy.register_passkey(USER, PW());
 	});
@@ -24,7 +24,7 @@ chromium_only("passkey login retry recovery", () => {
 	beforeEach(() => {
 		cy.login(USER, PW());
 		cy.setup_passkey_settings();
-		cy.clear_guest_ceremony_rate_limit();
+		cy.clear_rate_limits();
 	});
 
 	after(() => {

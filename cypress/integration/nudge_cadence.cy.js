@@ -41,7 +41,7 @@ chromium_only("passkey enrollment nudge — cadence", () => {
 		// Each test fires record_nudge (shown/declined/opt_out); across a full
 		// suite + reruns the 30/hr/user budget fills and record_nudge 429s. Start
 		// each test from a clean per-user budget.
-		cy.clear_user_rate_limits(USER);
+		cy.clear_rate_limits();
 		cy.call(SEED_NUDGE, { declines: 0, last_shown: null, opt_out: 0 });
 	});
 

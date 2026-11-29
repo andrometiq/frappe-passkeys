@@ -267,6 +267,24 @@ class FakeWebAuthnTestModeTest(IntegrationTestCase):
 			"a test helper is guest-callable and is not a documented exception",
 		)
 
+	def test_rate_limit_reset_clears_every_app_throttle_and_nothing_else(self):
+		user = "passkey-test-throttle@example.com"
+		cleared = [
+			state.RATE_LIMIT_PREFIX + f"set_passkey_only_login:{user}",
+			state.RATE_LIMIT_PREFIX + "passkeys.passkey.begin_login:2001:db8::/64",
+			state.PASSWORD_FAILURE_PREFIX + user,
+			"rl:passkeys.passkey.complete_uv_setup:203.0.113.9",
+		]
+		kept = ["rl:frappe.auth.get_logged_user:203.0.113.9", state.CEREMONY_PREFIX + "throttle-probe"]
+		for name in cleared + kept:
+			frappe.cache.set(frappe.cache.make_key(name), 1, ex=60)
+			self.addCleanup(frappe.cache.delete, frappe.cache.make_key(name))
+		self.assertEqual(frappe.cache.exists(*cleared, *kept), len(cleared + kept))
+
+		ui_test_helpers.clear_rate_limits()
+		self.assertEqual([name for name in cleared if frappe.cache.exists(name)], [])
+		self.assertEqual([name for name in kept if frappe.cache.exists(name)], kept)
+
 	def test_otp_code_helper_checks_guard_before_reading_cache(self):
 		with (
 			patch.object(ui_test_helpers, "_guard", side_effect=frappe.PermissionError),

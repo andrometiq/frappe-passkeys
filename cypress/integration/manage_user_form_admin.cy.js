@@ -52,7 +52,7 @@ chromium_only("passkey management — another user's User form", () => {
 	beforeEach(() => {
 		cy.login(ADMIN, PW());
 		cy.visit_desk(ADMIN);
-		cy.clear_user_rate_limits(ADMIN);
+		cy.clear_rate_limits();
 	});
 
 	after(() => {
