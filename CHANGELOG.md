@@ -22,6 +22,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
+- A closed or timed-out passkey prompt on the sign-in page is shown in neutral grey, not red
+  (`LOGIN_STATES.cancelled.tone` is now `neutral`, painted as `.passkey-status--neutral`), and points at
+  the other ways to sign in on the page. A closed prompt on the portal says no passkey was added.
 - The **Notify on Password Fallback** setting is now **Notify on OTP Fallback** and shows only where
   the OTP fallback can be used; it always meant that email.
 - After a sign-in with a phone (QR code), portal pages now offer "Add a passkey to this device", as

@@ -335,6 +335,9 @@ test("two quick clicks during an in-flight begin send one begin_login and open W
 
 test("every failed click prepares the next ceremony, so the next click opens WebAuthn without a begin", async () => {
 	primeConditional();
+	const status = global.document.getElementById("passkey-login-status");
+	const statusText = fakeEl();
+	status.querySelector = (selector) => (selector === ".passkey-status__text" ? statusText : fakeEl());
 	const begins = [];
 	global.fetch = function () { const d = deferred(); begins.push(d); return d.promise; };
 	const gets = [];
@@ -349,6 +352,8 @@ test("every failed click prepares the next ceremony, so the next click opens Web
 
 	mod.onButtonClick(); // fresh state: get() fails at once and the failure prepares the next one
 	await tick();
+	assert.strictEqual(statusText.textContent, C.LOGIN_STATES.cancelled.text);
+	assert.strictEqual(status.className, "passkey-status passkey-status--neutral", "a closed prompt is not painted as an error");
 	assert.strictEqual(gets.length, 1);
 	assert.strictEqual(begins.length, 1, "the visible failure started one background begin");
 

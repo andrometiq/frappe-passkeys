@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 08:16+0553\n"
-"PO-Revision-Date: 2026-11-29 08:16+0553\n"
+"POT-Creation-Date: 2026-11-29 08:20+0553\n"
+"PO-Revision-Date: 2026-11-29 08:20+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:164
+#: passkeys/public/js/passkey_manage_common.bundle.js:163
 msgid "'Device cannot create a passkey' is 'Block + Notify Admin': users on devices that cannot create a passkey (and cannot use a phone) will be blocked rather than nudged."
 msgstr ""
 
@@ -24,7 +24,7 @@ msgstr ""
 msgid "'Device cannot create a passkey' is 'Block + Notify Admin': users on devices that cannot create a passkey (and cannot use a phone) will be blocked rather than nudged. Prefer 'Degrade to Nudge' if any users may be on older devices."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:161
+#: passkeys/public/js/passkey_manage_common.bundle.js:160
 msgid "'Require a passkey from' is 'Selected roles' but no roles are listed, so it applies to nobody. Add the roles to require, or switch to 'All users'."
 msgstr ""
 
@@ -192,7 +192,7 @@ msgstr ""
 msgid "Add a passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:89
+#: passkeys/public/js/passkey_manage_common.bundle.js:90
 msgid "Add a passkey and skip the password next time — sign in with your fingerprint, face, or screen lock instead."
 msgstr ""
 
@@ -204,11 +204,11 @@ msgstr ""
 msgid "Add a passkey for this site"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:95
+#: passkeys/public/js/passkey_manage_common.bundle.js:96
 msgid "Add a passkey to this device"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:131
+#: passkeys/public/js/passkey_manage_common.bundle.js:130
 msgid "Add at least two passkeys that work on this site before turning off password sign-in."
 msgstr ""
 
@@ -457,7 +457,7 @@ msgstr ""
 msgid "Changing passwordless login needs a confirmation engine. See docs/custom-ui.md."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:134
+#: passkeys/public/js/passkey_manage_common.bundle.js:133
 msgid "Changing the RP ID invalidates every existing passkey made for the current RP ID: they stop working on this site until it is changed back."
 msgstr ""
 
@@ -583,7 +583,7 @@ msgstr ""
 msgid "Confirming it's you…"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:110
+#: passkeys/public/js/passkey_manage_common.bundle.js:109
 msgid "Contact administrator"
 msgstr ""
 
@@ -656,7 +656,7 @@ msgstr ""
 msgid "Couldn't rename the passkey."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:94
+#: passkeys/public/js/passkey_manage_common.bundle.js:95
 msgid "Couldn't save your choice — please try again."
 msgstr ""
 
@@ -664,7 +664,7 @@ msgstr ""
 msgid "Couldn't start confirmation."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:124
+#: passkeys/public/js/passkey_manage_common.bundle.js:123
 msgid "Couldn't update enforcement for this user — please try again."
 msgstr ""
 
@@ -673,12 +673,12 @@ msgstr ""
 msgid "Couldn't use a passkey — sign in another way."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:169
+#: passkeys/public/js/passkey_manage_common.bundle.js:168
 msgid "Counting who will be affected…"
 msgstr ""
 
 #: passkeys/public/js/passkey_manage_common.bundle.js:56
-#: passkeys/public/js/passkey_manage_common.bundle.js:91
+#: passkeys/public/js/passkey_manage_common.bundle.js:92
 msgid "Create a passkey"
 msgstr ""
 
@@ -761,7 +761,7 @@ msgstr ""
 msgid "Display and telemetry only, never policy; all-zeros tolerated"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:93
+#: passkeys/public/js/passkey_manage_common.bundle.js:94
 msgid "Don't ask again"
 msgstr ""
 
@@ -835,15 +835,15 @@ msgstr ""
 msgid "Exempt"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:117
+#: passkeys/public/js/passkey_manage_common.bundle.js:116
 msgid "Exempt from enforcement"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:113
+#: passkeys/public/js/passkey_manage_common.bundle.js:112
 msgid "Exempt from passkey enforcement"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:122
+#: passkeys/public/js/passkey_manage_common.bundle.js:121
 #, python-brace-format
 msgid "Exemption removed — {0} is enforced again."
 msgstr ""
@@ -877,12 +877,12 @@ msgstr ""
 msgid "For example: My phone, Work laptop"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:116
+#: passkeys/public/js/passkey_manage_common.bundle.js:115
 #, python-brace-format
 msgid "Grace logins used: {0} of {1} ({2} remaining)."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:123
+#: passkeys/public/js/passkey_manage_common.bundle.js:122
 #, python-brace-format
 msgid "Grace reset — {0} sign-ins to enroll before it blocks."
 msgstr ""
@@ -926,7 +926,7 @@ msgstr ""
 msgid "How many times the dismissible enrollment prompt may appear before it stops. Applies to Everyone else set to Nudge, to in-scope users before Starting on, and to devices that cannot create a passkey under Degrade to Nudge."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:105
+#: passkeys/public/js/passkey_manage_common.bundle.js:104
 msgid "I can't set one up here"
 msgstr ""
 
@@ -938,11 +938,11 @@ msgstr ""
 msgid "Impossible passkey backup state."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:119
+#: passkeys/public/js/passkey_manage_common.bundle.js:118
 msgid "In scope — already has a passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:118
+#: passkeys/public/js/passkey_manage_common.bundle.js:117
 msgid "In scope — must enroll a passkey"
 msgstr ""
 
@@ -1128,7 +1128,7 @@ msgstr ""
 msgid "No RP ID resolves for this site, so no passkey can sign in here and passkey requirements are paused."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:136
+#: passkeys/public/js/passkey_manage_common.bundle.js:135
 #, python-brace-format
 msgid "No Relying Party ID can be resolved, so passkeys cannot be enabled and sign-in will fail. Fix it one of two ways: set host_name in the site config (site_config.json) to this site's domain, or enter a bare host name like {0} in Passkey RP ID on the Relying Party tab. If you just set host_name, wait a minute and save again."
 msgstr ""
@@ -1156,8 +1156,12 @@ msgstr ""
 msgid "No passkey login mode is on, so every sign-in uses another method."
 msgstr ""
 
+#: passkeys/public/js/passkey_manage_common.bundle.js:86
+msgid "No passkey was added — the prompt was closed."
+msgstr ""
+
 #: passkeys/public/js/passkey_common.bundle.js:452
-msgid "No passkey was used — you can try again or sign in another way."
+msgid "No passkey was used. Try again, or use one of the other ways to sign in on this page."
 msgstr ""
 
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:131
@@ -1182,15 +1186,15 @@ msgstr ""
 msgid "None of this site's origins is inside the RP ID {0}, so passkey requirements are paused."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:168
+#: passkeys/public/js/passkey_manage_common.bundle.js:167
 msgid "Not counted yet"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:120
+#: passkeys/public/js/passkey_manage_common.bundle.js:119
 msgid "Not in enforcement scope"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:92
+#: passkeys/public/js/passkey_manage_common.bundle.js:93
 msgid "Not now"
 msgstr ""
 
@@ -1385,7 +1389,7 @@ msgstr ""
 msgid "Passkey disabled: {0}"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:112
+#: passkeys/public/js/passkey_manage_common.bundle.js:111
 msgid "Passkey enrollment enforcement"
 msgstr ""
 
@@ -1440,7 +1444,7 @@ msgstr ""
 msgid "Passkey second factor is not available."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:145
+#: passkeys/public/js/passkey_manage_common.bundle.js:144
 msgid "Passkey second factor needs core two-factor authentication enabled first."
 msgstr ""
 
@@ -1527,7 +1531,7 @@ msgstr ""
 msgid "Passkeys are off on this site: none of its origins is inside the RP ID."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:155
+#: passkeys/public/js/passkey_manage_common.bundle.js:154
 #, python-brace-format
 msgid "Passkeys are off. To turn them on, follow the {0}."
 msgstr ""
@@ -1597,7 +1601,7 @@ msgstr ""
 msgid "Password login is allowed, Passkey as Second Factor is on, and Administrator has no enabled passkey. The per-user passwordless flag does not apply to Administrator."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:150
+#: passkeys/public/js/passkey_manage_common.bundle.js:149
 msgid "Password login is disabled site-wide, so passkey second factor can never run for password logins."
 msgstr ""
 
@@ -1638,7 +1642,7 @@ msgstr ""
 msgid "Passwordless login is on."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:126
+#: passkeys/public/js/passkey_manage_common.bundle.js:125
 msgid "Passwordless login only"
 msgstr ""
 
@@ -1647,7 +1651,7 @@ msgid "Please verify it's you to confirm this action."
 msgstr ""
 
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:187
-#: passkeys/public/js/passkey_manage_common.bundle.js:158
+#: passkeys/public/js/passkey_manage_common.bundle.js:157
 msgid "Privileged users (System Manager) are outside passkey enforcement. Administrators are the accounts attackers target first — industry practice enforces them first."
 msgstr ""
 
@@ -1662,7 +1666,7 @@ msgstr ""
 msgid "Public Key"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:156
+#: passkeys/public/js/passkey_manage_common.bundle.js:155
 msgid "Quickstart"
 msgstr ""
 
@@ -1716,12 +1720,12 @@ msgstr ""
 msgid "Relying Party"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:104
+#: passkeys/public/js/passkey_manage_common.bundle.js:103
 #, python-brace-format
 msgid "Remind me later (sign-ins left: {0})"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:114
+#: passkeys/public/js/passkey_manage_common.bundle.js:113
 msgid "Remove enforcement exemption"
 msgstr ""
 
@@ -1787,7 +1791,7 @@ msgstr ""
 msgid "Require a passkey from the users you want covered, then set 'Passwordless login only' for them."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:115
+#: passkeys/public/js/passkey_manage_common.bundle.js:114
 msgid "Reset grace logins"
 msgstr ""
 
@@ -1872,7 +1876,7 @@ msgstr ""
 msgid "Set the Passkey RP ID to cover this site's address, or set host_name back. Passkeys made for another RP ID stay unusable."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:100
+#: passkeys/public/js/passkey_manage_common.bundle.js:99
 msgid "Set up a passkey to continue"
 msgstr ""
 
@@ -1881,7 +1885,7 @@ msgstr ""
 msgid "Sign Count"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:87
+#: passkeys/public/js/passkey_manage_common.bundle.js:88
 msgid "Sign in faster next time"
 msgstr ""
 
@@ -1890,7 +1894,7 @@ msgstr ""
 msgid "Sign in with a passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:109
+#: passkeys/public/js/passkey_manage_common.bundle.js:108
 msgid "Sign out"
 msgstr ""
 
@@ -1969,7 +1973,7 @@ msgid "That passkey didn't confirm it's you. Try again, or use your password."
 msgstr ""
 
 #: passkeys/public/js/passkey_common.bundle.js:457
-msgid "That passkey didn't work here — it may have been removed. Sign in another way."
+msgid "That passkey didn't work here — it may have been removed. Sign in another way on this page, then add a new passkey."
 msgstr ""
 
 #: passkeys/passkey.py:470
@@ -2046,11 +2050,11 @@ msgstr ""
 msgid "The passkeys app needs Frappe {0} or later on this line; this site runs {1}."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:142
+#: passkeys/public/js/passkey_manage_common.bundle.js:141
 msgid "The resolved RP ID / origins do not match this site's current host — passkey sign-in will fail here until this is corrected."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:167
+#: passkeys/public/js/passkey_manage_common.bundle.js:166
 #, python-brace-format
 msgid "The saved policy would require a passkey from {0} in-scope user(s) who do not have one yet. Counted at {1}."
 msgstr ""
@@ -2102,7 +2106,7 @@ msgstr ""
 msgid "This browser can't create passkeys."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:153
+#: passkeys/public/js/passkey_manage_common.bundle.js:152
 #, python-brace-format
 msgid "This change would leave {0} passwordless-only user(s) with no way to sign in. Clear their passwordless-only flag first."
 msgstr ""
@@ -2189,7 +2193,7 @@ msgstr ""
 msgid "This site's address {0} isn't covered by the RP ID {1}. Passkeys work only at: {2}."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:171
+#: passkeys/public/js/passkey_manage_common.bundle.js:170
 #, python-brace-format
 msgid "This unsaved change would require a passkey from {0} user(s) who do not have one yet."
 msgstr ""
@@ -2224,7 +2228,7 @@ msgstr ""
 msgid "Trusted App Origins"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:108
+#: passkeys/public/js/passkey_manage_common.bundle.js:107
 msgid "Try passkey setup again"
 msgstr ""
 
@@ -2236,7 +2240,7 @@ msgstr ""
 msgid "Turn off 'Login with email link' in System Settings."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:128
+#: passkeys/public/js/passkey_manage_common.bundle.js:127
 msgid "Turn off password sign-in for your account. Needs at least two passkeys so a lost device never locks you out."
 msgstr ""
 
@@ -2276,7 +2280,7 @@ msgstr ""
 msgid "Turn on passwordless login?"
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:147
+#: passkeys/public/js/passkey_manage_common.bundle.js:146
 msgid "Turning off change notifications removes the main safeguard against a hijacked session silently adding a passkey."
 msgstr ""
 
@@ -2431,11 +2435,11 @@ msgstr ""
 msgid "We confirmed it's you, but the action still didn't go through — please try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:172
+#: passkeys/public/js/passkey_manage_common.bundle.js:171
 msgid "We couldn't count who will be affected. Check the user list before saving."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:107
+#: passkeys/public/js/passkey_manage_common.bundle.js:106
 msgid "We've let your administrator know. Please contact them to finish signing in."
 msgstr ""
 
@@ -2530,7 +2534,7 @@ msgstr ""
 msgid "Your browser saved a passkey “{0}” for your account on {1}{2} after you signed in with your password. Next time you can sign in with it. If you didn't just sign in, remove it on your My Passkeys page{3} and change your password."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:102
+#: passkeys/public/js/passkey_manage_common.bundle.js:101
 msgid "Your organization requires a passkey to keep signing in. It only takes a moment — use your fingerprint, face, screen lock, or a security key."
 msgstr ""
 
@@ -2683,7 +2687,7 @@ msgstr ""
 msgid "{0} is not a passkeys credential export."
 msgstr ""
 
-#: passkeys/public/js/passkey_manage_common.bundle.js:121
+#: passkeys/public/js/passkey_manage_common.bundle.js:120
 #, python-brace-format
 msgid "{0} is now exempt from passkey enforcement."
 msgstr ""

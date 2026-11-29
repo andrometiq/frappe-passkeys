@@ -22,18 +22,25 @@ test("loginStatusView: every state maps to copy + tone; unknown ⇒ idle", () =>
 	assert.strictEqual(C.loginStatusView("success").tone, "success");
 	assert.strictEqual(C.loginStatusView("success").terminal, true);
 	assert.strictEqual(C.loginStatusView("success").text, "You're in — taking you through…");
-	assert.strictEqual(C.loginStatusView("cancelled").tone, "error");
 	assert.strictEqual(C.loginStatusView("failed").tone, "error");
 	// unknown name falls back to the idle view object
 	assert.strictEqual(C.loginStatusView("does-not-exist"), C.loginStatusView("idle"));
 });
 
-test("every error state names a route out (no dead-ends, no humor)", () => {
-	["cancelled", "unsupported", "failed"].forEach((s) => {
+test("every failure state names a route out (no dead-ends, no humor)", () => {
+	["cancelled", "removed", "unsupported", "failed"].forEach((s) => {
 		const v = C.loginStatusView(s);
-		assert.strictEqual(v.tone, "error");
+		assert.strictEqual(v.tone, s === "cancelled" ? "neutral" : "error");
 		assert.match(v.text, /passkey|password|another way|sign in/i, s + " must offer a way out");
 	});
+});
+
+test("a closed prompt is neutral, not an error, and points at the other ways in on the page", () => {
+	const v = C.loginStatusView("cancelled");
+	assert.strictEqual(v.tone, "neutral");
+	assert.strictEqual(v.text, "No passkey was used. Try again, or use one of the other ways to sign in on this page.");
+	assert.strictEqual(C.loginStatusView("removed").text,
+		"That passkey didn't work here — it may have been removed. Sign in another way on this page, then add a new passkey.");
 });
 
 // ---------------------------------------------------------- staged transitions

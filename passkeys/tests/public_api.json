@@ -187,6 +187,7 @@
     ".passkey-stale-note",
     ".passkey-status",
     ".passkey-status--error",
+    ".passkey-status--neutral",
     ".passkey-status--progress",
     ".passkey-status--success",
     ".passkey-status__icon",

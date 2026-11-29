@@ -75,7 +75,7 @@ chromium_only("passkey login accessibility", () => {
 		// visible failure state is version-agnostic and always assertable.
 		cy.get("#passkey-login-status")
 			.should("be.visible")
-			.and("have.class", "passkey-status--error")
+			.and("have.class", "passkey-status--neutral")
 			.and("contain", "No passkey was used");
 		cy.get("#login_email").should("be.visible");
 		cy.focused().should("have.id", "passkey-login-btn");

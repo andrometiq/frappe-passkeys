@@ -83,6 +83,7 @@
 		// friendly ceremony errors
 		addExpired: N_("That took too long — please try again."),
 		addFailed: N_("Couldn't add a passkey — please try again."),
+		addCancelled: N_("No passkey was added — the prompt was closed."),
 		// nudge
 		nudgeTitle: N_("Sign in faster next time"),
 		nudgeBody:
@@ -93,9 +94,7 @@
 		nudgeNever: N_("Don't ask again"),
 		nudgeSaveFailed: N_("Couldn't save your choice — please try again."),
 		upsellTitle: N_("Add a passkey to this device"),
-		upsellBody:
-			N_("You just signed in from another device. Add a passkey here to sign in " +
-			"directly next time."),
+		upsellBody: N_("You just signed in from another device. Add a passkey here to sign in directly next time."),
 		// enforcement interstitial (guilt-free copy, per the FIDO no-dark-patterns guidance)
 		enforceTitle: N_("Set up a passkey to continue"),
 		enforceBody:

@@ -326,7 +326,7 @@
 			onResult(true);
 		}, function (err) {
 			// A closed device prompt is no failure; the headless message is already translated.
-			if (err && err.code === "user_cancelled") status("");
+			if (err && err.code === "user_cancelled") status(t(M.COPY.addCancelled), "pending");
 			else status((err && err.message) || t(M.COPY.addFailed), "error");
 			onResult(false);
 		});

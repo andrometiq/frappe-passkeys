@@ -37,7 +37,8 @@
 }
 
 /* The passkey login status (idle → waiting → verifying → success / failure), painted
- * with Frappe's tokens so it follows the theme and dark mode. */
+ * with Frappe's tokens so it follows the theme and dark mode. .passkey-status--neutral (a closed
+ * prompt) keeps this base grey. */
 .passkey-status {
 	display: flex;
 	align-items: center;

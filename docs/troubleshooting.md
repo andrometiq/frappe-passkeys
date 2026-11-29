@@ -4,7 +4,7 @@ Find the message you see. Each one says what it means and what to do.
 
 ## Signing in
 
-### No passkey was used — you can try again or sign in another way.
+### No passkey was used. Try again, or use one of the other ways to sign in on this page.
 
 The passkey prompt closed without one: it was cancelled or timed out, or this device has no passkey
 for this site.
@@ -13,7 +13,7 @@ Try again. Is your passkey on your phone? Pick the phone option in the prompt an
 In Chrome, the first try may show only the passkeys saved on this device; the next one has the phone
 option. No passkey yet? Sign in with your password and [add one](using-passkeys.md#add-a-passkey).
 
-### That passkey didn't work here — it may have been removed. Sign in another way.
+### That passkey didn't work here — it may have been removed. Sign in another way on this page, then add a new passkey.
 
 The site doesn't know this passkey any more, usually because it was removed from **My Passkeys**.
 Your device still offers it.

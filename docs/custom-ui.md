@@ -488,7 +488,7 @@ empty ID list still signals that list. Map `CredentialNotForThisSite` to
 
 **Login button + status** (`passkey_login.bundle.js`): `.btn-passkey-login`,
 `.passkey-glyph`, `.passkey-label`, and the status line `.passkey-status`
-(`--progress` / `--success` / `--error` tone modifiers, `__icon` / `__text` parts).
+(`--progress` / `--success` / `--neutral` / `--error` tone modifiers, `__icon` / `__text` parts).
 
 **Nudge banner**: `#passkey-portal-nudge` (`alert alert-info`).
 

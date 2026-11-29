@@ -449,12 +449,12 @@
 		},
 		success: { text: N_("You're in — taking you through…"), tone: "success", visible: true, terminal: true },
 		cancelled: {
-			text: N_("No passkey was used — you can try again or sign in another way."),
-			tone: "error", visible: true, terminal: true,
+			text: N_("No passkey was used. Try again, or use one of the other ways to sign in on this page."),
+			tone: "neutral", visible: true, terminal: true,
 		},
 		// Enumeration-safe: "didn't work here", never "isn't registered".
 		removed: {
-			text: N_("That passkey didn't work here — it may have been removed. Sign in another way."),
+			text: N_("That passkey didn't work here — it may have been removed. Sign in another way on this page, then add a new passkey."),
 			tone: "error", visible: true, terminal: true,
 		},
 		stale: { text: N_("This passkey was made for another address and doesn't work on this site."), tone: "error", visible: true, terminal: true },

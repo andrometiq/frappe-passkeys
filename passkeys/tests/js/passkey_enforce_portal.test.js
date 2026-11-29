@@ -199,8 +199,8 @@ test("portal add: a closed device prompt is not reported as a failure; other fai
 	try {
 		const cancelled = clickGateAdd(rejection("user_cancelled", "Passkey creation was cancelled."));
 		await tick();
-		assert.strictEqual(cancelled.line().textContent, "", "nothing is reported for a closed prompt");
-		assert.strictEqual(cancelled.line().hidden, true);
+		assert.strictEqual(cancelled.line().textContent, "No passkey was added — the prompt was closed.", "a closed prompt says so, not as a failure");
+		assert.strictEqual(cancelled.line().getAttribute("role"), "status");
 		assert.strictEqual(cancelled.overlay.parentNode, global.document.body, "the gate stays open");
 		const expired = clickGateAdd(rejection("add_expired", C.CEREMONY_EXPIRED_MESSAGE));
 		await tick();
