@@ -171,7 +171,23 @@ test("portal enforce: the blocking gate's escape is labelled by what it does und
 	assert.strictEqual(contact.textContent, M.COPY.enforceContactAdmin);
 	contact.click();
 	assert.strictEqual(global.document.body.children.length, 1, "Block + Notify Admin keeps the gate up");
-	assert.ok(findNode(global.document.body, (n) => n.textContent === M.COPY.enforceBlockedNotice), "the admin-notified notice is shown");
+	assert.ok(findNode(global.document.body, (n) => n.textContent === "We've recorded that you can't set up a passkey on this device. Ask your administrator what to do next, or try again on a device with a fingerprint, face or screen lock."),
+		"the notice claims no delivery and says what to do next");
+	assert.ok(findNode(global.document.body, (n) => n.tagName === "H4" && n.textContent === "Ask your administrator for help"));
+	assert.ok(findButton(global.document.body, (b) => b.textContent === "Try again"));
+});
+
+test("portal enforce: the required prompt's body says whether it can still be put off", () => {
+	const body = (blocking) => {
+		global.document = makeDoc();
+		mod.showEnforceModal({ enforcement: { incapable_policy: "degrade" } }, { blocking, graceRemaining: 2 });
+		return global.document.body;
+	};
+	const open = body(false);
+	assert.ok(findNode(open, (n) => n.tagName === "H4" && n.textContent === "Add a passkey to your account"));
+	assert.ok(findNode(open, (n) => /Once your skips run out, this request can't be put off\.$/.test(n.textContent)));
+	assert.ok(findButton(open, (b) => b.textContent === "Remind me later (skips left: 2)"));
+	assert.ok(findNode(body(true), (n) => /^Your organization requires a passkey, and this request can't be put off\./.test(n.textContent)));
 });
 
 // The gate's CTA with frappe.passkeys.headless.register stubbed to settle as `outcome` does.

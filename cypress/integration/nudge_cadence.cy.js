@@ -51,7 +51,7 @@ chromium_only("passkey enrollment nudge — cadence", () => {
 		cy.get(".modal-dialog", { timeout: 20000 }).should("be.visible");
 		cy.get(".modal-dialog .modal-title").should("contain.text", "Sign in faster next time");
 		cy.get(".modal-dialog").within(() => {
-			cy.contains("Create a passkey").should("exist");
+			cy.contains("Add a passkey").should("exist");
 			cy.contains("Not now").should("exist");
 			cy.contains("Don't ask again").should("exist");
 		});

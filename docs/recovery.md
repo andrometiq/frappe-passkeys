@@ -53,9 +53,9 @@ If no System Manager can sign in, go to
   every passkey cannot clear it themselves. Clearing it does not create a password;
   the user signs in with whatever other method their account already has.
 - **Exempt a user from the enrollment prompt.** Open the user's **User** form →
-  **Passkeys** section, and click **Exempt from passkey enforcement**. **Reset grace
-  logins** in the same section gives them their **Grace sign-ins** budget again.
-  **Remove enforcement exemption** puts them back in scope. These buttons show while
+  **Passkeys** section, and click **Exempt from the passkey requirement**. **Reset
+  skips** in the same section gives them their **Skips allowed** budget again.
+  **Remove the exemption** puts them back in scope. These buttons show while
   a passkey is required from someone.
 
 Once the user is back in, they enroll a replacement from **User → Passkeys** or
@@ -133,13 +133,13 @@ secret first (step 5). Then disable its passkeys, run
 
 ## The enrollment prompt blocks a user
 
-Symptom: after sign-in, "Set up a passkey to continue" will not go away. This is a
+Symptom: after sign-in, "Add a passkey to your account" will not go away. This is a
 prompt after login, not a failed sign-in.
 
 1. Help the user enroll on a capable device or with a security key.
-2. If they need more time, **Reset grace logins** on their **User → Passkeys**
+2. If they need more time, **Reset skips** on their **User → Passkeys**
    section. A budget of zero still gives no deferral.
-3. If they cannot enroll, **Exempt from passkey enforcement**. Remove the exemption
+3. If they cannot enroll, **Exempt from the passkey requirement**. Remove the exemption
    once they have enrolled.
 
 If every System Manager is stuck in the prompt, see
@@ -187,7 +187,7 @@ an Error Log; requests to an untrusted host can still produce a host-mismatch er
    disabled ones; flagged rows remain for individual review. Usual owner notifications apply.
    Bulk removal is refused while the site has no operational RP; fix that first.
 4. The user enrolls a new passkey and tests a fresh sign-in. If enforcement grace was already
-   spent, use **Reset grace logins** or a temporary per-user exemption. If no sign-in method
+   spent, use **Reset skips** or a temporary per-user exemption. If no sign-in method
    survives, use [site-wide password-disable recovery](#password-login-is-disabled-site-wide);
    if no manager can get in, [recover one manager](#no-system-manager-can-sign-in) first.
 

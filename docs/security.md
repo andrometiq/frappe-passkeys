@@ -207,7 +207,7 @@ against a determined administrator, who can do the same from their own session. 
 - **App endpoints.** Registering, renaming or removing a passkey, the passkey-only switch, a
   confirmation or password re-auth, a `@passkey_protected` action, the nudge and enforcement events,
   bulk stale removal, and the per-user exemption and grace reset refuse with `ImpersonatedSessionRefused` (403), before
-  any rate limit, so the session never spends the user's budgets, prompts or grace logins.
+  any rate limit, so the session never spends the user's budgets, prompts or skips.
 - **The passkey DocTypes.** WebAuthn Credential, WebAuthn User Handle, Passkey Settings and Passkey
   Enforcement Role refuse the session in their controllers, with the same error, on insert, save,
   delete (the Passkey Settings Single included), rename (`validate_rename=false` included) and, on

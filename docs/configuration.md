@@ -77,12 +77,12 @@ unaffected: the prompt is a post-login interstitial, not the boundary.
 
 | Field | Default | What it does / consequence of changing it |
 |---|---|---|
-| **Require a passkey from** (`passkey_enforce_scope`) | No one | *No one*, *Selected roles*, or *All users*. In-scope users must enroll after signing in, after grace sign-ins. |
+| **Require a passkey from** (`passkey_enforce_scope`) | No one | *No one*, *Selected roles*, or *All users*. People covered are asked to add a passkey right after they sign in, and can put it off until their skips run out. Their password still signs them in. |
 | **Roles** (`passkey_enforce_roles`) | *empty* | Shown when scope is *Selected roles*. A user is in scope if they hold **any** of these roles. |
 | **Always require a passkey from System Managers** (`passkey_enforce_privileged_always`) | On | Adds System Managers (and Administrator) to the scope above, whatever it is. Hidden when scope is *All users*, because they are already included. Turning it off under *Selected roles* warns. A per-user exemption still wins. |
 | **Starting on** (`passkey_enforce_after`) | *blank* | Blank means immediately. Until this date, in-scope users are nudged instead of required. A past date is immediate. Shown when scope is not *No one*, or System Managers are always included. |
 | **Everyone else** (`passkey_everyone_else`) | Nudge | Users outside the scope: *Nudge* (a dismissible prompt, capped below) or *Off* (nothing). Hidden when scope is *All users*. The exempt marker takes this rung too. |
-| **Grace sign-ins** (`passkey_enforce_grace_logins`) | 3 | How many more sign-ins an in-scope user may defer the enrollment prompt before it becomes blocking. A defer can consume at most one grace login per session, even if the endpoint is retried or multiple tabs render the prompt. `0` blocks immediately. Shown under **When a passkey is required**. |
+| **Skips allowed** (`passkey_enforce_grace_logins`) | 3 | How many sign-ins someone covered can put off the request (“Remind me later”, or closing it) before it can't be put off. A sign-in spends at most one skip, even if the endpoint is retried or multiple tabs render the prompt. `0` means it can't be put off from the first sign-in. Under *Degrade to Nudge*, “I can't set one up here” still lets them past it. Shown under **When a passkey is required**. |
 | **Device cannot create a passkey** (`passkey_enforce_incapable`) | Degrade to Nudge | What to do when a device genuinely cannot create a passkey (no platform authenticator and no cross-device option). *Degrade to Nudge* uses the ordinary opt-out, prompt cap and cooldown on both Desk and portal, and never locks the device out; *Block + Notify Admin* keeps prompting and records a risk event instead. |
 | **Maximum prompts per user** (`passkey_nudge_max_prompts`) | 3 | How many times the dismissible prompt may appear. Applies to *Everyone else* = Nudge, to in-scope users before **Starting on**, and to incapable devices under *Degrade to Nudge*. Counters are server-side per user (a three-browser user gets 3 prompts total, not 9). |
 | **Days between prompts** (`passkey_nudge_cooldown_days`) | 30 | Minimum days between those prompts. |
@@ -128,12 +128,12 @@ levers below go from least to most drastic. Pick the narrowest one that fits.
 2. **Exempt this one user (one click).** Open the user's **User** form → the
    **Passkeys** section (System Managers see it on anyone's form). While a passkey
    is required from someone, it shows two admin actions; click **Exempt
-   from passkey enforcement**. The exemption is stored per user by the app, not as a role,
+   from the passkey requirement**. The exemption is stored per user by the app, not as a role,
    so a Role Profile cannot undo it. The user takes the **Everyone else** rung immediately,
    including a `System Manager` covered by *Always require a passkey from System Managers*.
-   **Remove enforcement exemption** reverses it. There is no role-wide exemption setting.
-3. **Give them more grace logins.** In the same section, **Reset grace logins**
-   restores the user's full deferral budget (the *Grace sign-ins* count) so the
+   **Remove the exemption** reverses it. There is no role-wide exemption setting.
+3. **Give them more skips.** In the same section, **Reset skips**
+   restores the user's full number of skips (the *Skips allowed* count) so the
    interstitial goes back to "Remind me later" instead of blocking. Use it to buy a
    capable-but-not-right-now user time to enroll. Each exemption, removal and grace reset is
    recorded in the Activity Log ([Operations](operations.md#monitoring-the-risk-events)).
@@ -290,7 +290,7 @@ All five integer settings require values within these inclusive ranges when save
 | --- | --- | --- |
 | Maximum Passkeys per User | 1–100 | Allows many devices while bounding credential lists. |
 | Maximum prompts per user | 0–100 | Keeps dismissible prompting finite and practical. |
-| Grace sign-ins | 0–100 | Allows a staged rollout without an effectively unlimited grace budget. |
+| Skips allowed | 0–100 | Allows a staged rollout without an effectively unlimited number of skips. |
 | Days between prompts | 0–365 | Allows up to annual reminders. |
 | Re-authentication Window (Seconds) | 1–3600 | Limits reuse of fresh authentication to one hour. |
 

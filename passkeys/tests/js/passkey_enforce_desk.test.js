@@ -120,6 +120,7 @@ function makeDialogClass() {
 	Dialog.prototype.add_custom_action = function (label, fn, cssClass) {
 		footerButton(this, label, fn, "btn btn-secondary btn-sm " + (cssClass || ""));
 	};
+	Dialog.prototype.set_title = function (title) { this.title = title; };
 	Dialog.prototype.show = function () { this.shown = true; this.hidden = false; this.showCount = (this.showCount || 0) + 1; };
 	// Bootstrap fires hide.bs.modal, then hidden.bs.modal once the modal is gone. Like
 	// Bootstrap 4, hide() is a no-op while a show transition is running.
@@ -254,9 +255,26 @@ test("desk enforce: the blocking gate's escape is labelled by what it does under
 	assert.strictEqual(contact.textContent, M.COPY.enforceContactAdmin);
 	contact.click();
 	assert.strictEqual(notify.hidden, false, "Block + Notify Admin keeps the gate up");
-	assert.ok(findNode(notify._body, (n) => n.textContent === M.COPY.enforceBlockedNotice), "the admin-notified notice is shown");
+	assert.strictEqual(notify.title, "Ask your administrator for help", "the title no longer says to set one up to continue");
+	assert.ok(findNode(notify._body, (n) => n.textContent === "We've recorded that you can't set up a passkey on this device. Ask your administrator what to do next, or try again on a device with a fingerprint, face or screen lock."),
+		"the notice claims no delivery and says what to do next");
+	assert.strictEqual(notify._primary.textContent, "Try again");
 	const signOuts = notify._footer.children.filter((b) => b.textContent === M.COPY.enforceSignOut);
 	assert.strictEqual(signOuts.length, 1, "exactly one Sign out button after Contact administrator");
+});
+
+test("desk enforce: the required prompt's body says whether it can still be put off", () => {
+	Dialog.instances.length = 0;
+	mod.showEnforceDialog({}, { blocking: false, graceRemaining: 2 });
+	const later = Dialog.instances.at(-1);
+	assert.strictEqual(later.opts.title, "Add a passkey to your account");
+	assert.ok(findNode(later._body, (n) => n.textContent === "Your organization requires a passkey. It only takes a moment: use your fingerprint, face, screen lock or a security key. Once your skips run out, this request can't be put off."));
+	assert.ok(findButton(later._footer, (b) => b.textContent === "Remind me later (skips left: 2)"));
+	assert.strictEqual(later._primary.textContent, "Add a passkey");
+	later._acted = true; // closing it here is not the user's skip
+	mod.showEnforceDialog({ enforcement: { incapable_policy: "degrade" } }, { blocking: true, graceRemaining: 0 });
+	const blocking = Dialog.instances.at(-1);
+	assert.ok(findNode(blocking._body, (n) => n.textContent === "Your organization requires a passkey, and this request can't be put off. It only takes a moment: use your fingerprint, face, screen lock or a security key."));
 });
 
 test("desk enforce: a blocking gate stays closed once the user takes an exit", () => {

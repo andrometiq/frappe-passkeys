@@ -53,7 +53,7 @@ Frappe v15, v16, and develop.
 
 - **Enrollment nudges and enforcement.** Prompt users without a passkey to create one, with a
   prompt cap and a cooldown. Or require enrollment from nobody, from selected roles, or from
-  everyone — System Managers can stay required on their own — with grace sign-ins before the
+  everyone — System Managers can stay required on their own — with skips before the
   prompt blocks. Phone and QR enrollment is always offered.
 
 - **Self-service management.** Users add, rename, and remove their passkeys at `/passkeys`, and can

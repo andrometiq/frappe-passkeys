@@ -162,7 +162,7 @@
   },
   {
    "default": "No one",
-   "description": "In-scope users must enroll after signing in. This is a post-login prompt with grace sign-ins, never a server-side login block.",
+   "description": "People covered are asked to add a passkey right after they sign in; their password still signs them in. Once their skips run out, the request can't be put off, though under Degrade to Nudge “I can't set one up here” still lets them past it.",
    "fieldname": "passkey_enforce_scope",
    "fieldtype": "Select",
    "label": "Require a passkey from",
@@ -208,14 +208,14 @@
   },
   {
    "default": "3",
-   "description": "How many more sign-ins an in-scope user may defer the enrollment prompt before it becomes blocking. Covers brand-new users' first session; 0 blocks immediately.",
+   "description": "How many sign-ins someone covered can put off the request, with “Remind me later” or by closing it (one skip per sign-in). 0 = it can't be put off, though under Degrade to Nudge “I can't set one up here” still lets them past it.",
    "fieldname": "passkey_enforce_grace_logins",
    "fieldtype": "Int",
-   "label": "Grace sign-ins"
+   "label": "Skips allowed"
   },
   {
    "default": "Degrade to Nudge",
-   "description": "What to do when a device genuinely cannot create a passkey (no platform authenticator and no cross-device option). Degrade to Nudge never locks the device out; Block + Notify Admin keeps prompting and records a risk event instead.",
+   "description": "For someone whose device can't make a passkey and who can't use a phone instead. Degrade to Nudge: they're let in and reminded later; nobody is locked out. Block + Notify Admin: they can't get past the request on that device, and System Managers are emailed.",
    "fieldname": "passkey_enforce_incapable",
    "fieldtype": "Select",
    "label": "Device cannot create a passkey",
@@ -324,7 +324,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-29 12:00:00.000000",
+ "modified": "2026-11-29 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Passkeys",
  "name": "Passkey Settings",

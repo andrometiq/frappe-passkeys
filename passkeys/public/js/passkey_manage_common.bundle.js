@@ -34,7 +34,7 @@
 
 	var NUDGE_EVENTS = { SHOWN: "shown", DECLINED: "declined", OPT_OUT: "opt_out" };
 
-	// DEFER spends one grace login; INCAPABLE reports a device that cannot create a passkey.
+	// DEFER spends one skip; INCAPABLE reports a device that cannot create a passkey.
 	var ENFORCE_EVENTS = { DEFER: "defer", INCAPABLE: "incapable" };
 
 	// Set by the login bundle after a cross-device (QR) sign-in.
@@ -87,38 +87,37 @@
 		// nudge
 		nudgeTitle: N_("Sign in faster next time"),
 		nudgeBody: N_("Add a passkey and skip the password next time — sign in with your fingerprint, face, or screen lock instead."),
-		nudgeCta: N_("Create a passkey"),
+		nudgeCta: N_("Add a passkey"),
 		nudgeLater: N_("Not now"),
 		nudgeNever: N_("Don't ask again"),
 		nudgeSaveFailed: N_("Couldn't save your choice — please try again."),
 		upsellTitle: N_("Add a passkey to this device"),
 		upsellBody: N_("You just signed in from another device. Add a passkey here to sign in directly next time."),
 		// enforcement interstitial (guilt-free copy, per the FIDO no-dark-patterns guidance)
-		enforceTitle: N_("Set up a passkey to continue"),
-		enforceBody:
-			N_("Your organization requires a passkey to keep signing in. It only takes a " +
-			"moment — use your fingerprint, face, screen lock, or a security key."),
-		enforceRemindLater: N_("Remind me later (sign-ins left: {0})"),
+		enforceTitle: N_("Add a passkey to your account"),
+		enforceBody: N_("Your organization requires a passkey. It only takes a moment: use your fingerprint, face, screen lock or a security key. Once your skips run out, this request can't be put off."),
+		enforceBodyBlocking: N_("Your organization requires a passkey, and this request can't be put off. It only takes a moment: use your fingerprint, face, screen lock or a security key."),
+		enforceRemindLater: N_("Remind me later (skips left: {0})"),
 		enforceCantSetUp: N_("I can't set one up here"),
-		enforceBlockedNotice:
-			N_("We've let your administrator know. Please contact them to finish signing in."),
-		enforceRetry: N_("Try passkey setup again"),
+		enforceBlockedTitle: N_("Ask your administrator for help"),
+		enforceBlockedNotice: N_("We've recorded that you can't set up a passkey on this device. Ask your administrator what to do next, or try again on a device with a fingerprint, face or screen lock."),
+		enforceRetry: N_("Try again"),
 		enforceSignOut: N_("Sign out"),
 		enforceContactAdmin: N_("Contact administrator"),
 		// admin enforcement-recovery (User-form Passkeys section, System-Manager-only)
-		enforceAdminHeading: N_("Passkey enrollment enforcement"),
-		enforceAdminExempt: N_("Exempt from passkey enforcement"),
-		enforceAdminUnexempt: N_("Remove enforcement exemption"),
-		enforceAdminReset: N_("Reset grace logins"),
-		enforceAdminGrace: N_("Grace logins used: {0} of {1} ({2} remaining)."),
-		enforceAdminStateExempt: N_("Exempt from enforcement"),
-		enforceAdminStateEnforced: N_("In scope — must enroll a passkey"),
-		enforceAdminStateSatisfied: N_("In scope — already has a passkey"),
-		enforceAdminStateNotScope: N_("Not in enforcement scope"),
-		enforceAdminExemptDone: N_("{0} is now exempt from passkey enforcement."),
-		enforceAdminUnexemptDone: N_("Exemption removed — {0} is enforced again."),
-		enforceAdminResetDone: N_("Grace reset — {0} sign-ins to enroll before it blocks."),
-		enforceAdminFailed: N_("Couldn't update enforcement for this user — please try again."),
+		enforceAdminHeading: N_("Passkey requirement"),
+		enforceAdminExempt: N_("Exempt from the passkey requirement"),
+		enforceAdminUnexempt: N_("Remove the exemption"),
+		enforceAdminReset: N_("Reset skips"),
+		enforceAdminGrace: N_("Skips used: {0} of {1} ({2} left)."),
+		enforceAdminStateExempt: N_("Exempt: no passkey needed"),
+		enforceAdminStateEnforced: N_("Passkey required, not added yet"),
+		enforceAdminStateSatisfied: N_("Passkey required, added"),
+		enforceAdminStateNotScope: N_("Passkey not required"),
+		enforceAdminExemptDone: N_("{0} no longer needs a passkey."),
+		enforceAdminUnexemptDone: N_("Exemption removed: {0} needs a passkey again."),
+		enforceAdminResetDone: N_("Skips reset: {0} left."),
+		enforceAdminFailed: N_("Couldn't update this user's passkey requirement — please try again."),
 		// passkey-only switch
 		passkeyOnlyLabel: N_("Passkey-only sign-in"),
 		passkeyOnlyHelp: N_("Only a passkey signs you in. Your password, email links and other sign-in methods stop working for this account."),
@@ -155,8 +154,8 @@
 			N_("'Require a passkey from' is 'Selected roles' but no roles are listed, so it applies " +
 			"to nobody. Add the roles to require, or switch to 'All users'."),
 		enforceBlockIncapable:
-			N_("'Device cannot create a passkey' is 'Block + Notify Admin': users on devices that cannot create " +
-			"a passkey (and cannot use a phone) will be blocked rather than nudged."),
+			N_("'Device cannot create a passkey' is 'Block + Notify Admin': people whose device can't make a passkey, " +
+			"and who can't use a phone, can't get past the request on that device. System Managers are emailed, at most once a day per person."),
 		enforcePreview:
 			N_("The saved policy would require a passkey from {0} in-scope user(s) who do not have one yet. Counted at {1}."),
 		enforcePreviewPending: N_("Not counted yet"),

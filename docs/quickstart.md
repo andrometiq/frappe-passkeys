@@ -29,8 +29,8 @@ access, and a System Manager login.
    Save. If the form says no Relying Party ID can be resolved, wait a minute for step 2 to take
    effect and save again.
 
-4. Add your passkey. Reload the page. When **Set up a passkey to continue** appears, click
-   **Create a passkey** (enter your password if asked) and follow your browser's prompt. Not
+4. Add your passkey. Reload the page. When **Add a passkey to your account** appears, click
+   **Add a passkey** (enter your password if asked) and follow your browser's prompt. Not
    asked to set one up? Open `/passkeys` and click **Add a passkey**.
 
 5. Sign in with it. Log out, then click **Sign in with a passkey** on the login page.

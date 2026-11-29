@@ -29,6 +29,14 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
+- The passkey requirement uses one set of words. The prompt is "Add a passkey to your account", its
+  body says whether it can still be put off, and "Remind me later" counts **skips**. The setting
+  **Grace sign-ins** is now **Skips allowed**, and its description, the scope's and the incapable
+  device's say that the password still signs people in and what "I can't set one up here" does
+  under Degrade to Nudge. The User record's section is "Passkey requirement" (Skips used, Reset
+  skips). Under Block + Notify Admin, the escape now says "Ask your administrator for help" and that
+  it was recorded, instead of "finish signing in" to someone already signed in. Stored values and
+  field names are unchanged.
 - One name, **Passkey-only sign-in**, on My Passkeys, its dialogs, the confirmation, the admin's
   WebAuthn User Handle field and the server's messages (it was Passwordless login only, Passkey Only
   Login and passkey-only login). Turning it on asks "Stop using your password?". A confirmation's

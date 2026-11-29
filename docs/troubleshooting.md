@@ -75,14 +75,14 @@ on its own yet.
 
 Enter your password once. After that the passkey works by itself.
 
-### We've let your administrator know. Please contact them to finish signing in.
+### We've recorded that you can't set up a passkey on this device. Ask your administrator what to do next, or try again on a device with a fingerprint, face or screen lock.
 
 Your organization requires a passkey, your reminders are used up, and you chose **Contact
 administrator**.
 
-Click **Try passkey setup again** and use your phone (pick the phone option and scan the QR code),
+Click **Try again** and use your phone (pick the phone option and scan the QR code),
 or wait for your administrator. Administrators: on the user's **User** form, in the **Passkeys**
-section, click **Reset grace logins** or **Exempt from passkey enforcement**
+section, click **Reset skips** or **Exempt from the passkey requirement**
 ([details](recovery.md#the-enrollment-prompt-blocks-a-user)).
 
 ## Managing passkeys

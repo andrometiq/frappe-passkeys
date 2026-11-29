@@ -363,7 +363,7 @@
 				if (!enf.blocking && !modal._settled) { modal._settled = true; events.recordEnforcementDefer(b, enf); }
 			},
 		});
-		modal.body.appendChild(el("p", "", t(M.COPY.enforceBody)));
+		modal.body.appendChild(el("p", "", t(enf.blocking ? M.COPY.enforceBodyBlocking : M.COPY.enforceBody)));
 		modal.actions.appendChild(M.button("primary", t(M.COPY.nudgeCta), function () { enforceCreate(modal); }));
 		if (!enf.blocking) {
 			modal.actions.appendChild(M.button("default", M.format(t(M.COPY.enforceRemindLater), [enf.graceRemaining]), function () {
@@ -408,6 +408,7 @@
 			return;
 		}
 		modal.body.innerHTML = "";
+		modal.title.textContent = t(M.COPY.enforceBlockedTitle);
 		var notice = el("p", "", t(M.COPY.enforceBlockedNotice));
 		notice.setAttribute("role", "alert");
 		modal.body.appendChild(notice);

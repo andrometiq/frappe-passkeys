@@ -402,7 +402,7 @@
 
 	// ------------------------------------------------------ enforcement gate
 	// The post-login interstitial. A blocking gate's only exits are enrolling, the incapable
-	// escape and sign-out; "Remind me later" shows the real remaining grace count.
+	// escape and sign-out; "Remind me later" shows the real number of skips left.
 	function showEnforceDialog(b, enf) {
 		// `static` stops Esc, backdrop clicks and the close-X; `keep_open` survives the desk
 		// container's page switch.
@@ -411,7 +411,7 @@
 			static: !!enf.blocking, keep_open: !!enf.blocking,
 		});
 		var body = d.$body.get(0);
-		body.appendChild(el("p", "passkey-nudge-body", t(M.COPY.enforceBody)));
+		body.appendChild(el("p", "passkey-nudge-body", t(enf.blocking ? M.COPY.enforceBodyBlocking : M.COPY.enforceBody)));
 		// Runs under the fresh-login sudo window; the gate stays open until enrollment succeeds.
 		d.set_primary_action(t(M.COPY.nudgeCta), function () { enforceCreate(d); });
 		if (!enf.blocking) {
@@ -465,6 +465,7 @@
 			return;
 		}
 		body.innerHTML = "";
+		d.set_title(t(M.COPY.enforceBlockedTitle));
 		var notice = el("p", "passkey-nudge-body", t(M.COPY.enforceBlockedNotice));
 		notice.setAttribute("role", "alert");
 		body.appendChild(notice);

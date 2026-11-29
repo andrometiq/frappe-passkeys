@@ -62,11 +62,11 @@ chromium_only("Quickstart walk", { baseUrl: ORIGIN }, () => {
 			expect(win.cur_frm.is_dirty(), "form saved").to.be.false;
 		});
 
-		// Step 4: reload → "Set up a passkey to continue" → Create a passkey.
+		// Step 4: reload → "Add a passkey to your account" → Add a passkey.
 		cy.reload();
-		open_dialog("Set up a passkey to continue").contains("button", "Create a passkey").click();
+		open_dialog("Add a passkey to your account").contains("button", "Add a passkey").click();
 		cy.wait("@verify_registration").its("response.statusCode").should("eq", 200);
-		cy.contains(".modal.show .modal-title", "Set up a passkey to continue").should("not.exist");
+		cy.contains(".modal.show .modal-title", "Add a passkey to your account").should("not.exist");
 
 		// Step 5: log out, then Sign in with a passkey.
 		cy.window().then((win) => win.frappe.app.logout());
