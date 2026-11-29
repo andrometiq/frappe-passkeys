@@ -166,6 +166,19 @@ class CanonicalWebOriginExamplesTest(unittest.TestCase):
 			with self.subTest(origin=origin):
 				self.assertEqual(policy.canonical_web_origin(origin), canonical)
 
+	def test_a_name_python_and_a_browser_encode_differently_is_refused(self):
+		"""Python's IDNA 2003 codec turns sharp s into ss and final sigma into sigma and drops the
+		zero-width joiners, which a browser keeps: the name would be another domain (faß.de, fass.de)."""
+		for host in ("faß.de", "straße.example.com", "\u1e9e.de", "ς.gr", "a\u200cb.com", "a\u200db.com"):
+			with self.subTest(host=host):
+				self.assertIsNone(policy.resolve_rp_id({"passkey_rp_id": host}))
+				with self.assertRaises(frappe.ValidationError):
+					policy.validate_rp_id_shape(host)
+				self.assertIsNone(policy.canonical_web_origin(f"https://{host}"))
+				with patch.dict(frappe.conf, {"host_name": f"https://{host}"}):
+					self.assertIsNone(policy.resolve_rp_id({}))
+					self.assertIsNone(policy.configured_site_origin())
+
 	def test_the_rp_id_and_an_origin_host_follow_one_rule(self):
 		"""An RP ID is accepted exactly when ``https://<it>`` is, and resolves to that origin's
 		host, so the site's own origin is in its scope."""
@@ -180,6 +193,8 @@ class CanonicalWebOriginExamplesTest(unittest.TestCase):
 			"a\u3002b.com",  # ideographic full stop
 			"a\ufe13b.com",  # NFKC gives ":", which urlsplit refuses in a host; IDNA 2003 keeps it
 			"a\ufe16b.com",  # NFKC gives "?"
+			"faß.de",
+			"a\u200db.com",
 			"*.example.com",
 			"a%20b.com",
 			"a,b",

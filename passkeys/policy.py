@@ -96,7 +96,7 @@ def validate_rp_id_shape(rp_id) -> None:
 	if rp_id and not canonical_host(rp_id):
 		frappe.throw(
 			_(
-				"Passkey RP ID must be a bare host name such as example.com, with no scheme, port or path, and not an IP address or a wildcard."
+				"Passkey RP ID must be a bare host name such as example.com, with no scheme, port or path, and not an IP address or a wildcard. Type a name with ß, ς or a zero-width joiner in its xn-- form."
 			)
 		)
 
@@ -126,13 +126,20 @@ def origin_lines(settings) -> list[str]:
 _HOST_RE = re.compile(r"[a-z0-9_-]{1,63}(?:\.[a-z0-9_-]{1,63})*\.?")
 # A browser's URL parser reads a host whose last label is a number as an IPv4 address.
 _NUMBER_RE = re.compile(r"[0-9]+|0x[0-9a-f]*")
+# Python's IDNA 2003 codec maps sharp s and final sigma and drops the zero-width joiners, which a
+# browser keeps (UTS-46's deviations), so the name would be another domain.
+_IDNA_DEVIATIONS = "\u00df\u03c2\u200c\u200d"
 
 
 def canonical_host(raw: str) -> str | None:
 	"""``raw`` as a lower-case ASCII host name (an international one in its ``xn--`` form),
 	or ``None`` for an IP address other than 127.0.0.1, a character no host name has (markup
-	included) or an empty label. The RP ID and the origins share it, so they agree."""
-	if any(char in "/?#@:" for char in unicodedata.normalize("NFKC", raw)):  # as urlsplit refuses
+	included), an empty label, or a deviation character, which must be typed in the ``xn--``
+	form. The RP ID and the origins share it, so they agree."""
+	normalized = unicodedata.normalize("NFKC", raw)
+	if any(char in "/?#@:" for char in normalized):  # as urlsplit refuses
+		return None
+	if any(char in _IDNA_DEVIATIONS for char in normalized.lower()):
 		return None
 	try:
 		host = raw.encode("idna").decode("ascii").lower()

@@ -120,8 +120,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   markup characters (`& < > " '`), a wildcard, an empty label or an IP address other than
   `127.0.0.1` is refused when it is entered, also with both login modes off, and the refusal no
   longer repeats the value. Underscores (`test_site`), a trailing dot and `localhost` are accepted,
-  and an international domain is used in its `xn--` form however it is typed; so is the host of
-  `host_name` when the RP ID is blank. A stored RP ID that isn't a host name turns passkeys off
+  and an international domain is used in its `xn--` form; so is the host of `host_name` when the RP
+  ID is blank. A name with `ß`, a final `ς` or a zero-width joiner is refused unless it is typed in
+  its `xn--` form: Python's encoding turns it into another domain than a browser's (`faß.de` into
+  `fass.de`). A stored RP ID that isn't a host name turns passkeys off
   instead of raising an error wherever it is read. A Passkey Origins host that is an IP address other
   than `127.0.0.1` is refused: browsers don't offer passkeys there. The RP-change dialog's "Use …
   anyway" button shows the RP ID as typed on Frappe v15 and v16.
