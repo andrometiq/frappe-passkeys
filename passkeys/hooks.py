@@ -44,8 +44,9 @@ doctype_js = {
 }
 
 # The user menu's "My Passkeys": your own User form, scrolled to its Passkeys section (v16's
-# scroll_to; a URL hash loses to the form's tab hash). v16 syncs app navbar items on migrate and
-# install.after_install; v15 never shows them, and its My Settings opens that form anyway.
+# scroll_to; a URL hash loses to the form's tab hash). v16 syncs app navbar items on migrate and,
+# through navbar.sync_navbar_items, after install; v15 never shows them, and its My Settings opens
+# that form anyway.
 standard_navbar_items = [
 	{
 		"item_label": "My Passkeys",
@@ -62,7 +63,7 @@ standard_navbar_items = [
 # The native-core refusal runs before_install: an after_install raise would leave a
 # half-installed, registered app.
 before_install = ["passkeys.install.before_install"]
-after_install = ["passkeys.install.after_install"]
+after_install = ["passkeys.install.after_install", "passkeys.navbar.sync_navbar_items"]
 
 # Uninstallation
 # --------------

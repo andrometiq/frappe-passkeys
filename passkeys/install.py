@@ -72,11 +72,6 @@ def after_install():
 	settings.flags.ignore_mandatory = True
 	settings.save()
 	sync_user_form_section()
-	try:  # the user menu's My Passkeys: v16 syncs app navbar items only on migrate; v15 never does
-		from frappe.core.doctype.navbar_settings.navbar_settings import sync_standard_items
-	except ImportError:
-		return
-	sync_standard_items()
 
 
 def before_uninstall():

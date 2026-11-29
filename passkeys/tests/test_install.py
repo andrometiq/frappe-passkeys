@@ -101,7 +101,8 @@ class TestAfterInstall(PinnedSiteRp, IntegrationTestCase):
 		frappe.db.delete("Navbar Item", mine)
 		frappe.clear_document_cache("Navbar Settings", "Navbar Settings")
 
-		install.after_install()
+		for method in frappe.get_hooks("after_install", app_name="passkeys"):
+			frappe.get_attr(method)()
 
 		try:
 			from frappe.core.doctype.navbar_settings.navbar_settings import sync_standard_items
