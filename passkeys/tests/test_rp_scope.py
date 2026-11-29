@@ -85,6 +85,9 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 			("https://10.0.0.5/desk", None, None),
 			("https://[example.com]/desk", None, None),
 			("https:example.com", None, None),  # no "//": the netloc's port is not a number
+			# A browser reads a backslash as "/", so its host ends there; urlsplit reads on.
+			("https://a.example\\@b.example/x", None, None),
+			("https://a.example\\b.example", None, None),
 		):
 			with self.subTest(host_name=host_name), patch.dict(frappe.conf, {"host_name": host_name}):
 				self.assertEqual(policy.resolve_rp_id({}), rp_id)

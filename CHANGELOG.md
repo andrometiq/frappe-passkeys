@@ -178,7 +178,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   and an international domain is used in its `xn--` form. With the RP ID blank it is the host of
   `host_name`. A `host_name` with a path or a user name still gives its host, as in 15.0.10 and
   16.0.10, though its address isn't trusted as the site's origin (list that under **Passkey
-  Origins**); a bracketed host, a tab inside or a port that isn't a number gives no RP ID. Spaces
+  Origins**); a bracketed host, a tab inside, a backslash before the path or a port that isn't a
+  number gives no RP ID. Spaces
   around it and one trailing slash are tolerated. A name with `ß`, a final `ς` or a zero-width joiner is refused unless it is typed in
   its `xn--` form: Python's encoding turns it into another domain than a browser's (`faß.de` into
   `fass.de`); a capital `Σ` is read as `σ`, as a browser reads it. A stored RP ID that isn't a host name turns passkeys off

@@ -127,8 +127,8 @@ bench --site <site> set-config host_name https://erp.example.com
 ```
 
 Or enter **Passkey RP ID** on the **Relying Party** tab. A `host_name` that is an IP address
-(`http://10.0.0.5`), a bracketed address, or has a tab inside or a port that isn't a number gives
-no RP ID: set it to the site's domain, or enter the RP ID. So does a host with `ß`, `ς` or a
+(`http://10.0.0.5`), a bracketed address, or has a tab inside, a backslash before its path or a port
+that isn't a number gives no RP ID: set it to the site's domain, or enter the RP ID. So does a host with `ß`, `ς` or a
 zero-width joiner unless it is written in its `xn--` form. Spaces around the value and one trailing
 slash are tolerated: `example.com /` is `https://example.com`.
 
