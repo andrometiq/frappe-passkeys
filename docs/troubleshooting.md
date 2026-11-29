@@ -77,13 +77,15 @@ Enter your password once. After that the passkey works by itself.
 
 ### We've recorded that you can't set up a passkey on this device. Ask your administrator what to do next, or try again on a device with a fingerprint, face or screen lock.
 
-Your organization requires a passkey, your reminders are used up, and you chose **Contact
-administrator**.
+Your organization requires a passkey and you chose **Contact administrator**: either your skips are
+used up, or the site uses *Block + Notify Admin* and this device can't create a passkey.
 
 Click **Try again** and use your phone (pick the phone option and scan the QR code),
 or wait for your administrator. Administrators: on the user's **User** form, in the **Passkeys**
 section, click **Reset skips** or **Exempt from the passkey requirement**
-([details](recovery.md#the-enrollment-prompt-blocks-a-user)).
+([details](recovery.md#the-enrollment-prompt-blocks-a-user)). For a device that can't create a
+passkey, **Reset skips** doesn't help; use **Exempt from the passkey requirement**, or have them add
+one on another device or a security key.
 
 ## Managing passkeys
 
@@ -148,10 +150,11 @@ then; turning both login modes off still saves. Until it is fixed, passkeys are 
 
 ### This site's address … isn't covered by the RP ID …
 
-Also **Passkeys are off on this site: its address … isn't covered by the RP ID …**, and **The
-resolved RP ID / origins do not match this site's current host…** on Passkey Settings. The address
-in use, often an IP address or a second domain, isn't on the passkey domain.
+Also **Passkeys are off on this site: its address … isn't covered by the RP ID …** (Desk and the
+security posture): the site's `host_name` is outside the RP ID. Set `host_name` to an address that is
+the RP ID or a subdomain of it (then wait a minute), or change **Passkey RP ID** to cover it, which
+makes passkeys made for the old RP ID [stale](glossary.md#stale-passkey).
 
-Open the site at its usual address. If the address is right, set `host_name` to it (then wait a
-minute) or add it to **Passkey Origins**; it must be the RP ID or a subdomain of it. Changing the
-RP ID makes existing passkeys [stale](glossary.md#stale-passkey).
+**The resolved RP ID / origins do not match this site's current host…** (Passkey Settings) is about
+the address this browser has open, often an IP address or a second domain: open the site at its
+usual address, or, if that address is right and inside the RP ID, add it to **Passkey Origins**.
