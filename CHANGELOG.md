@@ -193,10 +193,11 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   names (`internal`, `hybrid`, …), at registration and on import, and the upgrade drops anything else
   from stored passkeys. Before, any text the browser sent was stored, where a Desk page could show it
   as markup.
-- With System Settings **Force User to Reset Password** on, the password step of the two-step
-  sign-in no longer hands out a reset link for an expired password before the passkey: a passkey
-  holder gets it after the passkey, in place of the session. Before, it came after the password
-  alone.
+- With System Settings **Force User to Reset Password** on, the app's own sign-in steps reset an
+  expired password only after every factor: a passkey holder gets the reset after the passkey, in
+  place of the session, where before it came after the password alone. On Frappe v16 and later the
+  reset link is now emailed to the user, as Frappe's own sign-in sends it, instead of being returned
+  in the response.
 - With **Passkey-only sign-in** on and a usable passkey, the password no longer re-authenticates
   or confirms an action (as under **Disable Username/Password Login**): adding or removing a passkey
   takes one of the account's passkeys. Administrator, whom the switch doesn't cover, is unchanged.

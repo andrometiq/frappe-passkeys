@@ -23,7 +23,7 @@ from frappe.auth import CookieManager
 from frappe.utils import set_request
 from frappe.utils.password import update_password
 
-from passkeys import auth_hooks, passkey, session, state
+from passkeys import auth_hooks, install, passkey, session, state
 from passkeys.api import registration
 from passkeys.errors import CeremonyExpired, PasskeyConfirmationRequired
 from passkeys.tests.committed_state import delete_fixture
@@ -929,16 +929,31 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 	# ======================================================================
 
 	def _expire_password(self, user):
+		"""Returns the mock standing in for ``frappe.sendmail``, which core's reset email calls (the
+		test site has no outgoing Email Account to queue it with)."""
 		from frappe.utils import add_days, today
 
 		arrange_settings(self, doctype="System Settings", force_user_to_reset_password=1)
 		frappe.db.set_value("User", user, "last_password_reset_date", add_days(today(), -10))
+		sendmail = patch("frappe.sendmail")
+		self.addCleanup(sendmail.stop)
+		return sendmail.start()
 
-	def _assert_reset_link_and_no_session(self, user):
+	def _assert_reset_link_and_no_session(self, user, sendmail):
+		"""As this Frappe's own login answers it: from v16 the link is emailed to the user and the
+		response says only "Password Reset"; on v15 the link is in ``redirect_to``, with no email."""
 		response = frappe.local.response
 		self.assertEqual(response.get("message"), "Password Reset")
-		self.assertIn("/update-password?key=", response.get("redirect_to") or "")
-		self.assertIn("password_expired=true", response["redirect_to"])
+		if install.frappe_version()[0] >= 16:
+			self.assertNotIn("redirect_to", response)
+			sendmail.assert_called_once()
+			self.assertEqual(sendmail.call_args.kwargs["recipients"], user)
+			link = sendmail.call_args.kwargs["args"]["link"]
+		else:
+			sendmail.assert_not_called()
+			link = response.get("redirect_to") or ""
+		self.assertIn("/update-password?key=", link)
+		self.assertIn("password_expired=true", link)
 		self.assertTrue(frappe.db.get_value("User", user, "reset_password_key"))
 		self.assertEqual(frappe.session.user, "Guest")
 		self.assertFalse(frappe.db.exists("Sessions", {"user": user}))
@@ -948,23 +963,24 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		comes first, as in v16's core login, and then the link replaces the session."""
 		user = self._user()
 		auth = self._enroll(user)
-		self._expire_password(user)
+		sendmail = self._expire_password(user)
 
 		resp, binder = self._leg1(user, PWD)
 		self.assertEqual(resp["verification"]["method"], "Passkey")
 		self.assertNotIn("redirect_to", resp)
 		self.assertNotEqual(resp.get("message"), "Password Reset")
 		self.assertFalse(frappe.db.get_value("User", user, "reset_password_key"))
+		sendmail.assert_not_called()
 
 		credential = self._assert(auth, resp["verification"]["options"], sign_count=7)
 		self._leg2(resp["tmp_id"], credential, binder)
-		self._assert_reset_link_and_no_session(user)
+		self._assert_reset_link_and_no_session(user, sendmail)
 
 	def test_an_expired_password_on_the_plain_arm_gets_the_reset_link(self):
 		user = self._user()  # no passkey, no 2FA role: the password is the whole sign-in
-		self._expire_password(user)
+		sendmail = self._expire_password(user)
 		self._leg1(user, PWD)
-		self._assert_reset_link_and_no_session(user)
+		self._assert_reset_link_and_no_session(user, sendmail)
 
 	# ======================================================================
 	# a failed leg-2 passkey feeds core's LoginAttemptTracker

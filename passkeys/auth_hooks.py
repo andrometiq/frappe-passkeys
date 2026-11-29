@@ -2,8 +2,9 @@
 # License: MIT. See LICENSE
 
 """Sanctioned-hook enforcement seams (fold into core's own auth surface on the merge):
-the final login veto, OAuth password-grant guard and System Settings guard. On the
-every-login and System Settings save paths, so this module must not import ``webauthn``."""
+the final login veto, the forced password reset of the app's sign-in steps, the OAuth
+password-grant guard and the System Settings guard. On the every-login and System Settings save
+paths, so this module must not import ``webauthn``."""
 
 import frappe
 from frappe import _
@@ -83,6 +84,21 @@ def get_password_login_restrictions(user: str) -> set[str]:
 	if cint(frappe.get_system_settings("disable_user_pass_login")):
 		restrictions.add("site_disabled")
 	return restrictions
+
+
+def reset_expired_password(login_manager, user: str) -> bool:
+	"""Core's forced password reset, for the app's sign-in steps where a session would be minted,
+	after every factor. True when it applies: no session, and the link goes out as this Frappe's
+	own login sends it, by email from v16 and in ``redirect_to`` before."""
+	login_manager.user = user
+	if not login_manager.force_user_to_reset_password():
+		return False
+	emailed = install.frappe_version()[0] >= 16
+	link = frappe.get_doc("User", user)._reset_password(send_email=emailed, password_expired=True)
+	frappe.local.response["message"] = "Password Reset"
+	if not emailed:
+		frappe.local.response["redirect_to"] = link
+	return True
 
 
 def guard_oauth_password_grant(doc, method=None):

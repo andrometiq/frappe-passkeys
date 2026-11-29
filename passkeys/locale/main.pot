@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-30 00:17+0553\n"
-"PO-Revision-Date: 2026-11-30 00:17+0553\n"
+"POT-Creation-Date: 2026-11-30 01:13+0553\n"
+"PO-Revision-Date: 2026-11-30 01:13+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -156,11 +156,11 @@ msgstr ""
 msgid "A user can't add a passkey for the passkey requirement"
 msgstr ""
 
-#: passkeys/passkey.py:516
+#: passkeys/passkey.py:504
 msgid "A verification code could not be started for this sign-in."
 msgstr ""
 
-#: passkeys/passkey.py:504
+#: passkeys/passkey.py:492
 msgid "A verification code is not available for this sign-in."
 msgstr ""
 
@@ -403,11 +403,11 @@ msgstr ""
 msgid "Cancel sign-in"
 msgstr ""
 
-#: passkeys/auth_hooks.py:218
+#: passkeys/auth_hooks.py:234
 msgid "Cannot disable Two Factor Authentication: it is the structural backstop for Passkey as Second Factor. The final login veto remains fail-closed, but the required defence-in-depth floor would be lost. Disable 'Passkey as Second Factor' in Passkey Settings first."
 msgstr ""
 
-#: passkeys/auth_hooks.py:203
+#: passkeys/auth_hooks.py:219
 msgid "Cannot disable username/password login while Passkey as Second Factor is the only passkey mode: enrolled users would have no way to sign in. Enable Login with Passkey or turn off Passkey as Second Factor in Passkey Settings first."
 msgstr ""
 
@@ -438,12 +438,12 @@ msgstr ""
 msgid "Cannot save: this would leave no passkey-capable login mode enabled while these users have passkey-only sign-in: {0}. Keep a passkey login mode enabled, or turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 msgstr ""
 
-#: passkeys/install.py:163
+#: passkeys/install.py:167
 #, python-brace-format
 msgid "Cannot uninstall passkeys: these users have passkey-only sign-in and would be locked out: {0}. Turn off 'Passkey-only sign-in' on their WebAuthn User Handle records first (WebAuthn User Handle list in Desk, or bench console)."
 msgstr ""
 
-#: passkeys/install.py:155
+#: passkeys/install.py:159
 msgid "Cannot uninstall passkeys: username/password login is disabled and no other login method (Social Login, LDAP, Login with Email Link) is enabled. Enable one in System Settings first."
 msgstr ""
 
@@ -1384,12 +1384,12 @@ msgstr ""
 #: passkeys/passkey.py:192 passkeys/passkey.py:199 passkeys/passkey.py:223
 #: passkeys/passkey.py:226 passkeys/passkey.py:248 passkeys/passkey.py:257
 #: passkeys/passkey.py:384 passkeys/passkey.py:390 passkeys/passkey.py:393
-#: passkeys/passkey.py:443 passkeys/passkey.py:445 passkeys/passkey.py:496
-#: passkeys/passkey.py:501 passkeys/passkey.py:665 passkeys/passkey.py:668
+#: passkeys/passkey.py:431 passkeys/passkey.py:433 passkeys/passkey.py:484
+#: passkeys/passkey.py:489 passkeys/passkey.py:653 passkeys/passkey.py:656
 msgid "Passkey could not be verified."
 msgstr ""
 
-#: passkeys/passkey.py:459
+#: passkeys/passkey.py:447
 msgid "Passkey could not be verified. Please sign in again."
 msgstr ""
 
@@ -1635,7 +1635,7 @@ msgstr ""
 msgid "Passkeys aren't available on this page."
 msgstr ""
 
-#: passkeys/ceremony.py:51 passkeys/confirm.py:320 passkeys/passkey.py:560
+#: passkeys/ceremony.py:51 passkeys/confirm.py:320 passkeys/passkey.py:548
 msgid "Passkeys aren't set up for this site."
 msgstr ""
 
@@ -1663,7 +1663,7 @@ msgstr ""
 msgid "Passkeys let you sign in with your fingerprint, face, screen lock, or a security key — no password to type."
 msgstr ""
 
-#: passkeys/passkey.py:538
+#: passkeys/passkey.py:526
 msgid "Passkeys require this site's encryption key. Contact your administrator."
 msgstr ""
 
@@ -1700,7 +1700,7 @@ msgstr ""
 msgid "Password sign-in is enabled."
 msgstr ""
 
-#: passkeys/auth_hooks.py:100
+#: passkeys/auth_hooks.py:116
 msgid "Password sign-in is not allowed for this account. Sign in using the site's login page."
 msgstr ""
 
@@ -1765,7 +1765,7 @@ msgstr ""
 msgid "Re-authentication Window (Seconds)"
 msgstr ""
 
-#: passkeys/install.py:307
+#: passkeys/install.py:308
 msgid "Refusing to merge a credential export into live passkey data. Import into an empty installation, or pass allow_existing=True after reviewing conflicts."
 msgstr ""
 
@@ -2065,7 +2065,7 @@ msgstr ""
 msgid "That passkey didn't work here — it may have been removed. Sign in another way on this page, then add a new passkey."
 msgstr ""
 
-#: passkeys/passkey.py:480
+#: passkeys/passkey.py:468
 msgid "That passkey didn't work — please try again."
 msgstr ""
 
@@ -2079,7 +2079,7 @@ msgstr ""
 
 #: passkeys/api/registration.py:93 passkeys/ceremony.py:125
 #: passkeys/confirm.py:376 passkeys/passkey.py:118 passkeys/passkey.py:221
-#: passkeys/passkey.py:244 passkeys/passkey.py:387 passkeys/passkey.py:499
+#: passkeys/passkey.py:244 passkeys/passkey.py:387 passkeys/passkey.py:487
 #: passkeys/public/js/passkey_common.bundle.js:322
 #: passkeys/public/js/passkey_manage_common.bundle.js:86
 msgid "That took too long — please try again."
@@ -2132,7 +2132,7 @@ msgstr ""
 msgid "The passkey “{0}” was removed from your account on {1} and no longer works there. If your phone, computer or password manager still lists it, delete it there too. If you didn't expect this, contact your administrator."
 msgstr ""
 
-#: passkeys/install.py:49
+#: passkeys/install.py:53
 #, python-brace-format
 msgid "The passkeys app needs Frappe {0} or later on this line; this site runs {1}."
 msgstr ""
@@ -2157,15 +2157,15 @@ msgstr ""
 msgid "The user of a WebAuthn User Handle can never change."
 msgstr ""
 
-#: passkeys/install.py:62
+#: passkeys/install.py:66
 msgid "This Frappe installation serves passkeys natively (frappe.passkey). The passkeys app is an upgrade vehicle for sites that predate the native implementation — it cannot be freshly installed on top of it."
 msgstr ""
 
-#: passkeys/auth_hooks.py:59
+#: passkeys/auth_hooks.py:60
 msgid "This account requires a passkey after the password. Please sign in from the passkey login form."
 msgstr ""
 
-#: passkeys/auth_hooks.py:71
+#: passkeys/auth_hooks.py:72
 msgid "This account signs in with a passkey. Please use your passkey to continue."
 msgstr ""
 
@@ -2196,7 +2196,7 @@ msgstr ""
 msgid "This device can't use passkeys yet — sign in with your password instead."
 msgstr ""
 
-#: passkeys/install.py:418
+#: passkeys/install.py:419
 #, python-brace-format
 msgid "This export restores passkey-only user(s) ({0}), but no passkey login mode is enabled on this site. Enable 'Login with Passkey' in Passkey Settings before importing, or those users would be locked out."
 msgstr ""
@@ -2246,7 +2246,7 @@ msgstr ""
 msgid "This passkey was saved without a fingerprint, face or PIN check. Enter your account password once; after that, the passkey alone signs you in."
 msgstr ""
 
-#: passkeys/install.py:435
+#: passkeys/install.py:436
 msgid "This site has no encryption_key; a credential export cannot be authenticated."
 msgstr ""
 
@@ -2384,7 +2384,7 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: passkeys/passkey.py:629
+#: passkeys/passkey.py:617
 msgid "Unknown enforcement event."
 msgstr ""
 
@@ -2751,7 +2751,7 @@ msgstr ""
 msgid "the dependency check timed out after {0} seconds"
 msgstr ""
 
-#: passkeys/install.py:445
+#: passkeys/install.py:446
 #, python-brace-format
 msgid "{0} belongs to a different site."
 msgstr ""
@@ -2766,22 +2766,22 @@ msgstr ""
 msgid "{0} can then sign in with any other method their account has, such as a password or an email link, where this site allows them. This doesn't set a password. Make sure it's really them first: a lost-device story is also how attackers get an administrator to weaken an account."
 msgstr ""
 
-#: passkeys/install.py:450
+#: passkeys/install.py:451
 #, python-brace-format
 msgid "{0} failed credential-export integrity verification."
 msgstr ""
 
-#: passkeys/install.py:455
+#: passkeys/install.py:456
 #, python-brace-format
 msgid "{0} has an invalid credential-export structure."
 msgstr ""
 
-#: passkeys/install.py:457
+#: passkeys/install.py:458
 #, python-brace-format
 msgid "{0} has inconsistent credential-export counts."
 msgstr ""
 
-#: passkeys/install.py:448
+#: passkeys/install.py:449
 #, python-brace-format
 msgid "{0} has no supported export signature."
 msgstr ""
@@ -2791,7 +2791,7 @@ msgstr ""
 msgid "{0} is disabled and can't be used to sign in."
 msgstr ""
 
-#: passkeys/install.py:441
+#: passkeys/install.py:442
 #, python-brace-format
 msgid "{0} is not a passkeys credential export."
 msgstr ""
@@ -2831,7 +2831,7 @@ msgstr ""
 msgid "{0} passkey(s) of {1} user(s) will stop working on this site."
 msgstr ""
 
-#: passkeys/install.py:443
+#: passkeys/install.py:444
 #, python-brace-format
 msgid "{0} uses an unsupported passkeys export version."
 msgstr ""

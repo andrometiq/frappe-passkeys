@@ -39,10 +39,14 @@ IMPORT_SAVEPOINT = "passkeys_import_credentials"
 FRAPPE_VERSION_FLOORS = {15: (15, 108, 0), 16: (16, 18, 3)}
 
 
+def frappe_version(current: str | None = None) -> tuple:
+	parts = (current or frappe.__version__).split("+", 1)[0].split("-", 1)[0].split(".")
+	return tuple(int(part) if part.isdigit() else 0 for part in [*parts, "0", "0"][:3])
+
+
 def check_frappe_version(current: str | None = None) -> None:
 	current = current or frappe.__version__
-	parts = current.split("+", 1)[0].split("-", 1)[0].split(".")
-	version = tuple(int(part) if part.isdigit() else 0 for part in [*parts, "0", "0"][:3])
+	version = frappe_version(current)
 	floor = FRAPPE_VERSION_FLOORS.get(version[0])
 	if floor and version < floor:
 		frappe.throw(
@@ -222,10 +226,7 @@ def _remove_user_form_section():
 # ---------------------------------------------------------------------------
 # Credential export / import — uninstall is never destructive
 # ---------------------------------------------------------------------------
-# Uninstall drops the WebAuthn Credential + WebAuthn User Handle tables, so
-# before_uninstall first writes both to one site-bound, HMAC-authenticated JSON file
-# in the site's private files. import_credentials restores it after a reinstall
-# (see docs/install.md).
+# The file and the restore steps: docs/install.md.
 
 
 def _exportable_fieldnames(doctype: str) -> list[str]:

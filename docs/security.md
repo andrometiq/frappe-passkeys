@@ -155,10 +155,10 @@ hash because core must re-authenticate it before session minting. Mode enablemen
 ceremonies use Frappe core's `get_encryption_key()`, which creates and saves a key when
 `site_config.json` has none; an empty `encryption_key` entry fails closed.
 
-**An expired password is reset only after every factor.** Under System Settings **Force User to
-Reset Password**, the app's password step hands out the reset link only where it would otherwise
-start a session: on its plain arm, or after the passkey of the two-step sign-in, never on the
-password alone.
+Under System Settings **Force User to Reset Password**, the app's own sign-in steps reset an
+expired password only after every factor, in place of the session: on the plain-password arm, or
+after the passkey of the two-step sign-in. On Frappe v16 and later the reset link is emailed to the
+user, as Frappe's own sign-in sends it.
 
 **Password-reset keys rotate a password but do not satisfy a passkey factor.** Frappe core calls
 `login_as` after a successful reset. For an enrolled second-factor user, the app lets the reset
