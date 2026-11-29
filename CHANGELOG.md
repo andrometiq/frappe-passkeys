@@ -251,8 +251,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   "A sign-in to your account switched to a one-time code" (it was "You signed in with a one-time
   code instead of your passkey"), and it says to change the password if it wasn't them.
 - The help under **Passkey-only sign-in** on My Passkeys tells Administrator that the switch doesn't
-  cover it, since its password still signs in; everyone else sees the usual help.
-  `list_credentials` says so in a new `passkey_only_applies` field.
+  cover it, since its password still signs in, below the add-a-second-passkey help while it has
+  fewer than two; everyone else sees the usual help. `list_credentials` says so in a new
+  `passkey_only_applies` field.
 - On Frappe v15 the **Sign in with a passkey** button sits below **Login**, not above it. On v16
   it is drawn as a full-width button like **Login with Email Link**, not as a text link.
 - After the passkey prompt that opens with the two-step sign-in dialog closes or is refused, the

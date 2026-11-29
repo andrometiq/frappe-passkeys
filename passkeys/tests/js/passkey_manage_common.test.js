@@ -876,7 +876,7 @@ test("deriveOrigins never turns an RP ID-shaped value into an implicitly trusted
 
 test("passkeyOnlyAvailability requires two enabled credentials only when enabling", () => {
 	assert.deepStrictEqual(M.passkeyOnlyAvailability(0, false), {
-		enabledCount: 0, disabled: true, helpKey: "passkeyOnlyNeedsTwo",
+		enabledCount: 0, disabled: true, helpKeys: ["passkeyOnlyNeedsTwo"],
 	});
 	assert.strictEqual(M.passkeyOnlyAvailability(1, false).disabled, true);
 	assert.strictEqual(M.passkeyOnlyAvailability(2, false).disabled, false);
@@ -884,10 +884,19 @@ test("passkeyOnlyAvailability requires two enabled credentials only when enablin
 });
 
 test("passkeyOnlyAvailability tells Administrator, and only Administrator, the switch doesn't cover it", () => {
-	assert.strictEqual(M.passkeyOnlyAvailability(2, false, false).helpKey, "passkeyOnlyAdministrator");
+	assert.deepStrictEqual(M.passkeyOnlyAvailability(2, false, false).helpKeys, ["passkeyOnlyAdministrator"]);
 	assert.strictEqual(M.passkeyOnlyAvailability(0, false, false).disabled, true, "the two-passkey floor still holds");
-	assert.strictEqual(M.passkeyOnlyAvailability(2, false, true).helpKey, "passkeyOnlyHelp");
-	assert.strictEqual(M.passkeyOnlyAvailability(2, false).helpKey, "passkeyOnlyHelp", "an older payload");
+	assert.deepStrictEqual(M.passkeyOnlyAvailability(2, false, true).helpKeys, ["passkeyOnlyHelp"]);
+	assert.deepStrictEqual(M.passkeyOnlyAvailability(2, false).helpKeys, ["passkeyOnlyHelp"], "an older payload");
+});
+
+test("Administrator below two passkeys sees why the switch is off and that it doesn't cover them", () => {
+	for (const count of [0, 1]) {
+		const availability = M.passkeyOnlyAvailability(count, false, false);
+		assert.strictEqual(availability.disabled, true);
+		assert.deepStrictEqual(availability.helpKeys, ["passkeyOnlyNeedsTwo", "passkeyOnlyAdministrator"]);
+	}
+	assert.deepStrictEqual(M.passkeyOnlyAvailability(1, true, false).helpKeys, ["passkeyOnlyAdministrator"]);
 });
 
 test("validateAndroidFingerprints requires exactly 64 hex characters after presentation cleanup", () => {

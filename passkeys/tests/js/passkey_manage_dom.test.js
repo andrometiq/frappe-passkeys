@@ -134,6 +134,13 @@ test("passkeyOnlyRow: snaps back and asks; needs two usable passkeys to turn on"
 	assert.strictEqual(byClass(M.passkeyOnlyRow(on, () => {}), "passkey-only-toggle").disabled, undefined, "turning it off is always allowed");
 });
 
+test("passkeyOnlyRow: Administrator with one passkey reads both why it's off and that it doesn't apply", () => {
+	const admin = { credentials: [{ enabled: 1, usable: true }], passkey_only_login: 0, passkey_only_applies: false };
+	const main = byClass(M.passkeyOnlyRow(admin, () => {}), "passkey-only-main");
+	const help = main.children.filter((n) => n.className === "passkey-only-help").map((n) => n.textContent);
+	assert.deepStrictEqual(help, [M.COPY.passkeyOnlyNeedsTwo, M.COPY.passkeyOnlyAdministrator]);
+});
+
 test("createEnrollmentEvents: one defer per verdict, one incapable report per browser session", async () => {
 	const posts = [];
 	const post = (method, body) => {

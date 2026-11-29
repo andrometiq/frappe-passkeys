@@ -485,16 +485,14 @@
 	}
 
 	// Turning passkey-only on needs two usable credentials; turning it off is always allowed.
-	// `applies` false (Administrator) swaps the help for the one that says the switch skips it.
+	// `applies` false (Administrator) swaps the general help for the line that says the switch
+	// skips it; the add-a-second-passkey help still shows while it applies.
 	function passkeyOnlyAvailability(enabledCount, current, applies) {
 		enabledCount = cint(enabledCount);
 		var needsTwo = !current && enabledCount < 2;
-		var helpKey = needsTwo ? "passkeyOnlyNeedsTwo" : "passkeyOnlyHelp";
-		return {
-			enabledCount: enabledCount,
-			disabled: needsTwo,
-			helpKey: applies === false ? "passkeyOnlyAdministrator" : helpKey,
-		};
+		var helpKeys = needsTwo ? ["passkeyOnlyNeedsTwo"] : applies === false ? [] : ["passkeyOnlyHelp"];
+		if (applies === false) helpKeys.push("passkeyOnlyAdministrator");
+		return { enabledCount: enabledCount, disabled: needsTwo, helpKeys: helpKeys };
 	}
 
 	// Match well_known._fingerprints exactly: optional SHA256 label and colons are
@@ -838,7 +836,9 @@
 		var row = el("div", "passkey-only-row");
 		var main = el("div", "passkey-only-main");
 		main.appendChild(el("div", "passkey-only-label", t(COPY.passkeyOnlyLabel)));
-		main.appendChild(el("div", "passkey-only-help", t(COPY[availability.helpKey])));
+		availability.helpKeys.forEach(function (key) {
+			main.appendChild(el("div", "passkey-only-help", t(COPY[key])));
+		});
 		row.appendChild(main);
 		var toggle = el("input", "passkey-only-toggle");
 		toggle.type = "checkbox";
