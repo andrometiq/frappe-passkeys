@@ -8,7 +8,8 @@ package.
 
 ## How it works
 
-A passkey is scoped to its **RP ID** — a registrable domain (e.g. `example.com`).
+A passkey is scoped to its **RP ID**: a host name, by default the site's own host (e.g.
+`erp.example.com`), or a parent domain you choose (e.g. `example.com`).
 An app that proves it is associated with that domain can create and assert the
 *same* domain-scoped credentials:
 
@@ -236,7 +237,8 @@ Names and shapes are the app's actual whitelisted methods.
   `response.userHandle` is **required**). Returns `null` with core's login envelope
   (`message: "Logged In"`, `home_page`) on success. Wire errors: `AuthenticationError`
   (uniform failure, no detail), `UVSetupRequired` (body carries `setup_id`),
-  `UnknownCredential`, `CeremonyExpired`.
+  `UnknownCredential`, `CredentialNotForThisSite` (the passkey was made for another RP ID; don't
+  prune it with Signals), `CeremonyExpired`.
 - `passkeys.passkey.complete_uv_setup` — args `setup_id`, `pwd` (only when
   `verify_login` returned `UVSetupRequired`).
 
@@ -247,7 +249,7 @@ Names and shapes are the app's actual whitelisted methods.
   `{ state_id, options: <PublicKeyCredentialCreationOptions JSON> }`.
 - `passkeys.api.registration.verify_registration` — args `state_id`, `credential`
   (the creation response JSON), optional `label`. Returns
-  `{ name, label, signal: { user_handle, credential_ids: [...], name, display_name } }`.
+  `{ name, label, signal: { rp_id, user_handle, credential_ids: [...], name, display_name } }`.
 
 **Second factor (password → passkey step-up; guest):**
 
@@ -256,7 +258,7 @@ Names and shapes are the app's actual whitelisted methods.
   `tmp_id` (the `state_id`).
 - `passkeys.passkey.verify_second_factor` — args `state_id`, `credential`. `null` on
   success; a re-armable failure returns a fresh `state_id` + `verification.options`
-  (retry up to 3), else terminal `CeremonyExpired`.
+  (three attempts in all, so two retries), else terminal `CeremonyExpired`.
 - `passkeys.passkey.fallback_to_otp` — arg `state_id` (hands off to core OTP).
 
 **Management (authenticated):** `passkeys.api.credentials.list_credentials`,
