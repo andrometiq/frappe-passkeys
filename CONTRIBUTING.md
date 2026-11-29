@@ -211,6 +211,8 @@ that's asked.
 - For authentication, migration, origin-policy, or lifecycle changes, update
   [`CHANGELOG.md`](CHANGELOG.md) and the operator docs ([`docs/operations.md`](docs/operations.md),
   [`docs/recovery.md`](docs/recovery.md)) that cover the changed risk.
+- Keep each changelog bullet to about two lines: what changed for an operator or integrator, and
+  what they must do. The reason goes in the commit message.
 - Link the issue you close with `Closes #123`.
 
 ## Releases
