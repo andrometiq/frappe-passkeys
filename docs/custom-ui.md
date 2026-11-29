@@ -45,7 +45,7 @@ building blocks it (and you, if you go lower-level) are built on.
 | `beginLogin()` | `{enabled, modes, stateId, options}` | Lower-level: fetch fresh options (also the config channel). |
 | `completeUvSetup(setupId, password)` | a structured login result | Finish `uv_setup_required` with the returned `setupId` and a password collected by your UI. |
 | `verifyLogin(stateId, assertion)` | a structured result (below) | Lower-level: verify an assertion you ran yourself. |
-| `register(opts?)` | `{name, label, signal}` | Add a passkey: begin (+ re-auth if needed) → `create()` → verify. `opts.label`, `opts.flow`. |
+| `register(opts?)` | `{name, label, signal}` | Add a passkey: begin (+ re-auth if needed) → `create()` → verify. `opts.label`, `opts.flow`. `opts.flow` is only passed to `begin_registration`: `register()` always runs a modal `create()`. For conditional create, call `begin_registration` with that flow yourself and pass `mediation: "conditional"`; outside a password sign-in's window it is refused, and a confirmation doesn't help. |
 | `listCredentials()` | `{credentials, passkey_only_login}` | The caller's own passkeys. Not sudo-gated. |
 | `renameCredential(name, label)` | `{name, label}` | Display-only, no re-auth. |
 | `removeCredential(name)` | `{deleted}` | **Sudo-gated** — runs the confirmation engine. |
