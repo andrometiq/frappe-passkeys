@@ -57,6 +57,27 @@ chromium_only("passkey enrollment nudge — cadence", () => {
 		});
 	});
 
+	it("on a phone the nudge stacks full-width buttons, main action first", () => {
+		cy.viewport(390, 844);
+		cy.login(USER, PW());
+		cy.visit_desk(USER);
+		cy.get(".modal-dialog .modal-footer", { timeout: 20000 }).should("be.visible").then(($footer) => {
+			const footer = $footer[0];
+			const style = getComputedStyle(footer);
+			const inner = footer.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+			const button = (label) => Array.from(footer.querySelectorAll("button"))
+				.find((node) => node.offsetParent && node.textContent.trim() === label);
+			const add = button("Add a passkey").getBoundingClientRect();
+			const later = button("Not now").getBoundingClientRect();
+			const never = button("Don't ask again").getBoundingClientRect();
+			expect(add.top, "the main action is on top").to.be.lessThan(later.top);
+			expect(later.top).to.be.lessThan(never.top);
+			for (const [name, rect] of [["Add a passkey", add], ["Not now", later], ["Don't ask again", never]]) {
+				expect(Math.abs(rect.width - inner), `${name} spans the footer`).to.be.lessThan(2);
+			}
+		});
+	});
+
 	it("'Not now' records a server-side decline", () => {
 		cy.intercept_frappe_method("passkeys.passkey.record_nudge", "record_nudge");
 		cy.login(USER, PW());

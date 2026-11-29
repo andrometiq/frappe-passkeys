@@ -441,3 +441,34 @@
 	gap: var(--padding-sm, 8px);
 	margin-top: var(--margin-sm, 10px);
 }
+
+/* ---- phone layout ---- */
+/* The desk prompts stack full-width buttons, main action first. Core lays the footer out as
+ * .custom-actions then .standard-actions (secondary, primary) and spaces .standard-actions
+ * buttons at (0,4,1); .modal-dialog lifts these rules above that. v16's buttons are es-buttons. */
+@media (max-width: 575.98px) {
+	.modal:has(.passkey-nudge-body) .modal-dialog .modal-footer,
+	.modal:has(.passkey-nudge-body) .modal-dialog .modal-footer .standard-actions,
+	.modal:has(.passkey-nudge-body) .modal-dialog .modal-footer .custom-actions {
+		display: flex;
+		flex-direction: column-reverse;
+		align-items: stretch;
+		gap: 0.5rem;
+		width: 100%;
+		margin: 0;
+	}
+	.modal:has(.passkey-nudge-body) .modal-dialog .modal-footer .standard-actions button,
+	.modal:has(.passkey-nudge-body) .modal-dialog .modal-footer .custom-actions button {
+		width: 100%;
+		margin: 0;
+	}
+	.passkey-posture-card { flex-wrap: wrap; }
+	.passkey-posture-headline { flex-basis: calc(100% - 38px); } /* beside the 26px mark and its 12px gap */
+	.passkey-posture-cta { width: 100%; }
+}
+.passkey-nudge-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.5rem;
+}

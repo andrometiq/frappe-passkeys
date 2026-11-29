@@ -430,7 +430,7 @@
 		bar.setAttribute("aria-label", title);
 		bar.appendChild(el("strong", "", title));
 		bar.appendChild(el("span", "", " " + t(isUpsell ? M.COPY.upsellBody : M.COPY.nudgeBody)));
-		var acts = el("div", "");
+		var acts = el("div", "passkey-nudge-actions");
 		var optingOut = false, error = null;
 		acts.appendChild(M.button("primary", t(M.COPY.nudgeCta), function () { location.href = "/passkeys"; }));
 		var dismiss = function () { bar.remove(); window.frappe.show_alert({ message: t("You can add a passkey any time in My Account, under Passkeys."), indicator: "blue" }); };
