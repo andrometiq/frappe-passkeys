@@ -23,7 +23,7 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 ### Added
 
 - Desk's user menu has **My Passkeys** again, opening your own User form at its Passkeys section: on
-  Frappe v16, **My Settings** opens a dialog without passkeys. (Frappe v15 never shows an app's menu
+  Frappe v16, **My Settings** opens a dialog without passkeys. (Frappe v15 doesn't add an app's menu
   items; its **My Settings** opens that form.) My Account (`/me`) lists **Passkeys**, so portal users
   can find their passkeys after dismissing the reminder. Dismissing the reminder, on Desk or the
   website, now says where to add a passkey later.
@@ -34,6 +34,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
+- The Activity Log subject for a skips reset is now "Passkey skips reset by …" (it was "Passkey grace
+  sign-ins reset by …"): a filter on the old subject misses new rows. The event,
+  `passkeys:enforcement_grace_reset`, is unchanged.
 - `frappe.passkeys.manage` no longer has `renderReadOnlyInventory` or `renderEnforcementAdmin`, and
   `frappe.passkeys_manage_common` no longer has `enforcementAdminViewModel` or the `enforceAdmin*`
   COPY strings. None was documented, and their only caller, the User form's script

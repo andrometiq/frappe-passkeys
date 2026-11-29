@@ -45,8 +45,8 @@ doctype_js = {
 
 # The user menu's "My Passkeys": your own User form, scrolled to its Passkeys section (v16's
 # scroll_to; a URL hash loses to the form's tab hash). v16 syncs app navbar items on migrate and,
-# through navbar.sync_navbar_items, after install; v15 never shows them, and its My Settings opens
-# that form anyway.
+# through navbar.sync_navbar_items, after install; v15 never adds them (one an admin adds does
+# show), and its My Settings opens that form anyway.
 standard_navbar_items = [
 	{
 		"item_label": "My Passkeys",
