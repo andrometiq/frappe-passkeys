@@ -751,3 +751,13 @@ test("uv setup: a wrong password unlocks the dialog and says so", async () => {
 		delete global.window.login.login_handlers[401];
 	}
 });
+
+test("second factor unavailable: the dialog's own alert says why, and nothing else speaks", () => {
+	for (const fallbackOtp of [true, false]) {
+		announced.length = 0;
+		mod.showSecondFactorUnavailable("state-unavailable", fallbackOtp);
+		const body = lastDialog().root.querySelector(".passkey-dialog-body").innerHTML;
+		assert.match(body, /<p class="passkey-dialog-error" role="alert">Passkeys aren&#39;t supported on this device/);
+		assert.deepStrictEqual(announced, [], "spoken once, by the dialog's own alert");
+	}
+});

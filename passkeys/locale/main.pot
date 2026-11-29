@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 04:54+0553\n"
-"PO-Revision-Date: 2026-11-29 04:54+0553\n"
+"POT-Creation-Date: 2026-11-29 07:56+0553\n"
+"PO-Revision-Date: 2026-11-29 07:56+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -378,7 +378,7 @@ msgstr ""
 msgid "Can't sync to your other devices"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:770
+#: passkeys/public/js/passkey_login.bundle.js:767
 #: passkeys/public/js/passkey_portal.bundle.js:123
 #: passkeys/public/js/passkey_portal.bundle.js:262
 #: passkeys/public/js/passkey_portal.bundle.js:284
@@ -510,7 +510,7 @@ msgid "Confirm action"
 msgstr ""
 
 #: passkeys/public/js/passkey_confirm.bundle.js:31
-#: passkeys/public/js/passkey_login.bundle.js:517
+#: passkeys/public/js/passkey_login.bundle.js:514
 #: passkeys/public/js/passkey_portal.bundle.js:107
 msgid "Confirm it's you"
 msgstr ""
@@ -616,7 +616,7 @@ msgstr ""
 msgid "Couldn't load your passkeys."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:500
+#: passkeys/public/js/passkey_login.bundle.js:497
 msgid "Couldn't open verification-code sign-in. Return to sign in or contact your administrator."
 msgstr ""
 
@@ -1247,7 +1247,7 @@ msgstr ""
 msgid "Open Passkey Settings"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:489
+#: passkeys/public/js/passkey_login.bundle.js:486
 msgid "Opening verification-code sign-in..."
 msgstr ""
 
@@ -1448,10 +1448,6 @@ msgstr ""
 msgid "Passkey signature counter replay detected."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:482
-msgid "Passkey verification is unavailable. Contact your administrator or return to sign in."
-msgstr ""
-
 #: passkeys/public/js/passkey_login.bundle.js:469
 msgid "Passkey verification unavailable"
 msgstr ""
@@ -1553,7 +1549,6 @@ msgid "Passkeys aren't supported on this device."
 msgstr ""
 
 #: passkeys/public/js/passkey_login.bundle.js:471
-#: passkeys/public/js/passkey_login.bundle.js:481
 msgid "Passkeys aren't supported on this device. Use a verification code to finish signing in."
 msgstr ""
 
@@ -1941,7 +1936,7 @@ msgstr ""
 msgid "That didn't work — please try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:578
+#: passkeys/public/js/passkey_login.bundle.js:575
 msgid "That didn't work — try your passkey again."
 msgstr ""
 
@@ -1949,7 +1944,7 @@ msgstr ""
 msgid "That passkey can't be used here."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:564
+#: passkeys/public/js/passkey_login.bundle.js:561
 msgid "That passkey couldn't be verified — try again."
 msgstr ""
 
@@ -2198,7 +2193,7 @@ msgstr ""
 
 #: passkeys/public/js/passkey_common.bundle.js:991
 #: passkeys/public/js/passkey_login.bundle.js:392
-#: passkeys/public/js/passkey_login.bundle.js:580
+#: passkeys/public/js/passkey_login.bundle.js:577
 msgid "Too many attempts. Wait a moment, then try again."
 msgstr ""
 
@@ -2318,7 +2313,7 @@ msgstr ""
 msgid "Unsupported passkey algorithm."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:521
+#: passkeys/public/js/passkey_login.bundle.js:518
 msgid "Use a passkey"
 msgstr ""
 
@@ -2333,7 +2328,7 @@ msgstr ""
 msgid "Use a verification code"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:522
+#: passkeys/public/js/passkey_login.bundle.js:519
 msgid "Use a verification code instead"
 msgstr ""
 
@@ -2345,7 +2340,7 @@ msgstr ""
 msgid "Use your passkey to confirm — password re-authentication is disabled for this account."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:519
+#: passkeys/public/js/passkey_login.bundle.js:516
 msgid "Use your passkey to finish signing in."
 msgstr ""
 
@@ -2377,7 +2372,7 @@ msgstr ""
 msgid "Users outside the scope: a dismissible enrollment prompt (capped below), or nothing."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:708
+#: passkeys/public/js/passkey_login.bundle.js:705
 msgid "Verifying took too long. Try again."
 msgstr ""
 
@@ -2386,7 +2381,7 @@ msgid "Verifying your signature…"
 msgstr ""
 
 #: passkeys/public/js/passkey_login.bundle.js:433
-#: passkeys/public/js/passkey_login.bundle.js:692
+#: passkeys/public/js/passkey_login.bundle.js:689
 msgid "Verifying…"
 msgstr ""
 
@@ -2402,8 +2397,8 @@ msgstr ""
 msgid "Waiting for your device…"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:545
-#: passkeys/public/js/passkey_login.bundle.js:551
+#: passkeys/public/js/passkey_login.bundle.js:542
+#: passkeys/public/js/passkey_login.bundle.js:548
 msgid "Waiting for your passkey."
 msgstr ""
 

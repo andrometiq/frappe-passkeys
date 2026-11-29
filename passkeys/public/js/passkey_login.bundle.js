@@ -477,9 +477,6 @@
 			onClose: restore,
 		});
 		openDialog(dlg);
-		announce(canUseOtp
-			? t("Passkeys aren't supported on this device. Use a verification code to finish signing in.")
-			: t("Passkey verification is unavailable. Contact your administrator or return to sign in."));
 	}
 
 	function requestOtpFallback(stateId, root, close) {
