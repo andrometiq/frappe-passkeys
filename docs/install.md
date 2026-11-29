@@ -66,9 +66,14 @@ so a refusal leaves **zero** site state.
 ## Site configuration, reverse proxy, RP-ID and origin
 
 A passkey is bound to a **Relying Party ID (RP ID)** — a bare host name — and to
-a set of exact **origins**. These are resolved once, at enable time, from pinned
-configuration; the app never derives them from the live `Host` or
-`X-Forwarded-*` request headers. Two consequences for deployment:
+a set of exact **origins**. Passkey Settings checks them on every save while a mode is on, and the
+app resolves them again on every ceremony from the saved settings and the site's current
+`host_name`; it never derives them from the live `Host` or `X-Forwarded-*` request headers. With
+Passkey RP ID blank, changing `host_name` to another host changes the RP ID at once, without a
+settings save: every existing passkey stops working, and until users add new ones the passkey second
+factor and Passkey-only sign-in no longer apply to them. Follow the host-change steps in
+[operations](operations.md#changing-the-rp-id-or-moving-domains) first. Two consequences for
+deployment:
 
 - **`host_name` must be set in site config** (or set Passkey RP ID explicitly).
   When Passkey RP ID is left blank, the default RP ID is the **exact host** of
@@ -178,8 +183,8 @@ for lockouts, and reserve disabling controls for its warned last resort.
 destroy every stored credential and orphan the passkeys held on users'
 authenticators (the server-side public key they matched would be gone). To make
 removal recoverable, `before_uninstall` **exports every credential first** (see
-"Credential export on uninstall" below), so an uninstall is a reversible move
-rather than a one-way delete. Still, only uninstall when you mean it.
+"Credential export on uninstall" below), so the passkeys themselves survive an uninstall; settings
+and per-user exemptions do not (see **Restore** below). Only uninstall when you mean it.
 
 ## Uninstall
 
@@ -235,10 +240,14 @@ passkeys:   from passkeys.install import import_credentials; import_credentials(
   be sensitive. Protect and retain the file like the matching site backup; the matching
   `encryption_key` is required to verify it.
 
-**Restore (reinstall on the same site).** The export carries no Passkey Settings, and a passkey
-only works under the RP ID it was created for. Before uninstalling, record the site's Passkey RP
-ID, Passkey Origins and Trusted App Origins. Reinstall the app, restore those values through a
-validated settings save, then replay the file:
+**Restore (reinstall on the same site).** The export holds only the WebAuthn Credential and
+WebAuthn User Handle rows, and a passkey only works under the RP ID it was created for. Uninstall
+also removes every Passkey Settings value and each user's exemption from the passkey requirement,
+skips used and prompt history; a reinstall starts from the defaults. Before uninstalling, note every
+Passkey Settings value (both login modes, Allow OTP Fallback, Hard-fail on Sign Count Regression,
+the passkey requirement and prompt fields, notifications, the Relying Party and Mobile Apps fields)
+and which users are exempt. Reinstall the app, restore all of those values in one validated settings
+save, then replay the file and grant the exemptions again on each User form:
 
 ```bash
 bench --site <site> install-app passkeys
@@ -248,9 +257,10 @@ bench --site <site> console
 >>> settings.passkey_rp_id = "<the recorded RP ID; blank if it was blank>"
 >>> settings.passkey_origins = "<the recorded origins, one per line>"
 >>> settings.passkey_app_origins = "<the recorded trusted app origins, if any>"
->>> # Enable a passkey login mode before importing passkey-only users — otherwise the
->>> # restore refuses (those users would be locked out):
->>> settings.login_with_passkey = 1
+>>> # ...and every other value you noted. Turn on the mode(s) the site ran before; either
+>>> # one lets passkey-only users be imported (without one the restore refuses):
+>>> settings.login_with_passkey = <as before>
+>>> settings.passkey_as_second_factor = <as before>
 >>> settings.save()
 >>> frappe.db.commit()
 >>> from passkeys.install import import_credentials
@@ -258,8 +268,8 @@ bench --site <site> console
 {'credentials_created': 4, 'credentials_skipped': 0, 'credentials_rejected': 0, 'handles_created': 3, 'handles_skipped': 0, 'handles_rejected': 0, 'rejected': []}
 ```
 
-The enable-a-mode step is only required when the export carries *Passkey-only sign-in* users; for a
-plain restore it is harmless (re-enabling the mode you were already running). The RP ID and origins
+Turn on the same login mode(s) the site ran before. On a site that used only Passkey as Second
+Factor, turning on Login with Passkey here adds passwordless sign-in it never had. The RP ID and origins
 are not optional: rows restored under a different RP ID are stale and cannot authenticate there.
 A passkey-only handle cannot be restored unless it has a usable credential under the destination
 RP; the handle floor fails closed. If a row fails, the import restores nothing; repair the
