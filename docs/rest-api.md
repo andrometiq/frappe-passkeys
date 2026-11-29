@@ -192,8 +192,13 @@ Rate limit: **5 / 300 s / IP**. Guest.
 
 ## Authenticated — registration (add a passkey)
 
-Sudo-gated: a fresh confirmation (or password re-auth) must have seeded a live
-management window. Source: `passkeys/api/registration.py`.
+Sudo-gated: the request's browser session must hold a live management window. A password or
+passkey sign-in opens one for the Re-authentication Window (`passkey_reauth_window`), and so does a
+confirmation of the `passkeys.manage` action (`verify_confirmation`, or `reauth_password`). The
+window is not single-use: until it expires it covers every add and remove in that session. An
+email-link or social sign-in opens a restricted window that allows only a first passkey, and only
+when **Allow First Passkey After Email-Link or Social Sign-in** is on. `conditional_create` needs a
+window opened by a password sign-in. Source: `passkeys/api/registration.py`.
 
 ### `passkeys.api.registration.begin_registration`
 
@@ -206,9 +211,10 @@ Rate limit: **20 / 3600 s / user**.
   discoverable state is reported.
 - **Errors**: `401 PasskeyConfirmationRequired` when no sudo window is live — the
   body carries `action` (`"passkeys.manage"`), `payload_fingerprint`, and `methods`
-  (⊆ `["passkey","password"]`). Run the
-  [confirmation](#authenticated--action-confirmation-passkey-signing)
-  to mint a grant, then retry `begin_registration`. Also `ValidationError`
+  (⊆ `["passkey","password"]`). Run the `passkeys.manage`
+  [confirmation](#authenticated--action-confirmation-passkey-signing), then retry
+  `begin_registration`; the retry passes on the window the confirmation opened, and no grant header
+  is checked. Also `ValidationError`
   (`passkey_max_per_user` reached; passkeys not configured), and `CeremonyFailed` (401) for
   `conditional_create` while **Conditional Create** is off.
 
@@ -282,8 +288,9 @@ Display-only; no sudo. Rate limit: **20 / 3600 s / user**.
 
 - **Args**: `name`.
 - **Success** `200`: `{"message": {"deleted": "<name>"}}`.
-- **Errors**: `401 PasskeyConfirmationRequired` (run the confirmation, retry with the
-  grant header); `ValidationError` when it would remove the last usable passkey of a
+- **Errors**: `401 PasskeyConfirmationRequired` (`payload_fingerprint: null`): run the
+  `passkeys.manage` confirmation, then retry; the retry passes on the window it opened, and no grant
+  header is checked. `ValidationError` when it would remove the last usable passkey of a
   passkey-only account or a site with password login disabled (message surfaced verbatim in
   `_server_messages`).
 
@@ -309,8 +316,9 @@ Rate limit: **20 / 3600 s / user**.
 
 ## Authenticated — action confirmation ("passkey signing")
 
-The re-auth engine that mints the single-use grants the sudo-gated endpoints above
-consume, and that any app's `@passkey_protected` method uses. Source:
+The re-auth engine. It mints the single-use grants that `set_passkey_only_login` and any app's
+`@passkey_protected` method consume. A `passkeys.manage` confirmation also opens the management
+window that registration and removal check. Source:
 `passkeys/confirm.py`. Rate limits: **30 / 300 s / user** (`reauth_password`: 5 / 300).
 
 ### `passkeys.confirm.begin_confirmation`
