@@ -34,6 +34,20 @@ chromium_only("passkey login DOM contract", () => {
 		cy.get("#passkey-login-btn .passkey-label").should("contain", "passkey");
 	});
 
+	it("puts the passkey button after the primary sign-in button, styled like its sibling options", () => {
+		cy.clearLocalStorage(); // no used-here hint, which puts the button first on purpose
+		cy.visit_login();
+		cy.get("#passkey-login-btn").then(($button) => {
+			const button = $button[0];
+			const siblings = Array.from(button.parentNode.children);
+			const submit = button.parentNode.querySelector("button[type=submit]");
+			expect(submit, "the primary sign-in button").to.exist;
+			expect(siblings.indexOf(button)).to.be.greaterThan(siblings.indexOf(submit));
+			// v16's login buttons are es-buttons; v15's are Bootstrap buttons.
+			expect(button.classList.contains("es-button")).to.eq(submit.classList.contains("es-button"));
+		});
+	});
+
 	it("keeps a usable password form alongside the passkey affordance", () => {
 		cy.visit_login();
 		cy.get("#login_email").should("be.visible");

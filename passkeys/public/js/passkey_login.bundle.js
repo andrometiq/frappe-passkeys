@@ -167,7 +167,9 @@
 		var btn = document.createElement("button");
 		btn.type = "button";
 		btn.id = "passkey-login-btn";
-		btn.className = "btn btn-sm btn-block btn-login-option btn-passkey-login";
+		// v16's login buttons are es-buttons, which leave Bootstrap's classes unstyled.
+		btn.className = (target.mount.querySelector(".es-button") ? "es-button w-full" : "btn btn-sm btn-block") +
+			" btn-login-option btn-passkey-login";
 		btn.setAttribute("aria-label", t("Sign in with a passkey"));
 		// Inline key glyph: the #icon-key sprite is blank on v15 (no web_include_icons).
 		btn.innerHTML =
@@ -179,17 +181,11 @@
 		var promote = false;
 		try { promote = window.localStorage && localStorage.getItem(HINT_KEY) === "1"; } catch (e) { /* ignore */ }
 
-		if (target.mode === "actions" || target.mode === "providers") {
-			// First among the alternative sign-in methods (FIDO UX principle 8).
-			var firstAlt = target.mount.querySelector(".btn-login-option, .social-logins, .btn-ldap-login");
-			if (firstAlt && !promote) {
-				target.mount.insertBefore(btn, firstAlt);
-			} else {
-				target.mount.insertBefore(btn, target.mount.firstChild);
-			}
-		} else {
-			target.mount.appendChild(btn);
-		}
+		// After the primary button, first among the alternatives (FIDO UX principle 8); the
+		// used-here hint puts it first.
+		var firstAlt = target.mode === "form" ? null : target.mount.querySelector(".btn-login-option, .social-logins, .btn-ldap-login");
+		if (promote && target.mode !== "form") target.mount.insertBefore(btn, target.mount.firstChild);
+		else target.mount.insertBefore(btn, firstAlt); // null appends
 
 		btn.addEventListener("click", onButtonClick);
 	}

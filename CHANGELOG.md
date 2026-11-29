@@ -93,6 +93,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Fixed
 
+- On Frappe v15 the **Sign in with a passkey** button sits below **Login**, not above it. On v16
+  it is drawn as a full-width button like **Login with Email Link**, not as a text link.
 - After the passkey prompt that opens with the two-step sign-in dialog closes or is refused, the
   dialog says no passkey was used and how to try again. On the portal, the confirmation's progress
   and failure messages now show inside its dialog, where screen readers hear them, instead of in the
