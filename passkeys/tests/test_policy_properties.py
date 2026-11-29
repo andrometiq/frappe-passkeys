@@ -102,6 +102,24 @@ class CanonicalWebOriginPropertiesTest(unittest.TestCase):
 			self.assertEqual(canonical, f"{scheme}://{with_port(host.lower(), kept_port)}")
 
 
+class CanonicalWebOriginExamplesTest(unittest.TestCase):
+	def test_a_host_that_is_not_a_plain_host_name_is_refused(self):
+		for origin in (
+			"https://\u2488.example.com",  # IDNA gives 1..example.com: an empty label
+			"https://a\u2025b.example.com",
+			"https://a\u2026b.example.com",
+			"https://\u2024example.com",
+			"https://\u33c2.example.com",
+			"https://[v1.example.com]",  # an IPvFuture literal: urlsplit drops the brackets
+			"https://[v1.example.com]:8443",
+		):
+			with self.subTest(origin=origin):
+				self.assertIsNone(policy.canonical_web_origin(origin))
+				self.assertTrue(
+					policy.origin_error(origin, "example.com").startswith("Invalid passkey origin")
+				)
+
+
 class RpScopePropertiesTest(unittest.TestCase):
 	@PROPERTY
 	@given(host_in_scope())
