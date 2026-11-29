@@ -176,6 +176,20 @@ test("the resolved panel shows what the server uses for the saved RP fields, and
 	assert.equal(ctx.resolvedRpId, "bücher.example");
 	assert.deepEqual([...ctx.resolvedOrigins], ["https://other.example"]);
 });
+test("an edit made before the server's answer lands keeps the typed values: the answer is for the saved fields", () => {
+	const h = harness();
+	h.context.window.location = { hostname: "erp.example", origin: "https://erp.example" };
+	h.context.frappe.boot = {};
+	h.frm._passkey_rp_saved = h.context.rpCandidate(h.frm);
+	h.context.fetchResolvedRpId(h.frm);
+	h.frm.doc.passkey_origins = "https://typed.new.example";
+	h.calls[0].callback({ message: { rp_id: "new.example", origins: ["https://new.example"] } });
+	let ctx = h.context.buildContext(h.frm);
+	assert.deepEqual([...ctx.resolvedOrigins], ["https://typed.new.example"]);
+	h.frm.doc.passkey_origins = "https://new.example"; // back to the saved value
+	ctx = h.context.buildContext(h.frm);
+	assert.deepEqual([...ctx.resolvedOrigins], ["https://new.example"]);
+});
 test("a saved RP ID the server refuses resolves to nothing, so the form says so", () => {
 	const h = harness();
 	h.context.window.location = { hostname: "erp.example", origin: "https://erp.example" };
