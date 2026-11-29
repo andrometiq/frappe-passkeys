@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 import frappe
 from frappe import _
-from frappe.utils import cint
+from frappe.utils import cint, escape_html
 
 LOCALHOST_HOSTS = ("localhost", "127.0.0.1")
 RP_SETTINGS_FIELDS = ("passkey_rp_id", "passkey_origins", "passkey_app_origins")
@@ -159,7 +159,6 @@ def canonical_web_origin(raw: str) -> str | None:
 		or parts.path
 		or parts.query
 		or parts.fragment
-		or any(char.isspace() for char in parts.hostname)
 	):
 		return None
 	try:
@@ -213,20 +212,24 @@ def validate_origins(settings, rp_id: str | None) -> None:
 
 
 def origin_error(origin: str, rp_id: str | None) -> str | None:
+	"""The refusal for one origin line, or ``None``. It echoes the line escaped: msgprint renders HTML."""
 	canonical = canonical_web_origin(origin)
+	shown = escape_html(origin)
 	if not canonical:
-		return _("Invalid passkey origin {0}: expected scheme://host[:port], one per line").format(origin)
+		return _(
+			"Invalid passkey origin {0}: write each origin as scheme://host[:port] on its own line, with no path, where the host is a host name such as login.example.com, not an IP address or a wildcard."
+		).format(shown)
 	parts = urlsplit(canonical)
 	host = (parts.hostname or "").lower()
 	if parts.scheme != "https":
 		if not (parts.scheme == "http" and _is_dev_localhost(host)):
 			return _(
 				"Passkey origin {0} must use HTTPS (http is allowed only for localhost while developer mode is on)"
-			).format(origin)
+			).format(shown)
 	if rp_id and not is_in_rp_scope(host, rp_id):
 		return _(
 			"Origin {0} cannot use RP ID {1}: its host must equal the RP ID or be a subdomain of it. Serving multiple unrelated domains requires Related Origin Requests, which is deferred."
-		).format(origin, rp_id)
+		).format(shown, rp_id)
 	return None
 
 

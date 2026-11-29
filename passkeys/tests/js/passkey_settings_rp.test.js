@@ -89,6 +89,13 @@ test("invalid candidates produce a field error and no confirmation or acknowledg
 	assert.equal(h.warns.length, 0);
 	assert.equal(h.context.rpIdChangeUnconfirmed(h.frm), true);
 });
+test("the field error shows an escaped server message as the text the server echoed", () => {
+	const h = harness();
+	h.context.confirmRpIdChange(h.frm);
+	const message = "Invalid passkey origin https://a&lt;b&gt;&amp;lt;&quot;&apos;.example.com: …";
+	h.calls[0].error({ responseJSON: { exc_type: "ValidationError", _server_messages: JSON.stringify([JSON.stringify({ message })]) } });
+	assert.equal(h.frm._passkey_rpid_error, "Invalid passkey origin https://a<b>&lt;\"'.example.com: …");
+});
 test("an RP ID that leaves the site out says passkeys can't be turned on, and a change no passkey depends on doesn't say passkeys stop working", () => {
 	const none = { passkeys: 0, users: 0 };
 	const confirmWith = (frmChanges, message, v16) => {

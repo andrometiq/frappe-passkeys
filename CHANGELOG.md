@@ -130,10 +130,14 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Fixed
 
-- A Passkey Origins line whose host isn't a plain host name (an IPv6 or other bracketed address, an
-  empty label, or a character that turns into a bracket, a space or an extra dot, such as `⒈`) is
-  refused with the usual "Invalid passkey origin" message.
-  Before, some caused an internal error on save, and others were saved as an origin no browser sends.
+- A Passkey Origins line whose host isn't a plain host name is refused with the usual "Invalid passkey
+  origin" message, which now says what the host must be. That covers an IPv6 or other bracketed
+  address, an empty label, `*`, `%`, `\` and every other punctuation mark but `-`, `_` and `.`, and a
+  character that turns into one of these, such as `⒈`. Before, some caused an internal error on save,
+  and others were saved as an origin no browser sends. Such a line, for example
+  `https://*.example.com`, used to save: with a login mode on, a stored one now blocks every Passkey
+  Settings save until it is fixed or removed. Turning both modes off still saves, and sign-ins ignore
+  the line. The message shows the line escaped, so markup in it is shown, not rendered.
 - On Frappe v15 the **Sign in with a passkey** button sits below **Login**, not above it. On v16
   it is drawn as a full-width button like **Login with Email Link**, not as a text link.
 - After the passkey prompt that opens with the two-step sign-in dialog closes or is refused, the

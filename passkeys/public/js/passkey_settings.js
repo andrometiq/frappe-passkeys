@@ -134,10 +134,17 @@ function confirmRpIdChange(frm, saveAfter) {
 			var body = r.responseJSON || r;
 			if (body.exc_type !== "ValidationError") return;
 			frm._passkey_rpid_error_candidate = candidate;
-			frm._passkey_rpid_error = frappe.passkeys_common.serverMessages(body) || __("Check the RP ID and origins.");
+			frm._passkey_rpid_error = textOfServerMessage(frappe.passkeys_common.serverMessages(body)) ||
+				__("Check the RP ID and origins.");
 			paintBanners(frm);
 		},
 	});
+}
+
+// The server escapes the origin it echoes, as msgprint renders HTML; the field error is text.
+function textOfServerMessage(message) {
+	var entities = { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'", "&amp;": "&" };
+	return message && message.replace(/&(?:lt|gt|quot|apos|amp);/g, function (entity) { return entities[entity]; });
 }
 
 // What this change does: passkeys can't work with the site's host_name, nothing stops working

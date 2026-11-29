@@ -146,6 +146,13 @@ class CanonicalWebOriginExamplesTest(unittest.TestCase):
 					policy.origin_error(origin, "example.com").startswith("Invalid passkey origin")
 				)
 
+	def test_a_refused_origin_says_why_and_is_echoed_escaped(self):
+		"""msgprint renders the message as HTML."""
+		error = policy.origin_error("https://a<b>&\"'.example.com", "example.com")
+		self.assertIn("a&lt;b&gt;&amp;&quot;&apos;.example.com", error)
+		self.assertNotIn("<b>", error)
+		self.assertIn("host name", error)
+
 	def test_a_plain_host_name_is_kept(self):
 		"""Underscores (Frappe's dev and CI sites) and international domains included."""
 		for origin, canonical in (
