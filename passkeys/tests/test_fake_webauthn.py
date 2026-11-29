@@ -10,7 +10,8 @@ the guard + the direct settings write behave exactly as the security musts
 require."""
 
 import inspect
-from contextlib import contextmanager
+import sys
+from contextlib import ExitStack, contextmanager
 from unittest.mock import patch
 
 import frappe
@@ -230,7 +231,18 @@ class FakeWebAuthnTestModeTest(IntegrationTestCase):
 				self._outside_test_mode(developer_mode=0, allow_tests=0),
 				patch.object(frappe.db, "commit"),
 				patch("frappe.installer.update_site_config"),
+				ExitStack() as callees,
 			):
+				# round_trip calls enable: the gate's message from enable's guard must not pass for
+				# round_trip's own. A helper reached from another one fails the row instead.
+				for fn in helpers:
+					callees.enter_context(
+						patch.object(
+							sys.modules[fn.__module__],
+							fn.__name__,
+							side_effect=AssertionError(f"ran past the guard into {fn.__name__}"),
+						)
+					)
 				for fn in helpers:
 					with self.subTest(helper=f"{fn.__module__}.{fn.__name__}"):
 						required = [
