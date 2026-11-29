@@ -101,8 +101,9 @@ class TestAfterInstall(PinnedSiteRp, IntegrationTestCase):
 		frappe.db.delete("Navbar Item", mine)
 		frappe.clear_document_cache("Navbar Settings", "Navbar Settings")
 
-		for method in frappe.get_hooks("after_install", app_name="passkeys"):
-			frappe.get_attr(method)()
+		for _install in range(2):  # a reinstall runs the hooks again
+			for method in frappe.get_hooks("after_install", app_name="passkeys"):
+				frappe.get_attr(method)()
 
 		try:
 			from frappe.core.doctype.navbar_settings.navbar_settings import sync_standard_items
@@ -110,6 +111,7 @@ class TestAfterInstall(PinnedSiteRp, IntegrationTestCase):
 			self.assertFalse(frappe.db.exists("Navbar Item", mine))
 			return
 		self.assertEqual(frappe.db.get_value("Navbar Item", mine, "action"), hook["action"])
+		self.assertEqual(frappe.db.count("Navbar Item", mine), 1, "a reinstall adds no second item")
 
 
 class TestCoreHandoverCapability(unittest.TestCase):
