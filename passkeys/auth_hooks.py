@@ -109,10 +109,16 @@ def _is_reset_link_emailed() -> bool:
 	"""Whether core's ``LoginManager.login`` emails the reset link (Frappe 16.36 on) instead of
 	returning it. No name or signature marks the difference, so this reads the method's source,
 	once per process: the releases that return the link are frozen code holding the
-	``_reset_password(send_email=False`` call; any other login, a later refactor too, gets the email."""
+	``_reset_password(send_email=False`` call; any other login, a later refactor too, gets the email.
+	Without source files, the compiled method's constants answer: only a login that returns the link
+	names ``redirect_to``."""
 	from frappe.auth import LoginManager
 
-	source = "".join(inspect.getsource(LoginManager.login).split())
+	try:
+		source = "".join(inspect.getsource(LoginManager.login).split())
+	except (OSError, TypeError):
+		code = getattr(LoginManager.login, "__code__", None)
+		return not code or "redirect_to" not in code.co_consts
 	return "_reset_password(send_email=False" not in source
 
 

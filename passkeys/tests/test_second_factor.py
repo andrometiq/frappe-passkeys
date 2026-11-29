@@ -15,6 +15,7 @@ change AND user-disable both fail closed; OTP fallback knob ON completes
 via core OTP, knob OFF refuses server-side; the two-way 2FA floor guard; and
 compose-with-core-OTP (dispatch, never stack)."""
 
+from contextlib import nullcontext
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
@@ -1033,6 +1034,28 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 				auth_hooks._is_reset_link_emailed.cache_clear()
 				core = self._core_answer(core_user, sendmail)
 				self._leg1(user, PWD)
+				self._assert_reset_link_and_no_session(user, sendmail, core)
+
+	def test_the_reset_answer_matches_core_when_its_source_cannot_be_read(self):
+		"""A Frappe deployed without its source files (``inspect.getsource`` raises): the app reads
+		core's compiled login instead, answers as core's own login does, and never errors."""
+		cases = [
+			(None, OSError),
+			(None, TypeError),
+			(_login_returning_the_reset_link, OSError),
+			(_login_emailing_the_reset_link, OSError),
+		]
+		users = [self._user() for _n in range(2 * len(cases))]
+		sendmail = self._expire_password(*users)
+		self.addCleanup(auth_hooks._is_reset_link_emailed.cache_clear)
+		for (core_login, error), user, core_user in zip(cases, users[::2], users[1::2], strict=True):
+			stand_in = patch.object(LoginManager, "login", core_login) if core_login else nullcontext()
+			name = core_login.__name__ if core_login else "core login"
+			with self.subTest(name, error=error.__name__), stand_in:
+				auth_hooks._is_reset_link_emailed.cache_clear()
+				core = self._core_answer(core_user, sendmail)
+				with patch.object(auth_hooks.inspect, "getsource", side_effect=error):
+					self._leg1(user, PWD)
 				self._assert_reset_link_and_no_session(user, sendmail, core)
 
 	# ======================================================================
