@@ -436,6 +436,14 @@ def refuse_impersonated_session() -> None:
 		)
 
 
+def require_confirming_user() -> str:
+	"""The signed-in browser user an action confirmation runs for: :func:`require_authed_user`, then
+	:func:`refuse_impersonated_session`."""
+	user = require_authed_user(_("This action requires a signed-in browser session."))
+	refuse_impersonated_session()
+	return user
+
+
 class ReadOnlyWhileImpersonated:
 	"""Controller mixin for the passkey DocTypes: every write verb core runs a controller
 	hook for refuses an impersonated session first, whatever the permission flags and

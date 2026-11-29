@@ -201,8 +201,7 @@ def passkey_protected(
 		def wrapper(*args, **kwargs):
 			params = _bound_params(fn, args, kwargs, policy_)
 			_publish_action_policy(policy_)
-			user = session.require_authed_user(_("This action requires a signed-in browser session."))
-			session.refuse_impersonated_session()
+			user = session.require_confirming_user()
 			if not session.consume_action_grant(
 				user,
 				policy_.action,
@@ -304,8 +303,7 @@ def begin_confirmation(action: str, params: object = None, payload_hash: str | N
 	a hash is never computed client-side. Returns ``{state_id, options,
 	payload_fingerprint, methods, action_label, parameter_summary}``."""
 	refuse_if_core_native()
-	user = session.require_authed_user(_("This action requires a signed-in browser session."))
-	session.refuse_impersonated_session()
+	user = session.require_confirming_user()
 	state.rate_limit_user("begin_confirmation", 30, 300)
 	action = _require_action(action)
 	if params is not None and payload_hash is not None:
@@ -364,8 +362,7 @@ def verify_confirmation(state_id: str, credential: object):
 	a single-use, 180 s, ``passkey``-method grant bound to user + sid + action +
 	payload. Any failure raises the uniform typed error."""
 	refuse_if_core_native()
-	user = session.require_authed_user(_("This action requires a signed-in browser session."))
-	session.refuse_impersonated_session()
+	user = session.require_confirming_user()
 	state.rate_limit_user("verify_confirmation", 30, 300)
 
 	from passkeys import engine
