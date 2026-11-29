@@ -192,6 +192,25 @@ class CanonicalWebOriginExamplesTest(unittest.TestCase):
 					self.assertIsNone(policy.resolve_rp_id({}))
 					self.assertIsNone(policy.configured_site_origin())
 
+	def test_a_greek_name_typed_in_capitals_resolves_as_a_browser_maps_it(self):
+		"""Python lower-cases a capital sigma with no letter after it to the final ς; a browser maps
+		it to U+03C3. A typed ς stays refused."""
+		odos = "\u039f\u0394\u039f\u03a3"  # Greek capitals
+		for host, name in (
+			(f"{odos}2.gr", "xn--2-4lb6abu.gr"),
+			(f"{odos}-\u0391\u0398\u0397\u039d\u03a9\u039d.gr", "xn----zlbhoe5aajb4b6d.gr"),
+			(odos, "xn--pxavbq"),
+		):
+			with self.subTest(host=host):
+				self.assertEqual(policy.canonical_host(host), name)
+				self.assertEqual(policy.resolve_rp_id({"passkey_rp_id": host}), name)
+				policy.validate_rp_id_shape(host)
+				self.assertEqual(policy.canonical_web_origin(f"https://{host}"), f"https://{name}")
+				with patch.dict(frappe.conf, {"host_name": f"https://{host}"}):
+					self.assertEqual(policy.resolve_rp_id({}), name)
+					self.assertEqual(policy.configured_site_origin(), f"https://{name}")
+		self.assertIsNone(policy.resolve_rp_id({"passkey_rp_id": "\u03bf\u03b4\u03bf\u03c22.gr"}))
+
 	def test_the_rp_id_and_an_origin_host_follow_one_rule(self):
 		"""An RP ID is accepted exactly when ``https://<it>`` is, and resolves to that origin's
 		host, so the site's own origin is in its scope."""

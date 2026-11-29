@@ -95,7 +95,7 @@ def resolve_rp_id(settings) -> str | None:
 def _host_name_config() -> str:
 	"""``host_name`` from site config, trimmed; a value that isn't text counts as unset."""
 	host_name = frappe.conf.get("host_name")
-	return host_name.strip() if isinstance(host_name, str) else ""
+	return _fold_capital_sigma(host_name.strip()) if isinstance(host_name, str) else ""
 
 
 def validate_rp_id_shape(rp_id) -> None:
@@ -140,11 +140,18 @@ _NUMBER_RE = re.compile(r"[0-9]+|0x[0-9a-f]*")
 _IDNA_DEVIATIONS = "\u00df\u03c2\u200c\u200d"
 
 
+def _fold_capital_sigma(text: str) -> str:
+	"""Python lower-cases a capital sigma (U+03A3) with no letter after it to the final ς, a
+	deviation; a browser maps it to U+03C3. Fold it first, wherever host text is lower-cased."""
+	return text.replace("\u03a3", "\u03c3")
+
+
 def canonical_host(raw: str) -> str | None:
 	"""``raw`` as a lower-case ASCII host name (an international one in its ``xn--`` form),
 	or ``None`` for an IP address other than 127.0.0.1, a character no host name has (markup
 	included), an empty label, or a deviation character, which must be typed in the ``xn--``
 	form. The RP ID and the origins share it, so they agree."""
+	raw = _fold_capital_sigma(raw)
 	normalized = unicodedata.normalize("NFKC", raw)
 	if any(char in "/?#@:" for char in normalized):  # as urlsplit refuses
 		return None
@@ -164,7 +171,7 @@ def canonical_web_origin(raw: str) -> str | None:
 	"""The browser-canonical ``scheme://host[:port]`` form (lower case, default port
 	dropped, as in ``clientDataJSON.origin``), or ``None``. A tab or line break inside it is
 	refused, as in the RP ID, though urlsplit would drop it."""
-	raw = (raw or "").strip()
+	raw = _fold_capital_sigma((raw or "").strip())
 	if not raw or any(char in "\t\r\n" for char in raw):
 		return None
 	try:
@@ -385,7 +392,7 @@ def backup_eligibility_mutated(stored_be: bool, asserted_be: bool) -> bool:
 
 
 def normalize_rp_id(value) -> str:
-	return (value or "").strip().lower()
+	return _fold_capital_sigma((value or "").strip()).lower()
 
 
 def valid_web_origins(settings, rp_id: str) -> list[str]:
