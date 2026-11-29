@@ -471,7 +471,7 @@ real sign-in gets a random session id.
   `passkey_allow_first_enrollment_on_external_login` to require a stronger factor for the
   first enrollment too.
 - **A same-session password change does not revoke an already-live management sudo window**
-  (≤600 s). Password+passkey login ceremonies are different: they compare the keyed password-hash
+  (the Re-authentication Window: 600 s by default, up to 3600 s). Password+passkey login ceremonies are different: they compare the keyed password-hash
   version before session minting and fail if it changed.
 - **A backup restored to a stale point resurrects revoked credentials** — review
   credential inventories after any restore ([`operations.md`](operations.md)).
