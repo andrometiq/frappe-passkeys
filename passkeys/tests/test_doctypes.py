@@ -174,6 +174,8 @@ class TestWebAuthnCredential(PasskeyTestCase):
 		credential = make_credential(user, label="<script>alert(1)</script>My Key")
 		self.assertNotIn("<", credential.label)
 		self.assertIn("My Key", credential.label)
+		credential = make_credential(user, label="My Key <img src=x onerror=alert(1)//")
+		self.assertEqual(credential.label, "My Key img src=x onerror=alert(1)//")
 
 		credential.label = "x" * 400
 		credential.save()

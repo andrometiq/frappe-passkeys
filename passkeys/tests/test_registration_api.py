@@ -94,6 +94,14 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 		stored = frappe.db.get_value("WebAuthn Credential", result["name"], "transports")
 		self.assertEqual(json.loads(stored), ["internal", "hybrid"])
 
+	def test_label_keeps_no_angle_brackets(self):
+		user = self._user()
+		begun, credential, _auth = self._register(user)
+		label = "Key <img src=x onerror=alert(1)//"
+		result = registration.verify_registration(begun["state_id"], credential, label)
+		self.assertEqual(result["label"], "Key img src=x onerror=alert(1)//")
+		self.assertEqual(frappe.db.get_value("WebAuthn Credential", result["name"], "label"), result["label"])
+
 	def test_challenge_is_single_use(self):
 		user = self._user()
 		begun, credential, _auth = self._register(user)

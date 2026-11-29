@@ -7,6 +7,7 @@ import frappe
 from frappe.utils import cint
 
 from passkeys import boot
+from passkeys.patches.v15_0 import clean_stored_labels as labels_patch
 from passkeys.patches.v15_0 import clean_stored_transports as transports_patch
 from passkeys.patches.v15_0 import map_old_enrollment_policy as policy_patch
 from passkeys.patches.v15_0 import rename_first_enrollment_setting as rename_patch
@@ -246,3 +247,20 @@ class TestCleanStoredTransports(IntegrationTestCase):
 					frappe.db.get_value("WebAuthn Credential", names[stored], "transports"), expected
 				)
 		self.assertEqual(frappe.db.get_value("WebAuthn Credential", names['["usb"]'], "modified"), modified)
+
+
+class TestCleanStoredLabels(IntegrationTestCase):
+	def test_stored_labels_keep_no_angle_brackets_and_reruns_are_harmless(self):
+		user = make_user(self)
+		rows = {"Key <img src=x onerror=alert(1)//": "Key img src=x onerror=alert(1)//", "Laptop": "Laptop"}
+		names = {}
+		for stored in rows:
+			name = make_credential(user).name
+			frappe.db.set_value("WebAuthn Credential", name, "label", stored, update_modified=False)
+			names[stored] = name
+		modified = frappe.db.get_value("WebAuthn Credential", names["Laptop"], "modified")
+		for _run in range(2):
+			labels_patch.execute()
+			for stored, expected in rows.items():
+				self.assertEqual(frappe.db.get_value("WebAuthn Credential", names[stored], "label"), expected)
+		self.assertEqual(frappe.db.get_value("WebAuthn Credential", names["Laptop"], "modified"), modified)

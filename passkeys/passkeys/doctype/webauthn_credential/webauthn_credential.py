@@ -1,6 +1,8 @@
 # Copyright (c) 2026, Frappe Passkeys Contributors
 # License: MIT. See LICENSE
 
+import re
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -15,6 +17,12 @@ LABEL_MAX_LENGTH = 140
 
 class FlaggedPasskeyKept(frappe.ValidationError):
 	pass
+
+
+def clean_label(label: str) -> str:
+	"""A passkey name as stored: tags stripped, then every ``<`` and ``>`` dropped (a tag left
+	open survives ``strip_html``), trimmed and capped."""
+	return re.sub(r"[<>]", "", strip_html(label)).strip()[:LABEL_MAX_LENGTH]
 
 
 class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
@@ -81,7 +89,7 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 	def _sanitize_label(self):
 		# server-side length-cap + sanitize (stored-XSS class)
 		if self.label:
-			self.label = strip_html(self.label).strip()[:LABEL_MAX_LENGTH]
+			self.label = clean_label(self.label)
 
 	def _enforce_write_once_invariants(self):
 		if self.is_new():

@@ -238,7 +238,7 @@ Verify the creation response and persist the `WebAuthn Credential`. The global
 Rate limit: **20 / 3600 s / user**.
 
 - **Args**: `state_id`, `credential` (the `create()` result JSON), `label`
-  (optional; the DocType sanitises + length-caps it).
+  (optional; the DocType strips tags, drops every `<` and `>`, and caps it at 140 characters).
 - **Success** `200`:
   ```json
   { "message": {
@@ -293,9 +293,9 @@ The stored `passkey_only_login` flag is not a statement that its login veto curr
 
 Display-only; no sudo. Rate limit: **20 / 3600 s / user**.
 
-- **Args**: `name`, `label` (non-empty).
-- **Success** `200`: `{"message": {"name": "…", "label": "…"}}`.
-- **Errors**: `ValidationError` (empty label).
+- **Args**: `name`, `label` (non-empty; cleaned as at registration).
+- **Success** `200`: `{"message": {"name": "…", "label": "…"}}`, with the label as stored.
+- **Errors**: `ValidationError` (empty label, or nothing left once cleaned).
 
 ### `passkeys.api.credentials.delete_credential`
 

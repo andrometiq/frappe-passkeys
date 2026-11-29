@@ -100,7 +100,10 @@ insert.
 
 **What the browser sends unsigned is stored as plain names.** A passkey's transport hints are not
 covered by its signature, so only short lowercase names are kept (at most eight); anything else is
-dropped at registration and on import, and the upgrade drops it from stored passkeys.
+dropped at registration and on import, and the upgrade drops it from stored passkeys. A passkey's
+name loses its tags and every `<` and `>` however it is set (registration, rename, the form,
+import), and the upgrade cleans stored names the same way. Activity Log subjects written before the
+upgrade keep the name as it was.
 
 **Assertions must belong to the expected user.** A passwordless login resolves the account from
 the assertion's `userHandle` and requires the credential to belong to it. When the user is known

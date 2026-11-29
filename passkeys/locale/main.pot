@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 23:11+0553\n"
-"PO-Revision-Date: 2026-11-29 23:11+0553\n"
+"POT-Creation-Date: 2026-11-29 23:18+0553\n"
+"PO-Revision-Date: 2026-11-29 23:18+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -78,15 +78,15 @@ msgstr ""
 msgid "<p class=\"text-muted small\">The resolved RP ID and origins are validated when a login mode is enabled.</p>"
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:112
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:120
 msgid "A WebAuthn credential ID digest is immutable."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:110
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:118
 msgid "A WebAuthn credential ID is immutable."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:114
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:122
 msgid "A WebAuthn credential public key is immutable."
 msgstr ""
 
@@ -377,7 +377,7 @@ msgstr ""
 msgid "Backup State"
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:116
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:124
 msgid "Backup eligibility is set at registration and can never change."
 msgstr ""
 
@@ -455,12 +455,12 @@ msgstr ""
 msgid "Cannot uninstall passkeys: username/password login is disabled and no other login method (Social Login, LDAP, Login with Email Link) is enabled. Enable one in System Settings first."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:142
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:150
 #, python-brace-format
 msgid "Cannot {0} the only enabled passkey of {1}: Disable Username/Password Login is on in System Settings. Add another enabled passkey or turn off Disable Username/Password Login in System Settings, then retry."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:136
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:144
 #, python-brace-format
 msgid "Cannot {0} the only enabled passkey of {1}: passkey-only sign-in is on for that account, so this would lock them out. Turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 msgstr ""
@@ -2074,7 +2074,7 @@ msgstr ""
 msgid "The RP ID changed since this page loaded. Reload and try again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:106
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:114
 msgid "The RP ID of a WebAuthn Credential can never change."
 msgstr ""
 
@@ -2087,12 +2087,12 @@ msgstr ""
 msgid "The action couldn't be confirmed — please try again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:187
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:195
 #, python-brace-format
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Ask an administrator to clear the site cache: see {1}."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:183
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:191
 #, python-brace-format
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {1}."
 msgstr ""
@@ -2124,7 +2124,7 @@ msgstr ""
 msgid "The security report couldn’t be loaded right now."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:118
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:126
 msgid "The signature counter is never written downward."
 msgstr ""
 
@@ -2132,7 +2132,7 @@ msgstr ""
 msgid "The unsaved enforcement settings could not be read."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:108
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:116
 msgid "The user of a WebAuthn Credential can never change."
 msgstr ""
 
@@ -2773,7 +2773,7 @@ msgstr ""
 msgid "{0} has no supported export signature."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:40
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:48
 #, python-brace-format
 msgid "{0} is disabled and can't be used to sign in."
 msgstr ""

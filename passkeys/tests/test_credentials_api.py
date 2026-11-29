@@ -154,6 +154,12 @@ class CredentialManagementTest(PinnedSiteRp, IntegrationTestCase):
 		sign_in(user)
 		credentials.rename_credential(cred.name, "<b>Phone</b>")
 		self.assertEqual(frappe.db.get_value("WebAuthn Credential", cred.name, "label"), "Phone")
+		# a tag left open has no ">" for strip_html to find; no "<" or ">" is kept
+		credentials.rename_credential(cred.name, "Phone <img src=x onerror=alert(1)//")
+		self.assertEqual(
+			frappe.db.get_value("WebAuthn Credential", cred.name, "label"),
+			"Phone img src=x onerror=alert(1)//",
+		)
 
 	def test_rename_caps_label(self):
 		user = self._user()
