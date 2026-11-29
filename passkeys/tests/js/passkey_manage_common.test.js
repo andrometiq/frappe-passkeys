@@ -4,7 +4,7 @@
 //   node --test passkeys/tests/js
 //
 // Covers: provider resolution (server-supplied / injected map / zero-AAGUID /
-// unknown), Synced / This device only badge, the card view-model + accessible names,
+// unknown), Synced / Saved on one device only badge, the card view-model + accessible names,
 // the nudge cadence decision (every branch + knob-referenced caps), the
 // conditional-create gate (password-seeded window only), the post-hybrid upsell
 // gate, the last-method delete guard, the settings-banner matrix, origin/host
@@ -36,9 +36,9 @@ test("providerFor: zero / empty / unmapped AAGUID is Unknown (null), never an er
 	assert.strictEqual(M.providerFor({}, null), null);
 });
 
-test("backupBadge: Synced when backed up, This device only when never backup-eligible, else none", () => {
+test("backupBadge: Synced when backed up, Saved on one device only when never backup-eligible, else none", () => {
 	assert.strictEqual(M.COPY.syncedBadge, "Synced");
-	assert.strictEqual(M.COPY.deviceBoundBadge, "This device only");
+	assert.strictEqual(M.COPY.deviceBoundBadge, "Saved on one device only");
 	for (const cred of [{ backup_state: 1, backup_eligible: 1 }, { backup_state: true }]) {
 		assert.deepStrictEqual(M.backupBadge(cred), { synced: true, key: M.COPY.syncedBadge, hintKey: M.COPY.syncedHint });
 	}

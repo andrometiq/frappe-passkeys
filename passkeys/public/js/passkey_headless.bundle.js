@@ -216,7 +216,7 @@
 		function mapCreateError(e) {
 			if (e && e.code && REG_CODES[e.code]) return e;
 			var name = e && (e.name || e.code);
-			if (name === "InvalidStateError") return err("already_registered", N_("This device already has a passkey for this account."));
+			if (name === "InvalidStateError") return err("already_registered", N_("This device already has a passkey for this account. To add another, open this page on a different phone or computer, or use a security key."));
 			if (name === "NotAllowedError" || name === "AbortError") return err("user_cancelled", N_("Passkey creation was cancelled."));
 			if (name === "NotSupportedError" || name === "SecurityError") return err("not_supported", N_("This browser can't create passkeys."));
 			return err("add_failed", N_("Couldn't add a passkey — please try again."));

@@ -104,7 +104,7 @@
 	function renameCard(vm, opts) {
 		var d = new frappe.ui.Dialog({
 			title: t("Rename passkey"),
-			fields: [{ fieldname: "label", fieldtype: "Data", label: t(M.COPY.renamePrompt), reqd: 1, default: vm.label }],
+			fields: [{ fieldname: "label", fieldtype: "Data", label: t(M.COPY.renamePrompt), reqd: 1, default: vm.label, placeholder: t(M.COPY.renamePlaceholder) }],
 			primary_action_label: t("Save"),
 			primary_action: function (values) {
 				frappe.passkeys.headless.renameCredential(vm.name, values.label).then(function () {

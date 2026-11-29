@@ -40,7 +40,7 @@ One passkey on one phone means a lost phone locks you out. Add another:
 - **On a security key:** click **Add a passkey** and pick the security key in your device's prompt.
 
 A card marked **Synced** is saved in your Apple, Google or password-manager account and appears on
-your other devices signed in to it. **This device only** means it stays on that one device.
+your other devices signed in to it. **Saved on one device only** means it stays on that one device.
 
 With two passkeys you can also turn on **Passwordless login only**, which turns off password sign-in
 for your account.

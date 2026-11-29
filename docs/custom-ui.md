@@ -256,7 +256,7 @@ offered OTP flow; see [the REST contract](rest-api.md#guest--passkey-as-a-second
 are listed in [the REST reference](rest-api.md#passkeysapicredentialslist_credentials).
 `credentialViewModel(cred)` returns `name`, `label`, `providerName` (null if unknown),
 `hasProvider`, `unknownProviderKey`, `badge` (`{synced, key, hintKey}`: "Synced" when the passkey is
-backed up, "This device only" when it is not backup-eligible, `null` otherwise; rows you fetch yourself
+backed up, "Saved on one device only" when it is not backup-eligible, `null` otherwise; rows you fetch yourself
 need `backup_state` and `backup_eligible` for it), `enabled`, `rpId`, `stale`,
 `usable`, `flagged`,
 `flaggedReason`, `discoverable`, `created`, `lastUsed`, and `a11y: {rename, del}`.
@@ -462,8 +462,8 @@ do not depend on the DOM *nesting* staying identical.
 | `.passkey-card-stale`, `.passkey-stale-note` | stale row and its “Made for …” note; can coexist with Disabled or Flagged |
 | `.passkey-card-glyph` | leading icon slot |
 | `.passkey-card-label`, `.passkey-card-labelrow` | the credential name |
-| `.indicator-pill` (`green` / `blue` / `gray`) | Synced / This device only / Disabled pills; the label is the pill's text |
-| `.passkey-card-meta`, `.passkey-card-provider`, `.passkey-card-created`, `.passkey-card-lastused` | provider + dates |
+| `.indicator-pill` (`green` / `blue` / `gray`) | Synced / Saved on one device only / Disabled pills; the label is the pill's text |
+| `.passkey-card-meta`, `.passkey-card-provider`, `.passkey-card-created`, `.passkey-card-lastused` | provider + dates; `.passkey-card-provider` is omitted when the provider is unknown |
 | `.alert.alert-danger` | the security-flagged notice (`role="alert"`) |
 | `.passkey-card-actions`, `.passkey-icon-btn` | the Rename / Remove buttons |
 | `.passkey-card-add-row`, `.passkey-btn` | the "Add a passkey" row |

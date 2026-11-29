@@ -50,7 +50,7 @@
 		// cards / empty state
 		unknownProvider: N_("Unknown provider"),
 		syncedBadge: N_("Synced"),
-		deviceBoundBadge: N_("This device only"),
+		deviceBoundBadge: N_("Saved on one device only"),
 		syncedHint: N_("Available on your other devices"),
 		deviceBoundHint: N_("Can't sync to your other devices"),
 		emptyTitle: N_("Create a passkey"),
@@ -61,6 +61,7 @@
 		renameAction: N_("Rename passkey {0}"),
 		deleteAction: N_("Delete passkey {0}"),
 		renamePrompt: N_("New name for this passkey"),
+		renamePlaceholder: N_("For example: My phone, Work laptop"),
 		deleteConfirmTitle: N_("Remove this passkey?"),
 		deleteConfirmBody: N_("You won't be able to sign in with {0} after this."),
 		deleteConfirmSignOut: N_("Your other devices will be signed out. This one stays signed in."),
@@ -80,7 +81,6 @@
 		impersonatedNotice: N_("Passkeys are read-only while you impersonate this user."),
 		impersonatedEmpty: N_("This user has no passkeys."),
 		// friendly ceremony errors
-		alreadyRegistered: N_("This device already has a passkey for this account."),
 		addExpired: N_("That took too long — please try again."),
 		addFailed: N_("Couldn't add a passkey — please try again."),
 		// nudge
@@ -196,7 +196,7 @@
 		return null;
 	}
 
-	// Synced when backed up (BS); This device only when it can never be (BE off). An eligible
+	// Synced when backed up (BS); one device only when it can never be (BE off). An eligible
 	// passkey not backed up yet, or unknown flags, gets no badge rather than a wrong claim.
 	function backupBadge(cred) {
 		cred = cred || {};
@@ -782,7 +782,7 @@
 		main.appendChild(labelRow);
 
 		var meta = el("div", "passkey-card-meta");
-		meta.appendChild(el("span", "passkey-card-provider", vm.hasProvider ? vm.providerName : t(vm.unknownProviderKey)));
+		if (vm.hasProvider) meta.appendChild(el("span", "passkey-card-provider", vm.providerName));
 		meta.appendChild(el("span", "passkey-card-created", t(COPY.createdLabel) + ": " + formatDate(vm.created)));
 		meta.appendChild(el("span", "passkey-card-lastused",
 			vm.lastUsed ? t(COPY.lastUsedLabel) + ": " + formatDate(vm.lastUsed) : t(COPY.lastUsedNever)));

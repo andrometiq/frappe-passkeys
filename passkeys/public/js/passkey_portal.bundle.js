@@ -271,6 +271,7 @@
 		var input = el("input", "form-control");
 		input.type = "text";
 		input.value = vm.label;
+		input.placeholder = t(M.COPY.renamePlaceholder);
 		input.setAttribute("aria-label", t(M.COPY.renamePrompt));
 		modal.body.appendChild(el("label", "", t(M.COPY.renamePrompt)));
 		modal.body.appendChild(input);

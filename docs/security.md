@@ -88,7 +88,7 @@ Authentication Keys", allows syncable authenticators at AAL2 but not at AAL3, be
 the private key exportable. The app does not restrict credential type: synced and device-bound
 passkeys are accepted alike (backup flags are recorded but never refuse a credential type,
 attestation is `none`, and no AAGUID allow-list applies). Passkey cards show "Synced" for a
-backed-up passkey and "This device only" for one that cannot be backed up.
+backed-up passkey and "Saved on one device only" for one that cannot be backed up.
 
 **Global credential uniqueness.** `credential_id_sha256` is a unique index;
 duplicate registration and cross-account credential hijack both fail closed at

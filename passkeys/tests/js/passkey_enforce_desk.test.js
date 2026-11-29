@@ -533,6 +533,7 @@ test("desk rename: a refused or dropped rename closes the dialog and says why", 
 			shown.length = 0;
 			byClassName(root, "passkey-rename").click();
 			const d = Dialog.instances[0];
+			assert.strictEqual(d.opts.fields[0].placeholder, "For example: My phone, Work laptop");
 			d.opts.primary_action({ label: "x".repeat(80) });
 			await tick(); await tick();
 			assert.strictEqual(d.hidden, true, "the dialog closed");

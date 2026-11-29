@@ -31,6 +31,11 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   rejects `confirmation_failed` instead of `network`.
 - WebAuthn Credential and WebAuthn User Handle records are titled by the passkey's name and the
   user, so phone lists no longer show only IDs.
+- A passkey card that can't sync now says **Saved on one device only** (was **This device only**,
+  which read as "the device I'm holding"), and a card leaves out the provider line when the provider
+  is unknown, as it is for every Apple passkey; `.passkey-card-provider` is then omitted. The rename
+  field suggests a name. Adding a second passkey on a device that already holds one now says to use
+  another phone or computer, or a security key.
 
 ### Security
 

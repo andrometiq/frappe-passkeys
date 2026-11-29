@@ -302,11 +302,12 @@ test("register(): begin 401 but no confirm engine -> confirmation_unavailable", 
 	await assert.rejects(h.register(), (e) => e.code === "confirmation_unavailable");
 });
 
-test("register(): create InvalidStateError -> already_registered", async () => {
+test("register(): a create refused because this device already has one says how to add another", async () => {
 	const post = makePost({ [MM.beginRegistration]: [{ ok: true, status: 200, body: { message: { state_id: "r", options: CREATE_OPTIONS } } }] });
 	const dup = new Error("dup"); dup.name = "InvalidStateError";
 	const h = H.createHeadless(base({ post, createCredential: () => Promise.reject(dup) }));
-	await assert.rejects(h.register(), (e) => e.code === "already_registered");
+	await assert.rejects(h.register(), (e) => e.code === "already_registered" &&
+		e.message === "This device already has a passkey for this account. To add another, open this page on a different phone or computer, or use a security key.");
 });
 
 test("register(): create NotAllowedError -> user_cancelled", async () => {

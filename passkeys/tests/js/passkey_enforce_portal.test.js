@@ -462,6 +462,28 @@ test("portal impersonation: the /passkeys cards are read-only", async () => {
 	} finally { global.fetch = normalFetch; C.detectCapabilities = detectCapabilities; delete frappeObj.boot; }
 });
 
+// The /passkeys page with one card, for the card dialogs.
+async function portalCards() {
+	global.fetch = (url, opts) => String(url).includes("list_credentials")
+		? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ message: { site_rp_id: "example.com", credentials: [{ name: "WC-1", label: "Phone", enabled: 1, stale: false, usable: true }], passkey_only_login: 0 } }) })
+		: normalFetch(url, opts);
+	global.document = bannerDoc();
+	const root = fakeEl("div");
+	root.id = "passkey-portal-root";
+	document.body.appendChild(root);
+	bootPortal({ enabled: true, nudge_state: { eligible: false } });
+	await tick(); await tick();
+	return { root, click: (cls) => findNode(root, (n) => (n.className || "").split(" ").includes(cls)).click(), dialog: () => findLastNode(document.body, (n) => n.className === "passkey-dialog") };
+}
+
+test("portal rename suggests a name", async () => {
+	try {
+		const page = await portalCards();
+		page.click("passkey-rename");
+		assert.strictEqual(findNode(page.dialog(), (n) => n.type === "text").placeholder, "For example: My phone, Work laptop");
+	} finally { global.fetch = normalFetch; C.detectCapabilities = detectCapabilities; delete frappeObj.boot; }
+});
+
 for (const site_rp_id of [null, "current.test"]) {
 	test(`portal renders stale notices and Add visibility (${site_rp_id})`, async () => {
 		const payload = { site_rp_id, credentials: [{ name: "old", rp_id: "old.test", enabled: 1, stale: true, usable: false }] };

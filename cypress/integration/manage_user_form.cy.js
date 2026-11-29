@@ -4,7 +4,7 @@
 // Credential-management on the Desk User form: the "Passkeys" section (a Custom
 // Field Section Break + HTML wrapper in the Settings tab, installed by
 // install.sync_user_form_section) renders one card per credential (label +
-// Synced / This device only badge + rename/delete) plus add + empty state. Rename is
+// Synced / Saved on one device only badge + rename/delete) plus add + empty state. Rename is
 // display-only; delete is confirm + sudo-gated (a cold sudo window triggers a
 // passkeys.manage confirmation before the delete retries).
 
@@ -99,7 +99,7 @@ chromium_only("passkey management — User form", () => {
 			own_passkey_root().within(() => {
 				cy.get(".passkey-card", { timeout: 20000 }).should("have.length", 1);
 				// the virtual authenticator is not backup-eligible (support/commands.js)
-				cy.get(".passkey-card .indicator-pill").first().should("have.text", "This device only");
+				cy.get(".passkey-card .indicator-pill").first().should("have.text", "Saved on one device only");
 				cy.get(".passkey-card .passkey-rename")
 					.should("have.attr", "aria-label")
 					.and("match", /^Rename passkey /);
