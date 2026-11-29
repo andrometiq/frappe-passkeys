@@ -3,7 +3,7 @@
 > **Status: design proposal, not a compatibility statement.** Nothing in this directory means that
 > a current Frappe branch contains the required extension points, schema, migration, or handover
 > contract. Before opening an upstream PR, rebase onto the then-current `develop`, inspect the real
-> code, replace sketches with a tested diff, and complete [`VALIDATE.md`](VALIDATE.md).
+> code, replace these proposals with a tested diff, and complete [`VALIDATE.md`](VALIDATE.md).
 
 This directory breaks possible core adoption into reviewable decisions. It intentionally avoids
 pinned commit hashes, line numbers, patch sizes, test counts, and claims that existing core behavior
@@ -18,10 +18,10 @@ date and ref.
 2. **Agree on schema and ownership.** Core maintainers choose module placement, DocType names,
    System Settings fields, public API names, and whether a generic two-factor provider registry is
    desirable.
-3. **Land the smallest prerequisite seams.** The sketches cover a two-factor provider interface,
-   password-disable validation, a native login-page slot, the `webauthn` autocomplete token,
-   settings placement, and an enrollment-scoped email link.
-   These may be changed, combined, or rejected during review.
+3. **Land the smallest prerequisite seams:** a two-factor provider interface, password-disable
+   validation, a native login-page slot, the `webauthn` autocomplete token, settings placement,
+   and an enrollment-scoped email link. These may be changed, combined, or rejected during review.
+   Their checks are in [`VALIDATE.md`](VALIDATE.md#2-prerequisite-seams).
 4. **Build native passkeys from the hardened contracts.** Port behavior, not files blindly. The
    app's hooks and released-branch shims are not automatically suitable for core.
 5. **Prove migration and handover.** Test an app-installed site with real credential/settings data,
@@ -65,12 +65,12 @@ Any native proposal must preserve or deliberately supersede these app guarantees
 
 | Package | Purpose | Document |
 |---|---|---|
-| Two-factor provider seam | Let a reviewed provider issue and verify a non-OTP second factor without monkeypatching | [`patch-01-two-factor-methods-registry.md`](patch-01-two-factor-methods-registry.md) |
-| Password-disable validator | Count native passkey login as a surviving method only when the native feature and fields exist | [`patch-02-disable-user-pass-login-validator.md`](patch-02-disable-user-pass-login-validator.md) |
-| Native login surface | Render and initialize passkeys without DOM-injection shims | [`patch-03-login-page-context-template.md`](patch-03-login-page-context-template.md) |
-| Conditional UI token | Add `webauthn` to the username autocomplete contract | [`patch-04-autocomplete-webauthn-token.md`](patch-04-autocomplete-webauthn-token.md) |
-| Settings placement | Decide whether passkey settings fold into System Settings or stay a linked single | [`patch-05-system-settings-placement.md`](patch-05-system-settings-placement.md) |
-| Enrollment-scoped email links | Bootstrap passkey setup on password-disabled sites via a purpose-scoped magic link | [`patch-06-enrollment-scoped-email-link.md`](patch-06-enrollment-scoped-email-link.md) |
+| Two-factor provider seam | Let a reviewed provider issue and verify a non-OTP second factor without monkeypatching | [`VALIDATE.md` §2](VALIDATE.md#2-prerequisite-seams) |
+| Password-disable validator | Count native passkey login as a surviving method only when the native feature and fields exist | [`VALIDATE.md` §2](VALIDATE.md#2-prerequisite-seams) |
+| Native login surface | Render and initialize passkeys without DOM-injection shims | [`VALIDATE.md` §2](VALIDATE.md#2-prerequisite-seams) |
+| Conditional UI token | Add `webauthn` to the username autocomplete contract | [`VALIDATE.md` §2](VALIDATE.md#2-prerequisite-seams) |
+| Settings placement | Decide whether passkey settings fold into System Settings or stay a linked single | [`VALIDATE.md` §2](VALIDATE.md#2-prerequisite-seams) |
+| Enrollment-scoped email links | Bootstrap passkey setup on password-disabled sites via a purpose-scoped magic link | [`VALIDATE.md` §2](VALIDATE.md#2-prerequisite-seams) |
 | App-to-core inventory | Decide port/fold/replace/discard per component at PR time | [`mapping.md`](mapping.md) |
 | Acceptance gates | Rebase, security, migration, coexistence, rollback, and release checks | [`VALIDATE.md`](VALIDATE.md) |
 

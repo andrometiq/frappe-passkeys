@@ -83,8 +83,8 @@ commit style, the exact test commands, releases). This guide owns the code map a
 - Tests: `passkeys/tests/` (Python server suite + `fake_webauthn.py` browserless mode),
   `passkeys/tests/js/*.test.js` (dependency-free `node --test` client logic), and
   `cypress/integration/*.cy.js` (browser end-to-end).
-- Docs: `docs/` (operator-facing) and `docs/upstream/` (the core-adoption proposal + patch mapping —
-  update it when you change a seam core would inherit).
+- Docs: `docs/` (operator-facing) and `docs/upstream/` (the core-adoption proposal, its validation
+  checklist and mapping — update it when you change a seam core would inherit).
 
 ## Design Expectations
 
