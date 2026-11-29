@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 20:26+0553\n"
-"PO-Revision-Date: 2026-11-29 20:26+0553\n"
+"POT-Creation-Date: 2026-11-29 21:38+0553\n"
+"PO-Revision-Date: 2026-11-29 21:38+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -893,7 +893,7 @@ msgstr ""
 #. Description of the 'Device cannot create a passkey' (Select) field in
 #. DocType 'Passkey Settings'
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json
-msgid "For someone whose device can't make a passkey and who can't use a phone instead, or who says so with “I can't set one up here” once their skips are used. Degrade to Nudge: they're let in and reminded later; nobody is locked out. Block + Notify Admin: they can't get past the request on that device, and System Managers are emailed. Either way, it is recorded in the Activity Log."
+msgid "For someone whose device can't make a passkey and who can't use a phone instead, or who says so with “I can't set one up here” once their skips are used. Degrade to Nudge: they're let in and reminded later; nobody is locked out. Block + Notify Admin: they can't get past the request on that device, and System Managers are emailed. The Activity Log records each “I can't set one up here”, and under Block + Notify Admin each device that can't. Under Degrade to Nudge a device that can't is let in without a record."
 msgstr ""
 
 #. Label of the handle (Data) field in DocType 'WebAuthn User Handle'
