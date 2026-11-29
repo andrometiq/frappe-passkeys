@@ -11,11 +11,12 @@ import json
 import secrets
 from pathlib import Path
 
+import cbor2
 import frappe
 
 from passkeys import engine, policy
 from passkeys.tests.compat import IntegrationTestCase
-from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url
+from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
 
 RP_ID = "example.com"
 ORIGIN = "https://example.com"
@@ -183,6 +184,39 @@ class TestCredPropsExtraction(IntegrationTestCase):
 		)
 		self.assertIsNone(result.credprops_rk)
 		self.assertEqual(result.discoverable, "Unknown")
+
+
+def with_attestation_statement(credential: dict, fmt: str, statement: dict) -> dict:
+	"""``credential`` with its attestation re-encoded under another format and statement: the
+	library parses the statement before it can refuse it."""
+	attestation = cbor2.loads(b64url_decode(credential["response"]["attestationObject"]))
+	attestation.update({"fmt": fmt, "attStmt": statement})
+	credential["response"]["attestationObject"] = b64url(cbor2.dumps(attestation))
+	return credential
+
+
+class TestUnparseableAttestation(IntegrationTestCase):
+	def test_an_attestation_the_library_cannot_parse_is_a_typed_refusal(self):
+		"""py_webauthn raises ValueError, KeyError or binascii.Error, not one of its own exceptions,
+		for some malformed statements; each must reach the caller as RegistrationVerificationFailed."""
+		junk = {"alg": -7, "sig": b"\x00", "x5c": [b"not a certificate"]}
+		for fmt, statement in (
+			("packed", junk),  # ValueError from the ASN.1 parser
+			("fido-u2f", junk),  # ValueError
+			("tpm", {**junk, "ver": "2.0", "certInfo": b"x", "pubArea": b"y"}),  # KeyError
+		):
+			with self.subTest(fmt=fmt, statement=sorted(statement)):
+				challenge = _challenge()
+				credential = SoftAuthenticator().registration(
+					challenge_b64=challenge, rp_id=RP_ID, origin=ORIGIN
+				)
+				with self.assertRaises(engine.RegistrationVerificationFailed):
+					engine.verify_registration(
+						credential=with_attestation_statement(credential, fmt, statement),
+						expected_challenge=challenge,
+						expected_rp_id=RP_ID,
+						expected_origin=ORIGIN,
+					)
 
 
 class TestUvPolicy(IntegrationTestCase):

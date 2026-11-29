@@ -264,6 +264,18 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 				self.assertFalse(is_signed_out_by_frappe(rejected.exception))
 				self.assertEqual(frappe.session.user, user)
 
+	def test_an_unparseable_attestation_answers_ceremony_failed_without_an_error_log(self):
+		from passkeys.tests.test_engine import with_attestation_statement
+
+		user = self._user()
+		begun, credential, _auth = self._register(user, seed="junk-packed")
+		junk = with_attestation_statement(credential, "packed", {"alg": -7, "sig": b"\x00", "x5c": [b"junk"]})
+		with patch.object(frappe, "log_error") as log_error, self.assertRaises(CeremonyFailed) as rejected:
+			registration.verify_registration(begun["state_id"], junk)
+		self.assertIs(type(rejected.exception), CeremonyFailed)
+		log_error.assert_not_called()
+		self.assertFalse(frappe.db.exists("WebAuthn Credential", {"user": user}))
+
 	def test_spoofed_host_headers_never_widen_the_accepted_origins_or_rp_id(self):
 		"""RP ID and origins come from pinned settings only, never from the request: a
 		passkey created on a sibling subdomain, or for another RP ID, is not saved even when

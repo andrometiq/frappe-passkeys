@@ -19,6 +19,9 @@ py_webauthn (>=2.8,<3) behaviors honored here (pinned by ``passkeys/tests/vector
   the app-side check in :func:`_reject_cross_origin` is the SOLE enforcement of
   security-checklist MUST #9.
 * ``expected_origin`` — ``str`` = exact match, ``list`` = exact-member match.
+* A malformed attestation statement can raise the parsers' own ``ValueError``,
+  ``KeyError`` or ``binascii.Error`` instead of a ``WebAuthnException``, so
+  registration maps any library exception to :class:`RegistrationVerificationFailed`.
 """
 
 import json
@@ -34,7 +37,6 @@ from webauthn.helpers.cose import COSEAlgorithmIdentifier
 from webauthn.helpers.exceptions import (
 	InvalidAuthenticationResponse,
 	InvalidBackupFlags,
-	InvalidRegistrationResponse,
 	WebAuthnException,
 )
 from webauthn.helpers.structs import (
@@ -75,7 +77,7 @@ class InvalidClientData(PasskeyVerificationError):
 
 class RegistrationVerificationFailed(PasskeyVerificationError):
 	"""Wraps py_webauthn ``InvalidRegistrationResponse`` (rpIdHash / origin /
-	challenge / type / UP / UV rejections)."""
+	challenge / type / UP / UV rejections) and any parser error on a malformed attestation."""
 
 
 class AuthenticationVerificationFailed(PasskeyVerificationError):
@@ -185,7 +187,7 @@ def verify_registration(
 		)
 	except InvalidBackupFlags as exc:  # sibling exception — MUST be its own branch
 		raise BackupFlagViolation(_("Impossible passkey backup state.")) from exc
-	except (InvalidRegistrationResponse, WebAuthnException) as exc:
+	except Exception as exc:  # the library's refusals, and its parsers' raw errors on junk input
 		raise RegistrationVerificationFailed(_("Passkey registration could not be verified.")) from exc
 
 	public_key = verified.credential_public_key

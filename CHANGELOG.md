@@ -239,7 +239,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - A failed publication of a `@passkey_protected` action's policy to the cache is now logged to
   `logs/passkeys.log`; it was written to Error Log, where the request's rollback discarded it.
 - A failed passkey confirmation or registration now always answers `CeremonyFailed`; some failures
-  returned internal error names such as `SignCounterViolation`.
+  returned internal error names such as `SignCounterViolation`. A registration whose attestation
+  can't be parsed answers `CeremonyFailed` too, instead of a server error and an Error Log row.
 - `set_passkey_only_login` treated the form value `enabled=true` as off; it now reads the
   documented boolean forms and refuses anything else.
 - A credential import that fails part-way now restores nothing; it used to leave the passkeys it

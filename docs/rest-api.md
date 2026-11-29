@@ -252,7 +252,7 @@ Rate limit: **20 / 3600 s / user**.
   (`signalAllAcceptedCredentials` / `signalCurrentUserDetails`); IDs include only usable keys
   for that response RP. Use it rather than a cached boot RP.
 - **Errors**: `401 CeremonyExpired`; `CeremonyFailed` (401 — already registered /
-  could-not-verify / a `conditional_create` ceremony after **Conditional Create** was turned
+  could-not-verify, an attestation that can't be parsed included / a `conditional_create` ceremony after **Conditional Create** was turned
   off / both login modes turned off / a page origin that isn't configured; the user stays signed
   in); `ValidationError` when the user reached `passkey_max_per_user` meanwhile (the cap is checked
   again here).
