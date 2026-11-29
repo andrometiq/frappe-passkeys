@@ -271,61 +271,6 @@ be running; each attempt is recorded in **Webhook Request Log**. With **Enable S
 request carries an `X-Frappe-Webhook-Signature` header: the base64-encoded HMAC-SHA256 of the request
 body, keyed with the Webhook Secret. Reject a request whose signature doesn't match.
 
-## The self-hoster password-disable override (advanced, at your own risk)
-
-**Goal:** a site that wants *passwords fully disabled site-wide* with passkeys as
-the only first factor, on v15 / v16, before Frappe core natively supports it.
-
-**Why it isn't already possible on released branches.** Two separate things:
-
-1. Core refuses to *turn on* `disable_user_pass_login` unless at least one of
-   Social Login, LDAP, or Login With Email Link is enabled
-   (`validate_user_pass_login`). Passkeys are not yet in that allowlist on
-   v15 / v16.
-2. Even if it were on, `disable_user_pass_login` is enforced at login by throwing
-   for **any** username/password login — including Administrator (core's login
-   path has no Administrator exemption for this flag, unlike the per-user
-   passkey-only veto).
-
-Because of (1), the released-branch levers for "no passwords" are the **per-user
-`passkey_only_login` flag** (documented in [`configuration.md`](configuration.md))
-or simply leaving email-link on — not the site-wide switch.
-
-**The override**, for operators who accept the risk, is a local patch to core's
-`validate_user_pass_login` so it counts an enabled passkey login mode as a
-surviving method, letting you turn `disable_user_pass_login` on. Passkey login
-does not go through core's `login()`, so it keeps working with the flag on;
-password first-factor login is then refused site-wide. Email-link and social login do not
-go through that check, so they stay open for any user who is neither Passkey Only nor enrolled
-with passkey as a second factor; turn them off separately (System Settings for email-link, the
-Social Login Key records for social login) if passwords are meant to be the only thing removed.
-
-**When it is safe:**
-
-- Every user who must retain access — **including Administrator** — has at least
-  one enrolled, working passkey, verified *before* you flip the switch.
-- You keep tested operator access outside the login path, and have rehearsed
-  [recovery of one manager](recovery.md#no-system-manager-can-sign-in).
-
-**When it is a foot-gun:**
-
-- Flipping `disable_user_pass_login` on while Administrator has no working passkey
-  locks the site's owner out of the password door too — this flag, unlike the
-  per-user passkey-only rule, does **not** exempt Administrator.
-- It is a local core patch: it is reverted by any Frappe upgrade, and it is
-  outside the app's mergeability guarantees. Re-apply and re-test after every
-  update.
-
-**Recovery:** use [the recovery guide](recovery.md#password-login-is-disabled-site-wide).
-Recover one account first. Reopening password sign-in site-wide is a last resort,
-at your own risk: for that window the whole site is not protected by the password-disable
-control. Verify the requester's identity out of band and rule out a planned attack,
-including social engineering an admin into lowering defences. The guide keeps the
-console change and its restoration steps together.
-
-The upstream plan replaces the local validator override by adding passkeys to
-core's `validate_user_pass_login` allowlist, so a local patch would no longer be needed.
-
 ## Console authority (stated once)
 
 Raw database writes from an operator console bypass DocType validation and document

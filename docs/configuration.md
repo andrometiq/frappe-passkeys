@@ -241,9 +241,9 @@ This is a **per-user** switch (on the user's WebAuthn User Handle row), not a
 site setting. It disables password / email-link / social first-factor login for
 that one user while a usable passkey exists. An existing password hash is kept. With only stale
 keys, the flag persists but its veto pauses; it applies again when a usable key exists. It is the
-released-branch lever
-for "no passwords for this account"; the site-wide equivalent needs the
-self-hoster override in [`operations.md`](operations.md).
+lever for "no passwords for this account". Site-wide, core's System Settings refuses
+**Disable Username/Password Login** unless a Social Login Key, LDAP or **Login with email link** is
+on; passkeys don't count.
 
 - The user's own switch needs a fresh **passkey** confirmation — never a password and
   never a sudo window. (A password must not be able to switch off the very flag that says

@@ -215,6 +215,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Documentation
 
+- The operations guide no longer describes patching Frappe core to turn off passwords site-wide.
+  The per-account lever is [Passkey-only sign-in](docs/configuration.md#per-user-passkey-only-sign-in).
 - The incident-response guide now says that with Hard-fail on Sign Count Regression on, a lower
   counter is refused without flagging the passkey or emailing its owner.
 - The configuration guide now says that Frappe's website page cache can serve a cached page to a
