@@ -56,13 +56,14 @@ rows (including `lang`), complete enforcement-role children and complete owned f
 All integration tests import `IntegrationTestCase` from `passkeys.tests.compat`. Overrides of
 `setUpClass` must call `super().setUpClass()` before mutation. Its finalizer rolls back pending
 test writes first, deletes newly committed fixtures, restores raw settings scopes, commits only
-that cleanup, then clears Frappe caches. Cleanup failures surface as test errors. Arrange Passkey
-or System Settings in a test with `compat.arrange_settings` (or protect fields a `save()` writes
-with `compat.keep_settings`). Both restore the exact rows after the test without committing. Write
-a settings single directly only to test a read that skips the cache, on a field the test already
-arranged. Make a test user with `factories.make_user(self)`, which deletes it after the test;
-delete other fixtures permanently to avoid archives. The finalizer reports restored scopes and
-deleted fixture counts with the responsible class.
+that cleanup, then clears Frappe caches. Cleanup failures surface as test errors. In a new test,
+arrange Passkey or System Settings with `compat.arrange_settings` (or protect fields a `save()`
+writes with `compat.keep_settings`). Both restore the exact rows after the test without committing.
+Write a settings single directly only to test a read that skips the cache, on a field the test
+already arranged. Some older modules still write settings directly and restore them by hand; move
+them over when you change them. Make a test user with `factories.make_user(self)`, which deletes it
+after the test; delete other fixtures permanently to avoid archives. The finalizer reports restored
+scopes and deleted fixture counts with the responsible class.
 
 ## Browserless WebAuthn test mode
 
