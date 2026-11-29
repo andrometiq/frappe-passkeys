@@ -53,7 +53,7 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   is refused, or for the counter, backup state, user verification, flag and last use, has no effect;
   such a repair is a console write (`frappe.db.set_value`), as in `docs/recovery.md`.
   Merging a user who has passkeys into another user is refused: delete the source user's passkeys
-  and WebAuthn User Handle first.
+  first. The merge deletes the source's WebAuthn User Handle.
 
 ### Added
 
@@ -218,7 +218,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - Turning a disabled passkey back on now emails its owner (under **Notify on Passkey Changes**) and
   writes an Activity Log row (`passkeys:passkey_enabled`, a new event name).
 - Merging a user who has passkeys into another user is refused; before, it was refused only when
-  both users had passkeys, and the source user's passkeys moved to the target.
+  both users had a WebAuthn User Handle, and the source user's passkeys moved to the target. A source
+  user without passkeys merges, and its handle is deleted rather than moved.
 - The credential export that an uninstall writes to the site's private files now has 16 random
   characters in its name after the timestamp, so the name can't be guessed from the uninstall time.
 - A site-cache clear no longer resets the app's rate limits or the password-confirmation lock, and

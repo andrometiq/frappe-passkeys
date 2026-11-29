@@ -253,8 +253,7 @@ class DormantHooksTest(PinnedSiteRp, IntegrationTestCase):
 
 	def test_enrolled_user_merge_refusal_is_a_noop(self):
 		old, new = self._user(), self._user()
-		make_handle(old)
-		make_handle(new)
+		make_credential(old)
 		user_doc = frappe.get_doc("User", old)
 		# control: the refusal really fires when the app is live
 		with self.assertRaisesRegex(frappe.ValidationError, f"{old} has passkeys"):

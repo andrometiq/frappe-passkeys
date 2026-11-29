@@ -21,9 +21,10 @@ This matters for every backup, restore, and deploy.
 - Per-user prompt state, skip counters, passkey-requirement exemptions and incapable-device
   notification markers (DefaultValue rows under `__passkeys`). User renames
   carry these values forward; merges retain each existing target value and otherwise
-  carry the source value. The old keys are removed. Merging a user who has passkeys (or a
-  WebAuthn User Handle) into another is refused, so a merge never hands one account's passkeys to
-  another: delete the source user's passkeys and handle first.
+  carry the source value. The old keys are removed. Merging a user who has passkeys into another
+  is refused, so a merge never hands one account's passkeys to another: delete the source user's
+  passkeys first. The source's WebAuthn User Handle, which signs nobody in without them, is deleted
+  by the merge.
 
 **Ephemeral — in Redis, TTL-expiring, deliberately not durable:**
 

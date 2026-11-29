@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-30 01:37+0553\n"
-"PO-Revision-Date: 2026-11-30 01:37+0553\n"
+"POT-Creation-Date: 2026-11-30 01:43+0553\n"
+"PO-Revision-Date: 2026-11-30 01:43+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -430,7 +430,7 @@ msgstr ""
 
 #: passkeys/passkey.py:50
 #, python-brace-format
-msgid "Cannot merge {0} into {1}: {0} has passkeys. Delete the passkeys and the WebAuthn User Handle of {0} first."
+msgid "Cannot merge {0} into {1}: {0} has passkeys. Delete them first."
 msgstr ""
 
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:142

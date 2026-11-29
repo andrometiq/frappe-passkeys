@@ -234,14 +234,18 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(self._state(new), expected)
 		self.assertEqual(self._state(old), [None] * len(boot.get_user_state_keys(old)))
 
-	def test_merging_two_enrolled_users_is_refused_clearly(self):
-		old, new = self._user(), self._user()
-		make_handle(old)
-		make_handle(new)
-		with self.assertRaisesRegex(frappe.ValidationError, f"{old} has passkeys"):
-			frappe.rename_doc("User", old, new, merge=True)
-		self.assertTrue(frappe.db.exists("User", old))
-		self.assertEqual(frappe.db.count("WebAuthn User Handle", {"user": ("in", [old, new])}), 2)
+	def test_a_source_user_with_only_a_handle_merges_and_its_handle_goes(self):
+		"""A handle stays after a user's last passkey is removed; it signs nobody in, and a System
+		Manager can't delete one. The merge deletes it, whether or not the target has its own."""
+		for target_has_handle in (False, True):
+			with self.subTest(target_has_handle=target_has_handle):
+				old, new = self._user(), self._user()
+				make_handle(old)
+				target = make_handle(new).handle if target_has_handle else None
+				frappe.rename_doc("User", old, new, merge=True)
+				self.assertFalse(frappe.db.exists("User", old))
+				self.assertFalse(frappe.db.exists("WebAuthn User Handle", {"user": old}))
+				self.assertEqual(frappe.db.get_value("WebAuthn User Handle", {"user": new}, "handle"), target)
 
 	def test_a_merge_never_hands_the_source_users_passkeys_to_the_target(self):
 		"""The target has none, so no unique index stops it: the refusal is what keeps a passkey
@@ -252,9 +256,12 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 				if has_handle:
 					make_handle(old)
 				credential = make_credential(old)
-				with self.assertRaisesRegex(frappe.ValidationError, f"{old} has passkeys"):
+				with self.assertRaisesRegex(
+					frappe.ValidationError, f"{old} has passkeys. Delete them first."
+				):
 					frappe.rename_doc("User", old, new, merge=True)
 				self.assertEqual(frappe.db.get_value("WebAuthn Credential", credential.name, "user"), old)
+				self.assertEqual(bool(frappe.db.exists("WebAuthn User Handle", {"user": old})), has_handle)
 				self.assertFalse(frappe.db.exists("WebAuthn User Handle", {"user": new}))
 
 	def test_state_reads_never_fall_back_to_a_scrubbed_key(self):

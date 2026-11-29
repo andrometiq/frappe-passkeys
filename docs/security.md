@@ -233,8 +233,8 @@ any save on the server (Desk, `frappe.client`,
 `/api/resource`) that changes another of the app's fields, such as its identity or transports. The
 app writes the signature counter, backup state, user verification state, flag and last use itself
 after each use, without a save; a save keeps their stored values, so a form opened before the
-passkey was last used still saves. Turning a disabled passkey back on emails its owner, as disabling does, and a User merge is
-refused while the source user has passkeys.
+passkey was last used still saves. Turning a disabled passkey back on emails its owner, as
+disabling does, and a User merge is refused while the source user has passkeys.
 
 **An impersonated session is read-only for passkeys.** Core's "Impersonate" is open to the
 Administrator and, on Frappe v16, to any role granted the User `impersonate` permission. The lock
