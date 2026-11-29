@@ -240,6 +240,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   and its Activity Log row were lost. A session that can't be ended is tried once and logged
   (`passkeys: ending a session failed`); the
   [recovery steps](docs/recovery.md#someone-may-be-using-the-account-right-now) say how to end it.
+- A Passkey Origins line whose host isn't a plain host name (an IPv6 address, or a character that
+  turns into a bracket or a space) is refused with the usual "Invalid passkey origin" message.
+  Before, some caused an internal error on save, and others were saved as an origin no browser sends.
 - Passkey Settings saves with both login modes off after a site config change made a saved origin
   invalid (for example `http://localhost` once `developer_mode` is off, or an origin outside a new
   `host_name`'s RP scope). Before, every save was refused, turning passkeys off included. Changing

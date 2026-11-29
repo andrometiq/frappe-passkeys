@@ -141,6 +141,8 @@ def canonical_web_origin(raw: str) -> str | None:
 		host = parts.hostname.encode("idna").decode("ascii").lower()
 	except (UnicodeError, ValueError):
 		return None
+	if not _HOST_RE.fullmatch(host):  # IDNA can yield "[" or a space; IPv6 literals are refused
+		return None
 	scheme = parts.scheme.lower()
 	if port == (443 if scheme == "https" else 80):
 		port = None
@@ -224,6 +226,7 @@ def lock_system_setting(fieldname: str) -> int:
 _APK_KEY_HASH_PREFIX = "android:apk-key-hash:"
 # SHA-256 is 32 bytes → 43 unpadded base64url characters.
 _APK_KEY_HASH_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
+_HOST_RE = re.compile(r"[a-z0-9._-]+")
 
 
 def app_origins(settings) -> list[str]:

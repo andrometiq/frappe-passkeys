@@ -158,6 +158,9 @@ class OriginErrorPropertiesTest(unittest.TestCase):
 
 	@PROPERTY
 	@given(origin=st.text() | LOOSE_ORIGIN, rp_id=st.none() | RP_ID, developer_mode=st.booleans())
+	@example(origin="https://a\uff3bb.com", rp_id="example.com", developer_mode=False)
+	@example(origin="https://\u00a8.example.com", rp_id="example.com", developer_mode=False)
+	@example(origin="https://[::1]", rp_id=None, developer_mode=True)
 	def test_a_malformed_origin_gets_an_error_message_never_an_exception(self, origin, rp_id, developer_mode):
 		with patch.dict(frappe.conf, {"developer_mode": developer_mode}):
 			error = policy.origin_error(origin, rp_id)
