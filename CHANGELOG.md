@@ -21,6 +21,15 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   Their only caller, the User form's script, now renders another user's Passkeys section itself: a
   custom script that called them can copy them from `passkeys/public/js/user_passkeys.js`. The form
   looks and works as before.
+- A stored **Passkey RP ID** that is an IP address other than `127.0.0.1`, ends in a number, has a
+  wildcard or other punctuation, or has `ß`, `ς` or a zero-width joiner is no longer used, and
+  neither is a **Passkey Origins** line whose host is one of these; 15.0.10 and 16.0.10 accepted
+  them. While a login mode is on, every Passkey Settings save is refused until the value is fixed;
+  turning both modes off still saves. Until then a refused RP ID turns passkeys off on the site, as
+  does a refused origin that was the site's only one. Off pauses the passkey requirement and stops
+  the second-factor and passkey-only checks, so a user with **Passkey-only sign-in** or a passkey
+  second factor signs in with the password alone (or with core's two-factor code where it
+  applies). Desk tells System Managers which setting to fix.
 - A confirmation controller's `passwordError(message)` now also gets the lockout, an action that
   needs a passkey, password re-authentication turned off, and a 429, each with its own message. A
   custom controller that shows its own "wrong password" text should show `message` instead (see

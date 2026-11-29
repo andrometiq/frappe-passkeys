@@ -124,7 +124,12 @@ Set the site's address, wait a minute, then save again:
 bench --site <site> set-config host_name https://erp.example.com
 ```
 
-Or enter **Passkey RP ID** on the **Relying Party** tab.
+Or enter **Passkey RP ID** on the **Relying Party** tab. A `host_name` that is an IP address
+(`http://10.0.0.5`) gives no RP ID: set it to the site's domain, or enter the RP ID.
+
+While passkeys are off, the passkey requirement is paused and **Passkey-only sign-in** and
+**Passkey as Second Factor** stop applying: those users sign in with their password (and core's
+two-factor code where it applies) until passkeys work again.
 
 ### Passkeys are off on this site: the saved Passkey RP ID isn't a host name…
 
@@ -135,7 +140,8 @@ zero-width joiner. It may have been saved before an upgrade that made the rule s
 
 On the **Relying Party** tab, enter the host name passkeys belong to, such as `example.com` (a name
 with `ß`, `ς` or a zero-width joiner in its `xn--` form), or clear the field to use the host of
-`host_name`, then save.
+`host_name`, then save. With a login mode on, no other change to Passkey Settings saves until
+then; turning both login modes off still saves. Until it is fixed, passkeys are off, as above.
 
 ### This site's address … isn't covered by the RP ID …
 
