@@ -1377,6 +1377,37 @@ class ReauthUnderPasskeyOnlyTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(state.get_counter(state.PASSWORD_FAILURE_PREFIX + user), 0)
 		self.assertIsNone(state.get_sudo_window(frappe.session.sid))
 
+	def test_begin_confirmation_stops_offering_the_password_with_the_flag_on(self):
+		user = make_user(self, password=PWD)
+		make_credential(user)
+		handle = make_handle(user)
+		sign_in(user)
+		self.assertIn("password", confirm.begin_confirmation(session.MANAGE_ACTION)["methods"])
+		handle.passkey_only_login = 1
+		handle.save(ignore_permissions=True)
+		methods = confirm.begin_confirmation(session.MANAGE_ACTION)["methods"]
+		self.assertIn("passkey", methods)
+		self.assertNotIn("password", methods)
+
+	def test_administrator_still_reauthenticates_with_the_password(self):
+		"""The switch doesn't cover Administrator at sign-in, so not here either."""
+		from frappe.query_builder import Table
+		from frappe.utils.password import update_password
+
+		auth = Table("__Auth")
+		row = (auth.doctype == "User") & (auth.name == "Administrator") & (auth.fieldname == "password")
+		stored = frappe.qb.from_(auth).select(auth.password).where(row).run()
+		self.addCleanup(lambda: frappe.qb.update(auth).set(auth.password, stored[0][0]).where(row).run())
+		update_password("Administrator", PWD)
+		credential = make_credential("Administrator")
+		make_handle("Administrator", passkey_only_login=1)
+		# Raw deletes: the last-passkey guard would refuse removing a passkey-only user's only one.
+		self.addCleanup(frappe.db.delete, "WebAuthn Credential", {"name": credential.name})
+		self.addCleanup(frappe.db.delete, "WebAuthn User Handle", {"user": "Administrator"})
+		sign_in("Administrator")
+		self.assertIn("password", confirm.begin_confirmation(session.MANAGE_ACTION)["methods"])
+		self.assertEqual(confirm.reauth_password(PWD), {"seeded": True})
+
 	def test_reauth_password_works_with_the_flag_off_or_no_usable_passkey(self):
 		user = make_user(self, password=PWD)
 		credential = make_credential(user)
