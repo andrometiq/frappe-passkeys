@@ -60,8 +60,8 @@ Frappe v15, v16, and develop.
   switch their own account to passkey-only sign-in.
 
 - **Admin tools.** A security-posture panel on Passkey Settings lists the remaining ways to sign in
-  without a passkey and how to close each one. Per-user enforcement exemption and grace-login reset
-  sit on the User form. System Managers recover users through Desk; console procedures cover
+  without a passkey and how to close each one. A per-user exemption from the passkey requirement and a
+  **Reset skips** button sit on the User form. System Managers recover users through Desk; console procedures cover
   the case where no manager can sign in.
 
 - **Native mobile apps.** Serve Android Digital Asset Links and the iOS
@@ -74,8 +74,8 @@ Frappe v15, v16, and develop.
   confirmations require user verification (a PIN or biometric); a passkey used as the second factor after a
   password does not. A repeated non-zero signature counter is always rejected, and a counter
   regression flags the passkey and emails its owner (or is rejected, if you choose). Relying Party ID and origins come from pinned
-  configuration, never from request headers. Guest endpoints are rate-limited per IP and signed-in
-  endpoints per user. Switching an account to passkey-only sign-in needs two usable passkeys, and
+  configuration, never from request headers. Guest endpoints are rate-limited per client address (an IPv6
+  address by its /64) and signed-in endpoints per user. Switching an account to passkey-only sign-in needs two usable passkeys, and
   the account's last usable passkey cannot then be removed. The passkey-only restriction is paused
   for users with only stale passkeys.
 
