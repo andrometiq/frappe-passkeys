@@ -270,14 +270,15 @@
 	function showNudgeDialog(b, isUpsell) {
 		var d = new frappe.ui.Dialog({ title: t(isUpsell ? M.COPY.upsellTitle : M.COPY.nudgeTitle), size: "small" });
 		var body = d.$body.get(0);
-		// My Passkeys is in the user menu where core synced it (v16); v15's My Settings opens the User form.
-		var inMenu = ((frappe.boot.navbar_settings || {}).settings_dropdown || []).some(function (item) {
-			return item.item_label === "My Passkeys" && !item.hidden;
-		});
-		var later = function () {
-			toast(inMenu ? t("You can add a passkey any time from My Passkeys in your user menu.")
-				: t("You can add a passkey any time in My Settings, under Passkeys."), "blue");
-		};
+		// My Passkeys is in the user menu where core synced it (v16), unless an admin hid it; then v16's
+		// My Settings dialog reaches the User form through View Full Profile. v15's My Settings opens it.
+		var item = ((frappe.boot.navbar_settings || {}).settings_dropdown || []).filter(function (row) {
+			return row.item_label === "My Passkeys";
+		})[0];
+		var where = !item ? t("You can add a passkey any time in My Settings, under Passkeys.")
+			: item.hidden ? t("You can add a passkey any time from My Settings: choose View Full Profile, then Passkeys.")
+				: t("You can add a passkey any time from My Passkeys in your user menu.");
+		var later = function () { toast(where, "blue"); };
 		var act = function (event) {
 			if (d._acted) return;
 			d._acted = true; recordNudge(event); d.hide(); later();

@@ -2567,6 +2567,10 @@ msgstr ""
 msgid "You can add a passkey any time from My Passkeys in your user menu."
 msgstr ""
 
+#: passkeys/public/js/passkey_desk.bundle.js:279
+msgid "You can add a passkey any time from My Settings: choose View Full Profile, then Passkeys."
+msgstr ""
+
 #: passkeys/public/js/passkey_portal.bundle.js:444
 msgid "You can add a passkey any time in My Account, under Passkeys."
 msgstr ""

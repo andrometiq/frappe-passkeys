@@ -585,7 +585,8 @@ test("Not now, Esc or Don't ask again on the desk reminder says where to add a p
 	const menu = [{ item_label: "My Passkeys", item_type: "Action" }];
 	const cases = [
 		[menu, "You can add a passkey any time from My Passkeys in your user menu."],
-		[[{ item_label: "My Passkeys", hidden: 1 }], "You can add a passkey any time in My Settings, under Passkeys."],
+		// v16 with the item hidden by an admin: its My Settings is a dialog whose View Full Profile opens the form.
+		[[{ item_label: "My Passkeys", hidden: 1 }], "You can add a passkey any time from My Settings: choose View Full Profile, then Passkeys."],
 		[undefined, "You can add a passkey any time in My Settings, under Passkeys."], // v15: core never synced the item
 	];
 	const seen = watchResults();
