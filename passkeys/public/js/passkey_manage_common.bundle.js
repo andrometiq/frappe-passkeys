@@ -473,8 +473,8 @@
 			.filter(function (r) { return !!r; });
 	}
 
-	// Client mirror of policy.resolve_origins: the configured site origin, then the explicit
-	// passkey_origins lines (deduped). The RP ID is never an origin.
+	// The origins as typed: the configured site origin, then each passkey_origins line (deduped),
+	// unchecked; policy.resolve_origins also drops a line a save would refuse. Never the RP ID.
 	function deriveOrigins(raw, configuredSiteOrigin) {
 		var origins = configuredSiteOrigin ? [String(configuredSiteOrigin).trim()] : [];
 		String(raw || "").split(/\r?\n/).forEach(function (line) {
