@@ -9,12 +9,13 @@ never works under another, so changing it makes every existing passkey [stale](#
 
 ### Origin
 A full web address passkeys work from, such as `https://erp.example.com`. Your `host_name` counts
-automatically; list others in **Passkey Origins**, each HTTPS and on the RP ID or a subdomain of it.
+automatically when its host is the RP ID or a subdomain of it; list others in **Passkey Origins**,
+each HTTPS and on the RP ID or a subdomain of it.
 
 ### Stale passkey
 Made for a different RP ID, usually before a domain change. It can't sign in here but is kept, and
 works again if the RP ID is changed back. **Remove stale passkeys** on the **Relying Party** tab
-deletes them. A passkey that is neither stale nor disabled is *usable*.
+deletes them, except flagged ones, which are kept for review. A passkey that is neither stale nor disabled is *usable*.
 
 ### Required passkey
 By default every System Manager must add a passkey, and **Also require a passkey from** adds other

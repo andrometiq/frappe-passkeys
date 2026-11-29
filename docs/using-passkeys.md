@@ -7,7 +7,8 @@ away. Most phones and computers can use one ([check yours](https://passkeys.dev/
 ## Add a passkey
 
 After you sign in, you may see **Sign in faster next time** or **Add a passkey to your account**.
-Click **Add a passkey** and follow your device's prompt.
+Click **Add a passkey** and follow your device's prompt. (On the website, the **Sign in faster next
+time** reminder's **Add a passkey** opens **My Passkeys**: click **Add a passkey** there.)
 
 To add one at any time:
 
