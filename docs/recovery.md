@@ -67,8 +67,10 @@ they hold at least two working passkeys.
 ## A user lost their passkey
 
 This covers passwordless sign-in, **Passkey-only sign-in**, and a lost passkey second
-factor. It applies with **Allow OTP Fallback for Passkey Second Factor** off: leave it
-off. Do not turn it on to get one user in.
+factor. It assumes **Allow OTP Fallback for Passkey Second Factor** is off. It is on by default:
+then a user whose roles require two-factor authentication can finish with a one-time code and sign
+in without the lost passkey. Still disable the lost passkey. If it is off, leave it off: don't turn
+it on to get one user in.
 
 If the device may be in someone else's hands (stolen, or lost while signed in), disable the
 lost passkey straight away. That signs the user out, so a session left open on that device ends
@@ -110,8 +112,9 @@ don't recognise), do all of these, in order:
    `frappe.db.count("Sessions", {"user": "user@example.com"})` returns 0.
 3. Clear the site cache: `bench --site <site> clear-cache`, or `frappe.clear_cache()` in the
    [console](#console-access). Other users stay signed in. Clearing the cache doesn't end a
-   session the app couldn't end (Error Log `passkeys: ending a session failed` or
-   `passkeys: sign-out failed`): run the console line from step 2 until its count returns 0.
+   session the app couldn't end (Error Log `passkeys: ending a session failed`,
+   `passkeys: sign-out failed` or `passkeys: sign-out stopped at its round limit`): run the console
+   line from step 2 until its count returns 0.
 4. If the account has no passkey you could disable, or it is still in use after step 3, take the
    site offline: stop its web workers, or turn on maintenance mode
    (`bench --site <site> set-maintenance-mode on`, with `allow_reads_during_maintenance` off in the
@@ -138,15 +141,18 @@ prompt after login, not a failed sign-in, but **Block + Notify Admin** can still
 of the app. Pick the least drastic step that fits:
 
 1. **They said "I can't set one up here."** With the default *Device cannot create a passkey*
-   (**Degrade to Nudge**) the prompt already let them through as a dismissible nudge (or silently
-   when opted out, capped or cooling down), without emailing administrators. Each use is recorded in
-   the Activity Log as `passkeys:enforce_incapable_device`; filter on it to see who is getting past
-   the prompt without a passkey. Only **Block + Notify Admin** keeps the gate up; there the button
+   (**Degrade to Nudge**) the button closes the prompt and lets them in without emailing
+   administrators; the prompt comes back the next time Desk loads. It is recorded in the Activity
+   Log as `passkeys:enforce_incapable_device`; filter on it to see who is getting past the prompt
+   without a passkey. A device the browser reports as unable gets a dismissible nudge instead, with
+   no record. Only **Block + Notify Admin** keeps the gate up; there the button
    reads **Contact administrator**, because clicking it emails the System Managers.
 2. Help the user enroll on a capable device or with a security key.
 3. If they need more time, **Reset skips** on their **User → Passkeys** section. It restores their
    full **Skips allowed** budget, so the prompt offers "Remind me later" again. A budget of zero
-   still gives no deferral.
+   still gives no deferral. Under *Block + Notify Admin*, a device that can't create a passkey stays
+   blocked however many skips are left: exempt the user or have them use another device or a
+   security key.
 4. If they cannot enroll, **Exempt from the passkey requirement** there. The exemption is stored
    per user, not as a role, so a Role Profile can't undo it. The user takes the **Everyone else**
    rung at once, including a System Manager covered by *Always require a passkey from System
@@ -194,15 +200,15 @@ an Error Log; requests to an untrusted host can still produce a host-mismatch er
 2. Stale-only users can sign in with their password and core OTP where required; the passkey-only
    flag stays stored but does not veto them. It applies again once a usable passkey exists.
    Site-wide **Disable Username/Password Login** is never bypassed. An enforcement exemption or
-   grace reset only helps the enrollment prompt; it does not restore a disabled sign-in method.
+   a skips reset only helps the enrollment prompt; it does not restore a disabled sign-in method.
 3. If stale rows fill the cap, the user removes them after management re-authentication. If they
    cannot obtain that window (for example an SSO-only account), a System Manager filters
    **WebAuthn Credential** by **User** and **RP ID** and removes stale rows for them. Alternatively,
    **Passkey Settings → Remove stale passkeys** removes stale, unflagged rows site-wide, including
    disabled ones; flagged rows remain for individual review. Usual owner notifications apply.
    Bulk removal is refused while the site has no operational RP; fix that first.
-4. The user enrolls a new passkey and tests a fresh sign-in. If enforcement grace was already
-   spent, use **Reset skips** or a temporary per-user exemption. If no sign-in method
+4. The user enrolls a new passkey and tests a fresh sign-in. If their skips are used up, use
+   **Reset skips** or a temporary per-user exemption. If no sign-in method
    survives, use [site-wide password-disable recovery](#password-login-is-disabled-site-wide);
    if no manager can get in, [recover one manager](#no-system-manager-can-sign-in) first.
 
@@ -264,8 +270,10 @@ block above.)
 
 **3. Restore one System Manager's own account.** Use this only when nobody who can sign
 in should receive the role. It clears that one account's **Passkey-only sign-in** and
-disables its passkeys, so its password sign-in works again. It does nothing while
-**Disable Username/Password Login** is on.
+disables its passkeys, so its password sign-in works again. Don't run it while
+**Disable Username/Password Login** is on: password sign-in stays refused, and it still disables all
+of the account's passkeys, which the form refuses to do then. Use
+[Last resort](#last-resort--at-your-own-risk) first.
 
 ```python
 user = "user@example.com"
@@ -295,6 +303,8 @@ from passkeys import boot
 boot.set_exempt("user@example.com", True)
 frappe.db.commit()
 ```
+
+Run from the console, this writes no Activity Log row; note it in your incident record.
 
 Remove it from **User → Passkeys** once they have enrolled.
 
