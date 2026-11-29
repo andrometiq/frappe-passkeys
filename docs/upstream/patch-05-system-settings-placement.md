@@ -33,8 +33,8 @@ to wherever the fields land.
 - [ ] Confirm the current System Settings tab/section layout and its validator structure at the
       target ref.
 - [ ] Choose fold-in, linked single, or hybrid with core maintainers.
-- [ ] Preserve the app's validate chain (mode floor, RP/origin validation, enforcement warnings)
-      and the two whitelisted reads wherever the fields move.
+- [ ] Preserve the app's validate chain (mode floor, RP/origin validation, the no-2FA-role
+      warning) and the two whitelisted reads wherever the fields move.
 - [ ] Migrate stored app values to the chosen home in the handover migration, with one owner per
       value.
 - [ ] Update the settings client script and posture surfaces to the new location.
