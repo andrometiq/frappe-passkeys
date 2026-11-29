@@ -33,12 +33,13 @@ from passkeys.tests.compat import (
 	SPOOFED_HOST,
 	SPOOFED_HOST_HEADERS,
 	IntegrationTestCase,
+	PinnedSiteRp,
 	WebAuthnAssertMixin,
 	arrange_settings,
 	is_signed_out_by_frappe,
 	present_grant,
 )
-from passkeys.tests.factories import make_user, sign_in
+from passkeys.tests.factories import make_credential, make_user, sign_in
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
 
 RP_ID = "example.com"
@@ -1331,3 +1332,23 @@ def _raw_value(key: bytes) -> bytes:
 			field + b"=" + value for field, value in redis.Redis.hgetall(frappe.cache, key).items()
 		)
 	return (frappe.cache.get(key) or b"") if kind == b"string" else b""
+
+
+class ReauthUnderDisableUserPassTest(PinnedSiteRp, IntegrationTestCase):
+	"""With site ``disable_user_pass_login`` on, a password can
+	no longer re-auth for management once the user holds ≥1 passkey."""
+
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(frappe.set_user, "Administrator")
+		arrange_settings(self, doctype="System Settings", disable_user_pass_login=1)
+
+	def _user(self) -> str:
+		return make_user(self)
+
+	def test_reauth_password_refused_for_a_passkey_holder(self):
+		user = self._user()
+		make_credential(user)
+		sign_in(user)
+		with self.assertRaises(frappe.AuthenticationError):
+			confirm.reauth_password(PWD)

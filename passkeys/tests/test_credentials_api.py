@@ -561,3 +561,77 @@ class CredentialManagementTest(PinnedSiteRp, IntegrationTestCase):
 				frappe.db.set_single_value("System Settings", "disable_user_pass_login", original)
 				bust_system_settings_cache()
 				frappe.set_user("Administrator")
+
+
+class AdminInterlockTest(PinnedSiteRp, IntegrationTestCase):
+	"""Lockout interlock: a System Manager cannot disable/delete the last
+	enabled credential of a passkey-only user; owner notice is still sent; the
+	User-delete cascade is never blocked by it."""
+
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(frappe.set_user, "Administrator")
+		arrange_mode_floor(self)  # mode floor for the flagged handles this interlock battery creates
+		self.sent = []
+		self._orig_sendmail = frappe.sendmail
+		frappe.sendmail = lambda **kw: self.sent.append(kw)
+		self.addCleanup(setattr, frappe, "sendmail", self._orig_sendmail)
+
+	def _user(self) -> str:
+		return make_user(self)
+
+	def test_admin_delete_last_credential_of_passkey_only_user_blocked(self):
+		user = self._user()
+		cred = make_credential(user)
+		make_handle(user, passkey_only_login=1)
+		sign_in("Administrator")
+		with self.assertRaises(frappe.ValidationError):
+			frappe.delete_doc("WebAuthn Credential", cred.name, ignore_permissions=True)
+		self.assertTrue(frappe.db.exists("WebAuthn Credential", cred.name))
+
+	def test_admin_disable_last_credential_of_passkey_only_user_blocked(self):
+		user = self._user()
+		cred = make_credential(user)
+		make_handle(user, passkey_only_login=1)
+		doc = frappe.get_doc("WebAuthn Credential", cred.name)
+		doc.enabled = 0
+		with self.assertRaises(frappe.ValidationError):
+			doc.save(ignore_permissions=True)
+
+	def test_admin_disable_non_last_credential_notifies_owner(self):
+		user = self._user()
+		make_credential(user)
+		drop = make_credential(user)
+		make_handle(user, passkey_only_login=1)
+		doc = frappe.get_doc("WebAuthn Credential", drop.name)
+		doc.enabled = 0
+		doc.save(ignore_permissions=True)  # another enabled survives ⇒ allowed
+		self.assertEqual(frappe.db.get_value("WebAuthn Credential", drop.name, "enabled"), 0)
+		self.assertTrue(any("disabled" in m["subject"].lower() for m in self.sent))
+
+	def test_disabling_a_passkey_on_its_form_says_it_is_disabled(self):
+		user = self._user()
+		make_credential(user)
+		doc = frappe.get_doc("WebAuthn Credential", make_credential(user, label="Old tablet").name)
+		doc.enabled = 0
+		frappe.local.message_log = []
+		doc.save(ignore_permissions=True)
+		alerts = [m for m in frappe.local.message_log if m.get("alert")]
+		self.assertEqual(
+			[(m.get("message"), m.get("indicator")) for m in alerts],
+			[("Old tablet is disabled and can't be used to sign in.", "green")],
+		)
+
+	def test_the_credential_and_user_handle_records_are_titled_by_passkey_name_and_user(self):
+		self.assertEqual(frappe.get_meta("WebAuthn Credential").title_field, "label")
+		self.assertEqual(frappe.get_meta("WebAuthn User Handle").title_field, "user")
+
+	def test_user_delete_cascade_is_not_blocked_by_the_interlock(self):
+		user = make_user()
+		make_credential(user)
+		make_handle(user, passkey_only_login=1)
+		# the User on_trash cascade uses raw db.delete — must NOT trip the
+		# last-credential interlock, or a passkey-only user could never be deleted.
+		frappe.delete_doc("User", user, force=1, ignore_permissions=True)
+		self.assertFalse(frappe.db.exists("User", user))
+		self.assertFalse(frappe.db.exists("WebAuthn Credential", {"user": user}))
