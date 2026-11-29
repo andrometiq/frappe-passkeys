@@ -488,7 +488,7 @@ def _restore_row(doctype: str, row: dict) -> None:
 
 
 def _existing_row_matches(doctype: str, name: str, exported: dict) -> bool:
-	"""Whether a merge target equals the exported row, as an insert stores it, on every field.
+	"""Whether a merge target equals the exported row on every field, both as an insert stores them.
 	Skipping on the identifier alone could keep a weaker sign counter, a different public key or a
 	cleared passkey-only flag."""
 	fields = _exportable_fieldnames(doctype)
@@ -500,4 +500,5 @@ def _existing_row_matches(doctype: str, name: str, exported: dict) -> bool:
 		from passkeys.passkeys.doctype.webauthn_credential.webauthn_credential import as_inserted
 
 		expected = as_inserted(expected)
+		existing = as_inserted(existing)
 	return json.loads(frappe.as_json(existing)) == json.loads(frappe.as_json(expected))

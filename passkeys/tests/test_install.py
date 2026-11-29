@@ -333,6 +333,36 @@ class TestCredentialExportImport(PinnedSiteRp, IntegrationTestCase):
 			)
 			self.assertEqual(stored or "", values[value])
 
+	def test_allow_existing_compares_a_live_row_as_an_insert_stores_it(self):
+		"""A live row stored before the client-data re-encode (junk characters, padding) matches its
+		own export, both sides cleaned as an insert cleans them, so a re-import skips it. A different
+		key or counter still conflicts."""
+		client_data = base64.urlsafe_b64encode(b'{"type":"webauthn.get"}').rstrip(b"=").decode()
+		stored = f"{client_data[:5]}<!>{client_data[5:]}=="
+		user = self._make_user()
+		same, other_key, other_counter = (make_credential(user) for _n in range(3))
+		make_handle(user)
+		for cred in (same, other_key, other_counter):
+			frappe.db.set_value(
+				"WebAuthn Credential", cred.name, "client_data_json", stored, update_modified=False
+			)
+		path = install.export_credentials(self._export_path())
+		frappe.db.set_value(
+			"WebAuthn Credential",
+			other_key.name,
+			"public_key",
+			other_key.public_key[::-1],
+			update_modified=False,
+		)
+		frappe.db.set_value("WebAuthn Credential", other_counter.name, "sign_count", 9, update_modified=False)
+
+		summary = install.import_credentials(path, allow_existing=True)
+
+		self.assertEqual(summary["credentials_created"], 0)
+		conflict = f"credentials: user={user!r}: existing credential conflicts with export"
+		self.assertEqual([line for line in summary["rejected"] if repr(user) in line], [conflict] * 2)
+		self.assertEqual(frappe.db.get_value("WebAuthn Credential", same.name, "client_data_json"), stored)
+
 	def test_allow_existing_rejects_weaker_existing_credential(self):
 		user = self._make_user()
 		cred = make_credential(user, sign_count=100)
