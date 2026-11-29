@@ -38,6 +38,16 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   needs a passkey, password re-authentication turned off, and a 429, each with its own message. A
   custom controller that shows its own "wrong password" text should show `message` instead (see
   `docs/custom-ui.md`).
+- A sign-in also ignores any other stored **Passkey Origins** or **Trusted App Origins** line a save
+  would refuse, for example `http://localhost` once `developer_mode` is off, or an origin outside the
+  RP ID; 15.0.10 and 16.0.10 trusted such lines as typed.
+- The enforcement preview's two daily jobs (`passkeys.boot.refresh_enforcement_preview`,
+  `passkeys.boot.prune_enforcement_previews`) and the form endpoints
+  `recalculate_enforcement_preview` and `get_enforcement_preview` are removed; `bench migrate` drops
+  the job rows. Nothing to do unless a script called those endpoints: the form now counts in the
+  request (`count_enforcement_draft`).
+- `frappe.passkeys.manage.openManagerDialog()` is deprecated and logs a console warning; it goes in
+  the next release that raises the middle number (see Deprecated).
 
 ### Added
 
@@ -73,9 +83,6 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   while System Managers are required. Who is asked doesn't change.
 - Saving Passkey Settings no longer opens a dialog that repeats the form's warnings; the warnings stay
   on the form while you edit.
-- The Activity Log subject for a skips reset is now "Passkey skips reset by …" (it was "Passkey grace
-  sign-ins reset by …"): a filter on the old subject misses new rows. The event,
-  `passkeys:enforcement_grace_reset`, is unchanged.
 - A wrong password in the confirmation dialog, on Desk and the website, is shown in red and marks
   the field invalid (`aria-invalid`); progress text stays grey.
 - On a phone, the Desk passkey prompts stack full-width buttons with the main action on top. The
@@ -98,7 +105,7 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - On another user's User record, **Exempt from the passkey requirement** is no longer the main
   button and asks before it takes effect ("Stop requiring a passkey?"); removing an exemption, which
   strengthens the account, doesn't ask. Both buttons are secondary and spaced apart.
-- The passkey requirement uses one set of words. The prompt is "Add a passkey to your account", its
+- On screen, the passkey requirement uses one set of words. The prompt is "Add a passkey to your account", its
   body says whether it can still be put off, and "Remind me later" counts **skips**. The setting
   **Grace sign-ins** is now **Skips allowed**, and its description, the scope's and the incapable
   device's say that the password still signs people in and what "I can't set one up here" does
@@ -167,9 +174,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   instead of raising an error wherever it is read. A Passkey Origins host that is an IP address other
   than `127.0.0.1` is refused: browsers don't offer passkeys there. The RP-change dialog's "Use …
   anyway" button shows the RP ID as typed on Frappe v15 and v16.
-- Exempting a user from passkey enforcement, removing the exemption, and resetting a user's grace
-  sign-ins now write Activity Log events (`passkeys:enforcement_exemption_granted` / `_removed`,
-  `passkeys:enforcement_grace_reset`).
+- Exempting a user from passkey enforcement, removing the exemption, and resetting a user's skips
+  now write Activity Log events (`passkeys:enforcement_exemption_granted` / `_removed`,
+  `passkeys:enforcement_grace_reset`, subject "Passkey skips reset by …").
 - The confirmation grant is no longer accepted as a form or query value, so it can't reach a
   protected method's arguments or an access log.
 
@@ -179,7 +186,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   origin" message, which now says what the host must be, and to type a host with `ß`, `ς` or a
   zero-width joiner in its `xn--` form. That covers an IPv6 or other bracketed
   address, an empty label, `*`, `%`, `\` and every other punctuation mark but `-`, `_` and `.`, a
-  character that turns into one of these, such as `⒈`, and a tab inside the line. Before, some caused
+  character that turns into an empty label, such as `⒈` in `⒈.example.com` (it becomes
+  `1..example.com`), and a tab inside the line. Before, some caused
   an internal error on save, and others were saved as an origin no browser sends. Such a line, for example
   `https://*.example.com`, used to save: with a login mode on, a stored one now blocks every Passkey
   Settings save until it is fixed or removed. Turning both modes off still saves, and sign-ins ignore
@@ -202,7 +210,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   error, and Desk now says the passkey is disabled. The email failure still goes to Error Log.
 - With Passkey as Second Factor on, people who share one internet address, such as an office, are
   no longer turned away at busy times. The password step allowed 10 sign-ins a minute per address;
-  it now allows 60 a minute per address and 10 a minute per login name at one address. The login
+  it now allows 60 a minute per address and 10 a minute per login name at one address. The passkey
+  step after the password (`verify_second_factor`) also allows 60 a minute per address, up from 10;
+  each sign-in still gets three passkey tries. The login
   page now gets its passkey settings with the page, so a busy minute can no longer drop the passkey
   step and leave an enrolled user's password refused. A login page rendered without them (another
   base template, or an app that replaces the page's boot data) still asks for them as before.
@@ -212,6 +222,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   error snapshots.
 - Behind a proxy that forwards the client address with a port (`1.2.3.4:5678`), passkey sign-in no
   longer fails with a server error.
+- A failed publication of a `@passkey_protected` action's policy to the cache is now logged to
+  `logs/passkeys.log`; it was written to Error Log, where the request's rollback discarded it.
 - A failed passkey confirmation or registration now always answers `CeremonyFailed`; some failures
   returned internal error names such as `SignCounterViolation`.
 - `set_passkey_only_login` treated the form value `enabled=true` as off; it now reads the
