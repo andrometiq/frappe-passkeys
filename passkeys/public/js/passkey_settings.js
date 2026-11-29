@@ -82,7 +82,7 @@ function missingScriptsMessage() {
 
 function rpIdChangeUnconfirmed(frm) {
 	var value = frm.doc.passkey_rp_id || "";
-	var saved = (frm.doc_before_save && frm.doc_before_save.passkey_rp_id) || frm._passkey_rpid_saved || "";
+	var saved = frm._passkey_rpid_saved || "";
 	return !frm.doc.__islocal && value !== saved && frm._passkey_rpid_ack !== rpCandidate(frm);
 }
 
@@ -100,7 +100,7 @@ function confirmRpIdChange(frm, saveAfter) {
 	if (!rpIdChangeUnconfirmed(frm)) return;
 	if (saveAfter) frm._passkey_rpid_save_after = true;
 	if (frm._passkey_rpid_dialog_open) return;
-	var saved = (frm.doc_before_save && frm.doc_before_save.passkey_rp_id) || frm._passkey_rpid_saved || "";
+	var saved = frm._passkey_rpid_saved || "";
 	var value = frm.doc.passkey_rp_id || "";
 	var candidate = rpCandidate(frm);
 	frm._passkey_rpid_dialog_open = true;
