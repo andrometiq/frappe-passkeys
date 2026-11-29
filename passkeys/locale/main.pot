@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-30 02:46+0553\n"
-"PO-Revision-Date: 2026-11-30 02:46+0553\n"
+"POT-Creation-Date: 2026-11-30 02:50+0553\n"
+"PO-Revision-Date: 2026-11-30 02:50+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -1380,9 +1380,9 @@ msgstr ""
 msgid "Passkey confirmation isn't available here."
 msgstr ""
 
-#: passkeys/ceremony.py:79 passkeys/ceremony.py:152 passkeys/ceremony.py:178
-#: passkeys/ceremony.py:180 passkeys/ceremony.py:183 passkeys/ceremony.py:226
-#: passkeys/ceremony.py:231 passkeys/confirm.py:371 passkeys/confirm.py:378
+#: passkeys/ceremony.py:81 passkeys/ceremony.py:154 passkeys/ceremony.py:180
+#: passkeys/ceremony.py:182 passkeys/ceremony.py:185 passkeys/ceremony.py:228
+#: passkeys/ceremony.py:233 passkeys/confirm.py:371 passkeys/confirm.py:378
 #: passkeys/confirm.py:388 passkeys/engine.py:265 passkeys/passkey.py:120
 #: passkeys/passkey.py:127 passkeys/passkey.py:130 passkeys/passkey.py:150
 #: passkeys/passkey.py:184 passkeys/passkey.py:192 passkeys/passkey.py:194
@@ -2082,7 +2082,7 @@ msgstr ""
 msgid "That password wasn't right. Try again."
 msgstr ""
 
-#: passkeys/api/registration.py:93 passkeys/ceremony.py:139
+#: passkeys/api/registration.py:93 passkeys/ceremony.py:141
 #: passkeys/confirm.py:376 passkeys/passkey.py:124 passkeys/passkey.py:227
 #: passkeys/passkey.py:250 passkeys/passkey.py:393 passkeys/passkey.py:493
 #: passkeys/public/js/passkey_common.bundle.js:322
@@ -2242,7 +2242,7 @@ msgstr ""
 msgid "This passkey was flagged: it may have been copied."
 msgstr ""
 
-#: passkeys/ceremony.py:188 passkeys/passkey.py:137 passkeys/passkey.py:267
+#: passkeys/ceremony.py:190 passkeys/passkey.py:137 passkeys/passkey.py:267
 #: passkeys/public/js/passkey_common.bundle.js:451
 msgid "This passkey was made for another address and doesn't work on this site."
 msgstr ""

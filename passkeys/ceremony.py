@@ -20,7 +20,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime
 
-from passkeys import policy
+from passkeys import policy, request_security
 
 LOCKED_CREDENTIAL_FIELDS = (
 	"name",
@@ -53,20 +53,22 @@ def enforce_request_host(origins: list, *, error=frappe.AuthenticationError) -> 
 
 
 def request_ip() -> str | None:
-	"""The request's address, or ``None`` when it isn't an IP address: core takes the first
+	"""The request's address as stored (``clean_ip_address``): core takes the first
 	``X-Forwarded-For`` entry as sent, so it is the client's to fill unless a proxy overwrites it."""
-	address = getattr(frappe.local, "request_ip", None)
-	return address if is_ip_address(address) else None
+	return clean_ip_address(getattr(frappe.local, "request_ip", None))
 
 
-def is_ip_address(value) -> bool:
-	"""An IP address without a scope id: ``ipaddress`` takes ``fe80::1%<anything>``, and ``str()``
-	keeps it."""
+def clean_ip_address(value) -> str | None:
+	"""The IP address in ``value`` without the port a gateway may add (the rate limit's rule), or
+	``None`` when there is none. No scope id: ``ipaddress`` takes ``fe80::1%<anything>``."""
+	if not isinstance(value, str):
+		return None
+	address = request_security.address_without_port(value)
 	try:
-		ipaddress.ip_address(value)
+		ipaddress.ip_address(address)
 	except ValueError:
-		return False
-	return isinstance(value, str) and "%" not in value
+		return None
+	return None if "%" in address else address
 
 
 def b64url_decode(value: str, *, error=frappe.AuthenticationError) -> bytes:

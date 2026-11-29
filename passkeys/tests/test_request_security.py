@@ -151,7 +151,7 @@ class RequestSecurityTest(IntegrationTestCase):
 			("198.51.100.7", "198.51.100.7"),
 		):
 			with self.subTest(address=raw):
-				self.assertEqual(request_security._address_without_port(raw), expected)
+				self.assertEqual(request_security.address_without_port(raw), expected)
 
 	def test_a_long_forwarded_address_makes_a_short_login_name_key(self):
 		"""The per-name key hashes the address with the name, so a long forwarded value can't make

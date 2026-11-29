@@ -104,9 +104,10 @@ dropped at registration and on import, and the upgrade drops it from stored pass
 name loses its tags and every `<` and `>` however it is set (registration, rename, the form,
 import), and the upgrade cleans stored names the same way. Activity Log subjects written before the
 upgrade keep the name as it was. The address a sign-in records as a passkey's last use, and names
-in the "passkey added" email, is kept only when it is an IP address (Frappe takes it from the first
-`X-Forwarded-For` entry), and the upgrade blanks a stored one that isn't. The client data is stored
-re-encoded from the bytes that were verified.
+in the "passkey added" email, is kept only as an IP address (Frappe takes it from the first
+`X-Forwarded-For` entry): a forwarded `IP:port` keeps the IP, anything else is left out, and the
+upgrade does the same to stored ones. The client data is stored re-encoded from the bytes that were
+verified.
 
 **Assertions must belong to the expected user.** A passwordless login resolves the account from
 the assertion's `userHandle` and requires the credential to belong to it. When the user is known

@@ -29,7 +29,7 @@ def rate_limit(*, limit: int, seconds: int, identifier_limit: int | None = None)
 		def wrapper(*args, **kwargs):
 			address = getattr(frappe.local, "request_ip", None)
 			if getattr(frappe.local, "request", None) and address:
-				address = _address_without_port(address)
+				address = address_without_port(address)
 				bucket = _ipv6_bucket(address)
 				if identifier_limit:
 					identifier = str(frappe.form_dict.get("usr") or "").strip().casefold()
@@ -44,7 +44,7 @@ def rate_limit(*, limit: int, seconds: int, identifier_limit: int | None = None)
 	return decorate
 
 
-def _address_without_port(address: str) -> str:
+def address_without_port(address: str) -> str:
 	"""Some gateways forward ``a.b.c.d:port`` or ``[v6]:port``, a new port per connection: count the
 	address alone. A bare IPv6 address is left whole."""
 	if address.startswith("["):

@@ -268,7 +268,7 @@ class TestCleanStoredLabels(IntegrationTestCase):
 
 
 class TestCleanStoredLastUsedIp(IntegrationTestCase):
-	def test_a_stored_last_use_address_that_is_not_an_ip_is_blanked_and_reruns_are_harmless(self):
+	def test_a_stored_last_use_address_keeps_only_its_ip_and_reruns_are_harmless(self):
 		user = make_user(self)
 		rows = {
 			"203.0.113.9": "203.0.113.9",
@@ -276,6 +276,9 @@ class TestCleanStoredLastUsedIp(IntegrationTestCase):
 			"<img src=x onerror=alert(1)>": None,
 			"fe80::1%<img src=x>": None,
 			"203.0.113.9, 198.51.100.2": None,
+			"203.0.113.8:443": "203.0.113.8",
+			"[2001:db8::8]:443": "2001:db8::8",
+			"[fe80::1%eth0]:443": None,
 		}
 		names = {}
 		for stored in rows:
