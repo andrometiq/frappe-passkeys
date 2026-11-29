@@ -114,14 +114,15 @@ function confirmRpIdChange(frm, saveAfter) {
 				return;
 			}
 			var proceeded = false;
-			var d = frappe.warn(__("Change the RP ID?"), rpImpactMessage(r.message), function () {
+			var dialog = rpImpactDialog(r.message, value, frm._passkey_server_site_origin);
+			var d = frappe.warn(dialog.title, dialog.message, function () {
 				proceeded = true;
 				var saveNow = frm._passkey_rpid_save_after;
 				frm._passkey_rpid_save_after = false;
 				if (candidate !== rpCandidate(frm)) return;
 				frm._passkey_rpid_ack = candidate;
 				if (saveNow) frm.save();
-			}, __("Yes, change it"), true);
+			}, dialog.cta, true);
 			d.$wrapper.on("hide.bs.modal", function () {
 				frm._passkey_rpid_dialog_open = frm._passkey_rpid_save_after = false;
 				if (!proceeded && candidate === rpCandidate(frm)) frm.set_value("passkey_rp_id", saved);
@@ -139,14 +140,27 @@ function confirmRpIdChange(frm, saveAfter) {
 	});
 }
 
-function rpImpactMessage(impact) {
-	var lines = [__(frappe.passkeys_manage_common.COPY.rpIdOneWayDoor)];
-	lines.push(impact.stop.passkeys ? __("{0} passkey(s) of {1} user(s) will stop working on this site.",
-		[impact.stop.passkeys, impact.stop.users]) : __("No passkeys stop working."));
+// What this change does: passkeys can't work with the site's host_name, nothing stops working
+// yet, or the passkeys that stop and start working. siteOrigin is the configured site origin.
+function rpImpactDialog(impact, value, siteOrigin) {
+	var rpId = String(value || "").trim().toLowerCase();
+	var host = siteOrigin ? String(siteOrigin).split("//").pop().split(/[:/]/)[0].toLowerCase() : "";
+	var outside = impact.new_off && rpId && host && host !== rpId && !host.endsWith("." + rpId);
+	var stop = impact.stop.passkeys ? __("{0} passkey(s) of {1} user(s) will stop working on this site.",
+		[impact.stop.passkeys, impact.stop.users]) : null;
+	var lines = outside
+		? [__("This site is at {0}, which isn't part of {1}, so passkeys can't be turned on with this setting. Leave the field blank to use the site's own address.", [host, rpId])]
+		: stop ? [__(frappe.passkeys_manage_common.COPY.rpIdOneWayDoor)]
+			: [__("No one has a passkey for the current RP ID yet, so nothing stops working now. Once people add passkeys, changing it again stops them all working until it's changed back.")];
+	if (stop) lines.push(stop);
 	if (impact.start.passkeys) lines.push(__("{0} passkey(s) of {1} user(s) made for {2} will work again.",
 		[impact.start.passkeys, impact.start.users, impact.new_rp_id]));
-	if (impact.new_off) lines.push(__("Passkeys would be off on this site with this RP ID."));
-	return lines.map(function (line) { return frappe.passkeys_common.escapeHtml(line); }).join("<br>");
+	if (impact.new_off && !outside) lines.push(__("Passkeys would be off on this site with this RP ID."));
+	return {
+		title: outside ? __("Passkeys won't work with this domain") : __("Change the RP ID?"),
+		message: lines.map(function (line) { return frappe.passkeys_common.escapeHtml(line); }).join("<br>"),
+		cta: outside ? __("Use {0} anyway", [rpId]) : stop ? __("Yes, change it") : __("Change it"),
+	};
 }
 
 function pickupRpSuggestion(frm) {

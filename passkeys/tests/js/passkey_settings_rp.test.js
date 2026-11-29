@@ -89,11 +89,32 @@ test("invalid candidates produce a field error and no confirmation or acknowledg
 	assert.equal(h.warns.length, 0);
 	assert.equal(h.context.rpIdChangeUnconfirmed(h.frm), true);
 });
-test("valid off candidates show the off warning and zero-stop copy", () => {
-	const h = harness();
-	const text = h.context.rpImpactMessage({ ...impact, stop: { passkeys: 0, users: 0 }, new_off: true });
-	assert.match(text, /No passkeys stop working/);
-	assert.match(text, /Passkeys would be off on this site with this RP ID/);
+test("an RP ID that leaves the site out says passkeys can't be turned on, and a change no passkey depends on doesn't say passkeys stop working", () => {
+	const none = { passkeys: 0, users: 0 };
+	const confirmWith = (frmChanges, message) => {
+		const h = harness();
+		Object.assign(h.frm, frmChanges);
+		h.context.confirmRpIdChange(h.frm);
+		h.calls[0].callback({ message });
+		return h.warns[0].args;
+	};
+	const [title, body, , cta] = confirmWith({ _passkey_server_site_origin: "https://erp.example.com" }, { ...impact, stop: none, start: none, new_off: true });
+	assert.equal(title, "Passkeys won't work with this domain");
+	assert.equal(body, C.escapeHtml("This site is at erp.example.com, which isn't part of new.example, so passkeys can't be turned on with this setting. Leave the field blank to use the site's own address."));
+	assert.equal(cta, "Use new.example anyway");
+	// No host_name: the site isn't outside the RP ID, the RP ID just has no web origin yet.
+	const [offTitle, offBody] = confirmWith({}, { ...impact, stop: none, start: none, new_off: true });
+	assert.equal(offTitle, "Change the RP ID?");
+	assert.doesNotMatch(offBody, /invalidates/);
+	assert.match(offBody, /Passkeys would be off on this site with this RP ID/);
+	const [zeroTitle, zeroBody, , zeroCta] = confirmWith({ _passkey_server_site_origin: "https://new.example" }, { ...impact, stop: none });
+	assert.equal(zeroTitle, "Change the RP ID?");
+	assert.match(zeroBody, /^No one has a passkey for the current RP ID yet, so nothing stops working now\./);
+	assert.match(zeroBody, /4 passkey\(s\) of 1 user\(s\) made for new.example will work again/);
+	assert.equal(zeroCta, "Change it");
+	const [, stopBody, , stopCta] = confirmWith({}, impact);
+	assert.match(stopBody, /invalidates every existing passkey/);
+	assert.equal(stopCta, "Yes, change it");
 });
 test("suggestion is consumed once and fills and scrolls without saving", async () => {
 	const h = harness();

@@ -124,9 +124,13 @@ chromium_only("passkey settings — banners + one-way-door dialog", () => {
 			.clear()
 			.type("changed.example.com")
 			.blur();
-		cy.wait("@rpImpact").its("response.statusCode").should("eq", 200);
-		// frappe.warn renders a modal with the invalidation consequence
-		cy.get(".modal-dialog", { timeout: 20000 }).should("be.visible");
-		cy.get(".modal-dialog").should("contain.text", "invalidates every existing passkey");
+		cy.wait("@rpImpact").then(({ response }) => {
+			expect(response.statusCode).to.eq(200);
+			// frappe.warn renders a modal with the change's consequence, by the passkeys it stops
+			cy.get(".modal-dialog", { timeout: 20000 }).should("be.visible")
+				.and("contain.text", "Change the RP ID?")
+				.and("contain.text", response.body.message.stop.passkeys
+					? "invalidates every existing passkey" : "nothing stops working now");
+		});
 	});
 });
