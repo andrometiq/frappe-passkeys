@@ -398,11 +398,11 @@ test("detectCapabilities(): passes through the injected probe", async () => {
 	assert.deepStrictEqual(await h.detectCapabilities(), { supported: true, uvpaa: false });
 });
 
-test("browser headless Signals use site_rp_id and honor response RP after an RP change", async () => {
+test("browser headless Signals use the response's rp_id, never boot's", async () => {
 	const calls = [];
-	let data = { user_handle: "u", credential_ids: [] };
+	let data = { rp_id: "response.test", user_handle: "u", credential_ids: [] };
 	const f = {
-		boot: { passkeys: { rp_id: "old.test", site_rp_id: "new.test" } },
+		boot: { passkeys: { rp_id: "old.test", site_rp_id: "boot.test" } },
 		passkeys_manage_common: M,
 		passkeys_common: { ...C, post: () => Promise.resolve({ ok: true, body: { message: data } }) },
 		passkeys: { call: () => Promise.resolve({ deleted: "credential" }) },
@@ -410,14 +410,10 @@ test("browser headless Signals use site_rp_id and honor response RP after an RP 
 	const window = { frappe: f, PublicKeyCredential: { signalAllAcceptedCredentials: p => calls.push(p) } };
 	vm.runInNewContext(fs.readFileSync(require.resolve("../../public/js/passkey_headless.bundle.js"), "utf8"), { window });
 	await f.passkeys.headless.removeCredential("credential");
-	assert.strictEqual(calls[0].rpId, "new.test");
-	data = { ...data, rp_id: "response.test" };
-	await f.passkeys.headless.removeCredential("credential");
-	assert.strictEqual(calls[1].rpId, "response.test");
+	assert.strictEqual(calls[0].rpId, "response.test");
 	data = null;
 	await f.passkeys.headless.removeCredential("credential");
-	f.boot.passkeys.site_rp_id = null;
 	data = { user_handle: "u", credential_ids: [] };
 	await f.passkeys.headless.removeCredential("credential");
-	assert.strictEqual(calls.length, 2, "off payload and off boot never prune using the old RP");
+	assert.strictEqual(calls.length, 1, "an off or RP-less payload never prunes, whatever boot says");
 });

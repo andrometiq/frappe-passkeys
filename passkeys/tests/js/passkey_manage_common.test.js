@@ -1486,13 +1486,30 @@ test("staleNotice prioritizes off, then stale-only, and stays absent for mixed r
 	assert.strictEqual(M.staleNotice({ site_rp_id: "new.test", credentials: [{ stale: false, usable: false }] }), null);
 });
 
-test("Signals skip absent payloads and an explicit off RP; response RP wins over boot", () => {
+test("Signals skip absent payloads and an explicit off RP; a payload without rp_id signals nothing", () => {
 	const calls = [];
 	const PKC = { signalAllAcceptedCredentials: (p) => calls.push(p), signalCurrentUserDetails: (p) => calls.push(p) };
 	for (const data of [null, {}, { signal: null }, { rp_id: null, user_handle: "u", credential_ids: [], name: "user" }]) {
-		assert.deepStrictEqual(M.signalCredentialState(PKC, data, "stale.boot"), { accepted: false, details: false });
+		assert.deepStrictEqual(M.signalCredentialState(PKC, data), { accepted: false, details: false });
 	}
 	assert.deepStrictEqual(calls, []);
-	M.signalCredentialState(PKC, { rp_id: "current.test", user_handle: "u", credential_ids: [] }, "stale.boot");
+	M.signalCredentialState(PKC, { rp_id: "current.test", user_handle: "u", credential_ids: [] });
 	assert.deepStrictEqual(calls, [{ rpId: "current.test", userId: "u", allAcceptedCredentialIds: [] }]);
+});
+
+test("Signals read only the server's snake_case keys and the response's rp_id", () => {
+	const calls = [];
+	const PKC = { signalAllAcceptedCredentials: (p) => calls.push(p), signalCurrentUserDetails: (p) => calls.push(p) };
+	assert.strictEqual(M.signalPayload({ userHandle: "u", credentialIds: [] }), null);
+	assert.strictEqual(M.currentUserDetailsPayload({ userHandle: "u", displayName: "Ada" }), null);
+	assert.strictEqual(M.currentUserDetailsPayload({ user_handle: "u", displayName: "Ada" }), null);
+	assert.deepStrictEqual(
+		M.signalCredentialState(PKC, { user_handle: "u", credential_ids: [], name: "user" }, "boot.rp"),
+		{ accepted: false, details: false }
+	);
+	assert.deepStrictEqual(
+		M.signalCredentialState(PKC, { rpId: "camel.test", user_handle: "u", credential_ids: [] }),
+		{ accepted: false, details: false }
+	);
+	assert.deepStrictEqual(calls, []);
 });

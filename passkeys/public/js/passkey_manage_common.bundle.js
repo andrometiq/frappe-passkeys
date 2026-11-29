@@ -633,8 +633,8 @@
 	function signalPayload(data) {
 		var s = data && (data.signal || data);
 		if (!s) return null;
-		var userHandle = s.user_handle || s.userHandle || null;
-		var ids = s.credential_ids || s.credentialIds || null;
+		var userHandle = s.user_handle || null;
+		var ids = s.credential_ids;
 		if (!userHandle || !Array.isArray(ids)) return null;
 		return { userHandle: userHandle, allAcceptedCredentialIds: ids.slice() };
 	}
@@ -644,18 +644,18 @@
 	function currentUserDetailsPayload(data) {
 		var s = data && (data.signal || data);
 		if (!s) return null;
-		var userHandle = s.user_handle || s.userHandle || null;
+		var userHandle = s.user_handle || null;
 		var name = s.name || null;
-		var displayName = s.display_name || s.displayName || null;
+		var displayName = s.display_name || null;
 		if (!userHandle || (!name && !displayName)) return null;
 		return { userHandle: userHandle, name: name || displayName, displayName: displayName || name };
 	}
 
 	// Fire both Signal API updates, best-effort: never awaited, failures swallowed (Firefox has
 	// none; Safari 26 can leave the promise unsettled).
-	function signalCredentialState(PKC, data, defaultRpId) {
+	function signalCredentialState(PKC, data) {
 		var source = data && (data.signal || data);
-		var rpId = source && (source.rp_id !== undefined ? source.rp_id : source.rpId || defaultRpId);
+		var rpId = source && source.rp_id;
 		var result = { accepted: false, details: false };
 		if (!PKC || !rpId) return result;
 		var accepted = signalPayload(data);

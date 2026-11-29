@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 17:53+0553\n"
-"PO-Revision-Date: 2026-11-29 17:53+0553\n"
+"POT-Creation-Date: 2026-11-29 17:58+0553\n"
+"PO-Revision-Date: 2026-11-29 17:58+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -481,7 +481,7 @@ msgstr ""
 msgid "Change your passkeys"
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:268
+#: passkeys/public/js/passkey_headless.bundle.js:267
 msgid "Changing passkey-only sign-in needs a confirmation engine. See docs/custom-ui.md."
 msgstr ""
 
@@ -594,10 +594,10 @@ msgstr ""
 msgid "Contact administrator"
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:190
-#: passkeys/public/js/passkey_headless.bundle.js:201
-#: passkeys/public/js/passkey_headless.bundle.js:222
-#: passkeys/public/js/passkey_headless.bundle.js:227
+#: passkeys/public/js/passkey_headless.bundle.js:189
+#: passkeys/public/js/passkey_headless.bundle.js:200
+#: passkeys/public/js/passkey_headless.bundle.js:221
+#: passkeys/public/js/passkey_headless.bundle.js:226
 #: passkeys/public/js/passkey_manage_common.bundle.js:87
 msgid "Couldn't add a passkey — please try again."
 msgstr ""
@@ -620,8 +620,8 @@ msgid "Couldn't complete passkey sign-in."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:77
+#: passkeys/public/js/passkey_headless.bundle.js:231
 #: passkeys/public/js/passkey_headless.bundle.js:232
-#: passkeys/public/js/passkey_headless.bundle.js:233
 #: passkeys/public/js/passkey_portal.bundle.js:241
 msgid "Couldn't load your passkeys."
 msgstr ""
@@ -656,8 +656,8 @@ msgid "Couldn't rename passkey"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:114
+#: passkeys/public/js/passkey_headless.bundle.js:238
 #: passkeys/public/js/passkey_headless.bundle.js:239
-#: passkeys/public/js/passkey_headless.bundle.js:240
 #: passkeys/public/js/passkey_portal.bundle.js:294
 msgid "Couldn't rename the passkey."
 msgstr ""
@@ -1138,8 +1138,8 @@ msgstr ""
 msgid "No change needed — this is the intended second-factor floor."
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:278
-#: passkeys/public/js/passkey_headless.bundle.js:286
+#: passkeys/public/js/passkey_headless.bundle.js:277
+#: passkeys/public/js/passkey_headless.bundle.js:285
 msgid "No confirmation engine is configured. See docs/custom-ui.md."
 msgstr ""
 
@@ -1382,7 +1382,7 @@ msgstr ""
 msgid "Passkey could not be verified. Please sign in again."
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:220
+#: passkeys/public/js/passkey_headless.bundle.js:219
 msgid "Passkey creation was cancelled."
 msgstr ""
 
@@ -1784,7 +1784,7 @@ msgstr ""
 msgid "Removed {0} passkey(s)."
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:251
+#: passkeys/public/js/passkey_headless.bundle.js:250
 msgid "Removing a passkey needs a confirmation engine. See docs/custom-ui.md."
 msgstr ""
 
@@ -2151,7 +2151,7 @@ msgid "This action requires a signed-in browser session."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:46
-#: passkeys/public/js/passkey_headless.bundle.js:221
+#: passkeys/public/js/passkey_headless.bundle.js:220
 #: passkeys/public/js/passkey_portal.bundle.js:327
 msgid "This browser can't create passkeys."
 msgstr ""
@@ -2161,7 +2161,7 @@ msgstr ""
 msgid "This change would leave {0} user(s) with passkey-only sign-in and no way to sign in. Turn off their passkey-only sign-in first."
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:219
+#: passkeys/public/js/passkey_headless.bundle.js:218
 msgid "This device already has a passkey for this account. To add another, open this page on a different phone or computer, or use a security key."
 msgstr ""
 
@@ -2190,7 +2190,7 @@ msgstr ""
 msgid "This is your only passkey and passkey-only sign-in is on for your account — add another passkey (or turn off passkey-only sign-in) before removing it."
 msgstr ""
 
-#: passkeys/public/js/passkey_headless.bundle.js:208
+#: passkeys/public/js/passkey_headless.bundle.js:207
 msgid "This needs a fresh confirmation, but no confirmation engine is configured. See docs/custom-ui.md."
 msgstr ""
 

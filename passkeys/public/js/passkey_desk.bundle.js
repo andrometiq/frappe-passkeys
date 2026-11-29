@@ -51,7 +51,7 @@
 	}
 
 	function fireSignal(data) {
-		M.signalCredentialState(window.PublicKeyCredential, data, boot().site_rp_id);
+		M.signalCredentialState(window.PublicKeyCredential, data);
 	}
 	function refreshSignalsInSession() {
 		post(METHODS.getSignalData, {}).then(function (res) {

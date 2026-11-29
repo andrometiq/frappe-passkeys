@@ -370,7 +370,7 @@ permit password sign-in or change a passkey-only switch without a passkey grant.
   credential_ids, name, display_name}` for the caller, with IDs filtered to that one RP. Returns null when no
   operational RP exists. A response with a null `user_handle` also cannot feed Signals.
   Never substitute `location.hostname`;
-  the response RP takes precedence over boot. A valid payload with `credential_ids: []` is
+  use the response's `rp_id`. A valid payload with `credential_ids: []` is
   different from null and may signal the empty list.
   Rate limit: 60 / 60 s / user. Source: `passkeys/passkey.py:get_signal_data`.
 - **`passkeys.passkey.record_nudge`** — folds an enrollment-nudge event

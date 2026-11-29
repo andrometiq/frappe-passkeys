@@ -480,11 +480,10 @@ the passkey-only switch's two-key enable threshold. The management view model ex
 `siteOffNotice` when `site_rp_id` is null. The shipped prompt uses `.alert.alert-info`; Add is
 hidden while the site is off. Stale removal still needs ownership and management sudo.
 
-For Signals use `frappe.boot.passkeys.site_rp_id`, never `location.hostname`. The response's
-`rp_id` wins over boot; null/missing signal data means no call, while a valid payload with an
-empty ID list still signals that list. Map `CredentialNotForThisSite` to
-`credential_not_for_site` (a failed confirmation in the confirmation UI), never
-`unknown_credential` or `signalUnknownCredential`.
+For Signals use the response's `rp_id`, never `location.hostname`; null or missing signal data
+means no call, while a valid payload with an empty ID list still signals that list. Map
+`CredentialNotForThisSite` to `credential_not_for_site` (a failed confirmation in the confirmation
+UI), never `unknown_credential` or `signalUnknownCredential`.
 
 **Login button + status** (`passkey_login.bundle.js`): `.btn-passkey-login`,
 `.passkey-glyph`, `.passkey-label`, and the status line `.passkey-status`

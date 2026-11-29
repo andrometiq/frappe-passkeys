@@ -903,15 +903,15 @@ test("desk inventory of another user asks for the backup flags its card labels n
 	} finally { delete frappeObj.db; delete frappeObj.boot; }
 });
 
-test("desk Signals use operational boot RP, never the page hostname or legacy RP", async () => {
+test("desk Signals use the response's rp_id, never boot, the page hostname or a legacy RP", async () => {
 	const calls = [];
 	window.PublicKeyCredential = { signalAllAcceptedCredentials: p => calls.push(p) };
 	global.location = window.location = { hostname: "wrong.hostname" };
 	frappeObj.container = { page: {} };
-	global.fetch = () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ message: { user_handle: "u", credential_ids: [] } }) });
 	try {
-		for (const site_rp_id of [null, "current.test"]) {
-			frappeObj.boot = { passkeys: { enabled: true, rp_id: "wrong.legacy", site_rp_id } };
+		for (const message of [null, { user_handle: "u", credential_ids: [] }, { rp_id: "current.test", user_handle: "u", credential_ids: [] }]) {
+			global.fetch = () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ message }) });
+			frappeObj.boot = { passkeys: { enabled: true, rp_id: "wrong.legacy", site_rp_id: "wrong.boot" } };
 			bootHooks[0]();
 			await tick();
 		}

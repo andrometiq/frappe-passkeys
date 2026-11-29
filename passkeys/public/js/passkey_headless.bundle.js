@@ -28,8 +28,7 @@
 			getCall: function () { return f.passkeys && f.passkeys.call; },
 			manageMethods: M ? M.MANAGE_METHODS : {},
 			signalCredentialState: function (data) {
-				var boot = f.boot && f.boot.passkeys;
-				if (M) M.signalCredentialState(window.PublicKeyCredential, data, boot && boot.site_rp_id);
+				if (M) M.signalCredentialState(window.PublicKeyCredential, data);
 			},
 			translate: C.t,
 		});
