@@ -15,6 +15,12 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - **Maximum Passkeys per User** and **Re-authentication Window** no longer accept 0, which
   silently meant 10 passkeys and 600 seconds. The upgrade stores 10 and 600 where 0 was saved, so
   nothing changes at runtime.
+- `frappe.passkeys.manage` no longer has `renderReadOnlyInventory` or `renderEnforcementAdmin`, and
+  `frappe.passkeys_manage_common` no longer has `enforcementAdminViewModel` or the `enforceAdmin*`
+  COPY strings. None was documented, but they shipped on these public globals in 15.0.10 / 16.0.10.
+  Their only caller, the User form's script, now renders another user's Passkeys section itself: a
+  custom script that called them can copy them from `passkeys/public/js/user_passkeys.js`. The form
+  looks and works as before.
 - A confirmation controller's `passwordError(message)` now also gets the lockout, an action that
   needs a passkey, password re-authentication turned off, and a 429, each with its own message. A
   custom controller that shows its own "wrong password" text should show `message` instead (see
@@ -37,11 +43,6 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - The Activity Log subject for a skips reset is now "Passkey skips reset by …" (it was "Passkey grace
   sign-ins reset by …"): a filter on the old subject misses new rows. The event,
   `passkeys:enforcement_grace_reset`, is unchanged.
-- `frappe.passkeys.manage` no longer has `renderReadOnlyInventory` or `renderEnforcementAdmin`, and
-  `frappe.passkeys_manage_common` no longer has `enforcementAdminViewModel` or the `enforceAdmin*`
-  COPY strings. None was documented, and their only caller, the User form's script
-  (`user_passkeys.js`), now renders another user's Passkeys section itself; the form looks and works
-  as before.
 - A wrong password in the confirmation dialog, on Desk and the website, is shown in red and marks
   the field invalid (`aria-invalid`); progress text stays grey.
 - On a phone, the Desk passkey prompts stack full-width buttons with the main action on top. The
