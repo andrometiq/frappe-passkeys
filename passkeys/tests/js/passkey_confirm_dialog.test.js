@@ -407,6 +407,19 @@ test("after a closed passkey prompt the desk dialog shows the choices again and 
 	assert.strictEqual(msgBox().textContent, "No passkey was used. To try again, choose Confirm with passkey.");
 });
 
+test("after Use a passkey instead the desk dialog drops the typed password and leads with the passkey", () => {
+	const { Dialog, ui } = loadDeskUI();
+	ui.collectPassword({ action: "myapp.release_payment", usePasskey: () => {} });
+	const dialog = Dialog.instances[0];
+	dialog.set_value("password", "secret");
+	dialog._secondary.handlers.click();
+	assert.strictEqual(dialog.get_value("password"), "", "no typed password waits in the hidden field");
+	const summary = dialog.fields_dict.summary.$wrapper.html();
+	assert.ok(summary.includes("Use your passkey to confirm this."), summary);
+	assert.ok(summary.includes('aria-label="Confirm this action with a passkey"'), summary);
+	assert.ok(!summary.includes("Confirm your password to continue."), summary);
+});
+
 test("the desk password step offers Use a passkey instead only when the engine passes usePasskey", async () => {
 	const { Dialog, ui } = loadDeskUI();
 	let used = 0;

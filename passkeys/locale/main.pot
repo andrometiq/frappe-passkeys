@@ -102,7 +102,7 @@ msgstr ""
 msgid "A custom app can register its own auth hooks or login endpoints, which cannot be detected deterministically."
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:285
+#: passkeys/public/js/passkey_confirm.bundle.js:289
 msgid "A method is required."
 msgstr ""
 
@@ -276,7 +276,7 @@ msgstr ""
 msgid "Always require a passkey from System Managers"
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:281
+#: passkeys/public/js/passkey_confirm.bundle.js:285
 msgid "An action is required."
 msgstr ""
 
@@ -525,7 +525,7 @@ msgstr ""
 msgid "Configure at least one exact passkey origin or set this site's host_name within the RP ID scope."
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:212
+#: passkeys/public/js/passkey_confirm.bundle.js:216
 #: passkeys/public/js/passkey_login.bundle.js:370
 #: passkeys/public/js/passkey_portal.bundle.js:184
 msgid "Confirm"
@@ -549,20 +549,20 @@ msgstr ""
 msgid "Confirm it's you to manage passkeys."
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:132
+#: passkeys/public/js/passkey_confirm.bundle.js:130
 msgid "Confirm this action with a passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:152
+#: passkeys/public/js/passkey_confirm.bundle.js:155
 #: passkeys/public/js/passkey_portal.bundle.js:143
 msgid "Confirm with passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:167
+#: passkeys/public/js/passkey_confirm.bundle.js:170
 msgid "Confirm with your password"
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:170
+#: passkeys/public/js/passkey_confirm.bundle.js:173
 #: passkeys/public/js/passkey_portal.bundle.js:160
 msgid "Confirm your password to continue."
 msgstr ""
@@ -1165,12 +1165,12 @@ msgstr ""
 msgid "No passkey was added — the prompt was closed."
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:242
+#: passkeys/public/js/passkey_confirm.bundle.js:246
 #: passkeys/public/js/passkey_portal.bundle.js:209
 msgid "No passkey was used. To try again, choose Confirm with passkey, or use your password instead."
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:243
+#: passkeys/public/js/passkey_confirm.bundle.js:247
 #: passkeys/public/js/passkey_portal.bundle.js:210
 msgid "No passkey was used. To try again, choose Confirm with passkey."
 msgstr ""
@@ -2257,7 +2257,7 @@ msgstr ""
 msgid "This user has no passkeys."
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:129
+#: passkeys/public/js/passkey_confirm.bundle.js:126
 #: passkeys/public/js/passkey_portal.bundle.js:84
 msgid "To keep your account safe, confirm it's you before changing your passkeys."
 msgstr ""
@@ -2396,7 +2396,7 @@ msgstr ""
 msgid "Use a passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:215
+#: passkeys/public/js/passkey_confirm.bundle.js:219
 #: passkeys/public/js/passkey_portal.bundle.js:186
 msgid "Use a passkey instead"
 msgstr ""
@@ -2419,7 +2419,7 @@ msgstr ""
 msgid "Use passkeys only"
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:130
+#: passkeys/public/js/passkey_confirm.bundle.js:127
 #: passkeys/public/js/passkey_portal.bundle.js:85
 msgid "Use your passkey to confirm this."
 msgstr ""
@@ -2432,7 +2432,7 @@ msgstr ""
 msgid "Use your passkey to finish signing in."
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:155
+#: passkeys/public/js/passkey_confirm.bundle.js:158
 #: passkeys/public/js/passkey_portal.bundle.js:145
 msgid "Use your password instead"
 msgstr ""

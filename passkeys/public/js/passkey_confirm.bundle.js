@@ -119,25 +119,28 @@
 			if (removeClass && btn.removeClass) btn.removeClass(removeClass);
 		}
 
+		// The passkey step's text; the built-in management action explains why, others name it.
+		function paintPasskeyLead(opts) {
+			var action = actionName(opts);
+			var lead = opts.action === "passkeys.manage"
+				? t("To keep your account safe, confirm it's you before changing your passkeys.")
+				: t("Use your passkey to confirm this.");
+			dialog.set_df_property("password", "hidden", 1);
+			fieldWrap("summary").html([
+				'<div class="passkey-confirm" role="group" aria-label="' + esc(t("Confirm this action with a passkey")) + '">',
+				'<p class="passkey-confirm-action"><strong>' + esc(action.name) + '</strong></p>',
+				'<p class="passkey-confirm-lead">' + esc(lead) + '</p>',
+				summaryHtml(action.context.summary),
+				'</div>',
+			].join(""));
+		}
+
 		var controller = {
 			// Also called again in the same ceremony, after a picked passkey prompt closed.
 			chooseMethod: function (opts) {
 				return new Promise(function (resolve, reject) {
-					var action = actionName(opts);
-					// The built-in management action explains why; others name the action.
-					var lead = opts.action === "passkeys.manage"
-						? t("To keep your account safe, confirm it's you before changing your passkeys.")
-						: t("Use your passkey to confirm this.");
-					var html = [
-						'<div class="passkey-confirm" role="group" aria-label="' + esc(t("Confirm this action with a passkey")) + '">',
-						'<p class="passkey-confirm-action"><strong>' + esc(action.name) + '</strong></p>',
-						'<p class="passkey-confirm-lead">' + esc(lead) + '</p>',
-						summaryHtml(action.context.summary),
-						'</div>',
-					].join("");
 					showPrompt(reject, opts.cancel);
-					dialog.set_df_property("password", "hidden", 1);
-					fieldWrap("summary").html(html);
+					paintPasskeyLead(opts);
 					var polite = messageBox();
 					if (polite) {
 						polite.removeAttribute("role");
@@ -191,7 +194,8 @@
 						if (submitted) return;
 						submitted = true;
 						passwordMessage = "";
-						dialog.set_df_property("password", "hidden", 1);
+						dialog.set_value("password", "");
+						paintPasskeyLead(opts);
 						dialog.get_secondary_btn().addClass("hide");
 						opts.usePasskey();
 					}
