@@ -226,8 +226,8 @@ authentication on.
 | An enrolled second-factor user uses password, email link, social/OAuth, LDAP, or another core login path | The final login is vetoed unless this app completed passkey verification or issued and then consumed the one-time OTP fallback marker. This includes an enrolled Administrator. |
 | A Passkey-Only user with Login With Email Link on | The email-link path is closed for that user; only their passkey gets them in. |
 | OTP fallback off and a passkey holder loses their authenticator | No self-service downgrade — admin recovery only (see [`recovery.md`](recovery.md)). |
-| "Passkey as Second Factor" on together with "Disable Username/Password Login" (core) | A dead combination for enrolled users — the app's password leg has nothing to run against, and alternate login completions are final-vetoed. Refused at save, from either settings page, while "Passkey as Second Factor" is the only passkey mode. With "Login with Passkey" also on, the save proceeds with an orange warning. |
-| Change notifications off while a login mode is on | The save proceeds with an orange warning: this weakens the main defence against registration hijack. |
+| "Passkey as Second Factor" on together with "Disable Username/Password Login" (core) | A dead combination for enrolled users — the app's password leg has nothing to run against, and alternate login completions are final-vetoed. Refused at save, from either settings page, while "Passkey as Second Factor" is the only passkey mode. With "Login with Passkey" also on, the save proceeds, and the form shows a warning. |
+| Change notifications off while a login mode is on | The save proceeds, and the form shows a warning: this weakens the main defence against registration hijack. |
 
 Login-veto rows above apply to users with usable credentials. Stale-only users are not subject
 to those per-user vetoes; the stored flags and settings-save guards remain in place.

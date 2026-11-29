@@ -32,16 +32,9 @@ class PasskeySettings(ReadOnlyWhileImpersonated, Document):
 		self._validate_numeric_bounds()
 		well_known.validate_association_settings(self)
 		self._validate_second_factor_floor()
-		self._warn_risky_combinations()
-		self._warn_enforcement_risks()
 
 	def _any_mode_enabled(self) -> bool:
 		return bool(cint(self.login_with_passkey) or cint(self.passkey_as_second_factor))
-
-	def _enforcing(self) -> bool:
-		"""True when scope is not ``No one`` or System Managers are always included.
-		Independent of whether Starting on has been reached."""
-		return boot.is_enforcing(self)
 
 	def _validate_enablement(self):
 		"""Enabling any mode requires an importable webauthn, a resolved
@@ -154,57 +147,6 @@ class PasskeySettings(ReadOnlyWhileImpersonated, Document):
 				_(
 					"Cannot save: this would leave no passkey-capable login mode enabled while these users have passkey-only sign-in: {0}. Keep a passkey login mode enabled, or turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 				).format(", ".join(flagged))
-			)
-
-	def _warn_risky_combinations(self):
-		# non-blocking warnings — the save proceeds
-		if cint(self.passkey_as_second_factor) and cint(
-			frappe.db.get_single_value("System Settings", "disable_user_pass_login")
-		):
-			frappe.msgprint(
-				_(
-					"Passkey as Second Factor is unusable for enrolled users while username/password login is disabled: the app's password leg cannot start, and alternate login completions are final-vetoed. Keep Login with Passkey enabled as their usable route."
-				),
-				indicator="orange",
-			)
-		if self._any_mode_enabled() and not cint(self.passkey_notify_on_change):
-			frappe.msgprint(
-				_(
-					"Passkey change notifications are off. They are the compensating control for credential registration hijack — leave them on outside mail-less development sites."
-				),
-				indicator="orange",
-			)
-
-	def _warn_enforcement_risks(self):
-		"""Non-blocking heads-ups when a passkey is required (the save proceeds). Mirror
-		the banner matrix in ``passkey_manage_common.bundle.js``."""
-		if not self._enforcing():
-			return
-		# Privileged accounts are the first targets; leaving them out of a role list weakens it.
-		if self.passkey_enforce_scope == "Selected roles" and not cint(
-			self.passkey_enforce_privileged_always
-		):
-			frappe.msgprint(
-				_(
-					"System Managers aren't covered unless they hold one of the selected roles, and theirs are the accounts attackers try first. Tick 'Always require a passkey from System Managers' to include them."
-				),
-				indicator="orange",
-			)
-			# With no roles listed either, nobody is required.
-			if not (self.passkey_enforce_roles or []):
-				frappe.msgprint(
-					_(
-						"'Require a passkey from' is 'Selected roles' but no roles are listed, so it applies to nobody. Add the roles you want to require, or switch to 'All users'."
-					),
-					indicator="orange",
-				)
-		# Block + Notify can hard-lock genuinely incapable devices.
-		if self.passkey_enforce_incapable == "Block + Notify Admin":
-			frappe.msgprint(
-				_(
-					"'Device cannot create a passkey' is 'Block + Notify Admin': users on devices that cannot create a passkey (and cannot use a phone) will be blocked rather than nudged. Prefer 'Degrade to Nudge' if any users may be on older devices."
-				),
-				indicator="orange",
 			)
 
 

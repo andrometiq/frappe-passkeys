@@ -40,6 +40,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
+- Saving Passkey Settings no longer opens a dialog that repeats the form's warnings; the warnings stay
+  on the form while you edit.
 - The Activity Log subject for a skips reset is now "Passkey skips reset by …" (it was "Passkey grace
   sign-ins reset by …"): a filter on the old subject misses new rows. The event,
   `passkeys:enforcement_grace_reset`, is unchanged.

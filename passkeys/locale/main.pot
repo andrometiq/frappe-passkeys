@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 16:44+0553\n"
-"PO-Revision-Date: 2026-11-29 16:44+0553\n"
+"POT-Creation-Date: 2026-11-29 17:02+0553\n"
+"PO-Revision-Date: 2026-11-29 17:02+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -20,11 +20,7 @@ msgstr ""
 msgid "'Device cannot create a passkey' is 'Block + Notify Admin': people whose device can't make a passkey, and who can't use a phone, can't get past the request on that device. System Managers are emailed, at most once a day per person."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:205
-msgid "'Device cannot create a passkey' is 'Block + Notify Admin': users on devices that cannot create a passkey (and cannot use a phone) will be blocked rather than nudged. Prefer 'Degrade to Nudge' if any users may be on older devices."
-msgstr ""
-
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:127
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:120
 msgid "'Passkey as Second Factor' needs 'Enable Two Factor Auth' ticked in System Settings. Tick it there, or untick 'Passkey as Second Factor' and save again."
 msgstr ""
 
@@ -32,11 +28,7 @@ msgstr ""
 msgid "'Require a passkey from' is 'Selected roles' but no roles are listed, so it applies to nobody. Add the roles to require, or switch to 'All users'."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:197
-msgid "'Require a passkey from' is 'Selected roles' but no roles are listed, so it applies to nobody. Add the roles you want to require, or switch to 'All users'."
-msgstr ""
-
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:103
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:96
 #, python-brace-format
 msgid "'{0}' must be between {1} and {2}."
 msgstr ""
@@ -432,15 +424,15 @@ msgstr ""
 msgid "Cannot enable passkeys because the WebAuthn dependencies could not be imported: {0}."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:62
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:55
 msgid "Cannot enable passkeys: no Relying Party ID resolves. Fix it one of two ways: set host_name in the site config (site_config.json) to this site's domain, or enter an explicit Passkey RP ID (a bare host name) in Passkey RP ID on the Relying Party tab. If you just set host_name, wait a minute and save again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:52
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:45
 msgid "Cannot enable passkeys: the 'webauthn' python package is not installed in this bench. Run bench setup requirements for the passkeys app first."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:71
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:64
 msgid "Cannot enable passkeys: the encryption_key in this site's site_config.json is empty. Remove the empty entry so Frappe can create a new key, or restore the original key."
 msgstr ""
 
@@ -449,7 +441,7 @@ msgstr ""
 msgid "Cannot merge {0} into {1}: both users have passkeys. Delete the passkeys and the WebAuthn User Handle of {0} first."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:155
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:148
 #, python-brace-format
 msgid "Cannot save: this would leave no passkey-capable login mode enabled while these users have passkey-only sign-in: {0}. Keep a passkey login mode enabled, or turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 msgstr ""
@@ -1177,7 +1169,7 @@ msgstr ""
 msgid "No passkey was used. Try again, or use one of the other ways to sign in on this page."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:133
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:126
 msgid "No role has Two Factor Authentication enabled, so the two-factor backstop covers nobody. Consider enabling it for role 'All' in the Role list."
 msgstr ""
 
@@ -1352,12 +1344,8 @@ msgstr ""
 msgid "Passkey as Second Factor"
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:120
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:113
 msgid "Passkey as Second Factor cannot be the only passkey mode while username/password login is disabled. Enable Login with Passkey or re-enable username/password login."
-msgstr ""
-
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:166
-msgid "Passkey as Second Factor is unusable for enrolled users while username/password login is disabled: the app's password leg cannot start, and alternate login completions are final-vetoed. Keep Login with Passkey enabled as their usable route."
 msgstr ""
 
 #: passkeys/posture.py:185
@@ -1366,10 +1354,6 @@ msgstr ""
 
 #: passkeys/engine.py:265
 msgid "Passkey backup eligibility changed — the credential is refused."
-msgstr ""
-
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:173
-msgid "Passkey change notifications are off. They are the compensating control for credential registration hijack — leave them on outside mail-less development sites."
 msgstr ""
 
 #: passkeys/confirm.py:399
@@ -2007,7 +1991,6 @@ msgstr ""
 msgid "System Manager"
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:189
 #: passkeys/public/js/passkey_manage_common.bundle.js:154
 msgid "System Managers aren't covered unless they hold one of the selected roles, and theirs are the accounts attackers try first. Tick 'Always require a passkey from System Managers' to include them."
 msgstr ""
@@ -2090,11 +2073,11 @@ msgstr ""
 msgid "The action couldn't be confirmed — please try again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:272
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:214
 msgid "The count could not start because the job queue is full. Try again later."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:255
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:197
 msgid "The enforcement preview recount could not start because the job queue is full. Try again later."
 msgstr ""
 

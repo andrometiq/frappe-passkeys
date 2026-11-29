@@ -368,6 +368,8 @@ class EnforcementBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 			"passkey_enforce_scope",
 			"passkey_enforce_privileged_always",
 			"passkey_enforce_grace_logins",
+			"passkey_enforce_incapable",
+			"passkey_notify_on_change",
 		):
 			doc.set(field, self._snapshot.get(field))
 		doc.set("passkey_enforce_roles", [])
@@ -434,6 +436,27 @@ class EnforcementBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 		v = self._verdict(self._user())
 		self.assertEqual(v["effective"], "enforce")
 		self.assertTrue(v["in_scope"])
+
+	def test_risky_choices_save_without_a_dialog(self):
+		# The form's live banners own these warnings; a save only stores the choice.
+		for values in (
+			{
+				"passkey_enforce_scope": "Selected roles",
+				"passkey_enforce_privileged_always": 0,
+				"passkey_enforce_roles": [],
+			},
+			{"passkey_enforce_incapable": "Block + Notify Admin"},
+			{"passkey_notify_on_change": 0},
+		):
+			with self.subTest(values=values):
+				doc = frappe.get_doc("Passkey Settings")
+				doc.update(values)
+				with patch("frappe.msgprint") as msgprint:
+					doc.save(ignore_permissions=True)
+				self.assertEqual(msgprint.call_args_list, [])
+				saved = frappe.get_doc("Passkey Settings")
+				for field, value in values.items():
+					self.assertEqual(saved.get(field), value)
 
 
 class ResolvedRpIdEndpointTest(PinnedSiteRp, IntegrationTestCase):
@@ -528,54 +551,17 @@ class EnrollmentPolicyValidatorTest(PinnedSiteRp, IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			self._save(passkey_enforce_scope="All users", passkey_enforce_grace_logins=-1)
 
-	def test_privileged_opt_out_warns_but_does_not_block_save(self):
-		with patch("frappe.msgprint") as msgprint:
-			doc = self._save(
-				passkey_enforce_scope="Selected roles",
-				passkey_enforce_privileged_always=0,
-			)
-		self.assertEqual(doc.passkey_enforce_scope, "Selected roles")
-		messages = [call.args[0] for call in msgprint.call_args_list]
-		self.assertIn(
-			# The popup after a save has no roles beside it; the form banner uses the same msgid.
-			"System Managers aren't covered unless they hold one of the selected roles, and theirs are the accounts attackers try first. Tick 'Always require a passkey from System Managers' to include them.",
-			messages,
+	def test_privileged_opt_out_does_not_block_save(self):
+		self._save(passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=0)
+		self.assertEqual(
+			frappe.db.get_single_value("Passkey Settings", "passkey_enforce_scope"), "Selected roles"
 		)
-
-	def test_empty_selected_roles_warns_only_while_system_managers_are_out_of_scope(self):
-		empty_roles = "'Require a passkey from' is 'Selected roles' but no roles are listed, so it applies to nobody. Add the roles you want to require, or switch to 'All users'."
-		for privileged, warns in ((0, True), (1, False)):
-			with patch("frappe.msgprint") as msgprint:
-				self._save(
-					passkey_enforce_scope="Selected roles",
-					passkey_enforce_privileged_always=privileged,
-					passkey_enforce_roles=[],
-				)
-			messages = [call.args[0] for call in msgprint.call_args_list]
-			self.assertEqual(empty_roles in messages, warns, f"privileged={privileged}")
-
-	def test_privileged_opt_out_is_silent_outside_selected_roles(self):
-		with patch("frappe.msgprint") as msgprint:
-			self._save(passkey_enforce_scope="No one", passkey_enforce_privileged_always=0)
-			self._save(passkey_enforce_scope="All users", passkey_enforce_privileged_always=0)
-		messages = [call.args[0] for call in msgprint.call_args_list]
-		self.assertFalse(any("System Managers aren't covered" in message for message in messages))
 
 	def test_enforcing_while_passkeys_are_off_saves_quietly(self):
 		# The form already says passkeys are off; the save adds no "has no effect" warning.
 		with patch("frappe.msgprint") as msgprint:
 			self._save(passkey_enforce_scope="All users", passkey_enforce_privileged_always=1)
 		self.assertEqual(msgprint.call_args_list, [])
-
-	def test_recommended_privileged_enforcement_has_no_self_lockout_warning(self):
-		with patch("frappe.msgprint") as msgprint:
-			self._save(
-				passkey_enforce_scope="Selected roles",
-				passkey_enforce_privileged_always=1,
-			)
-		messages = [call.args[0] for call in msgprint.call_args_list]
-		self.assertFalse(any("System Manager is not in the exempt roles" in message for message in messages))
-		self.assertFalse(any("System Managers aren't covered" in message for message in messages))
 
 
 class SettingsFieldVisibilityTest(PinnedSiteRp, IntegrationTestCase):
