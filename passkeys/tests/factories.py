@@ -8,6 +8,9 @@ import hashlib
 import secrets
 
 import frappe
+from frappe.utils.password import update_password
+
+from passkeys.tests.committed_state import delete_fixture
 
 
 def sign_in(user: str) -> None:
@@ -18,7 +21,8 @@ def sign_in(user: str) -> None:
 	frappe.session.sid = frappe.generate_hash()
 
 
-def make_user() -> str:
+def make_user(testcase=None, *, password=None, roles=(), **fields) -> str:
+	"""Insert a ``passkey-test-…`` User; with ``testcase``, delete it after the test."""
 	email = f"passkey-test-{frappe.generate_hash(length=8)}@example.com"
 	user = frappe.get_doc(
 		{
@@ -27,11 +31,26 @@ def make_user() -> str:
 			"first_name": "Passkey",
 			"last_name": "Test",
 			"send_welcome_email": 0,
+			**fields,
 		}
 	)
 	user.flags.no_welcome_mail = True
 	user.insert(ignore_permissions=True)
+	if password:
+		update_password(user.name, password)
+	if roles:
+		user.add_roles(*roles)
+	if testcase:
+		testcase.addCleanup(delete_test_user, user.name)
 	return user.name
+
+
+def delete_test_user(user: str) -> None:
+	"""Delete a test user if it is still there, with core's ``__2fa`` defaults keyed on it.
+	The User delete cascade owns the app's ``__passkeys`` defaults."""
+	frappe.db.delete("DefaultValue", {"parent": "__2fa", "defkey": ["like", f"{user}_%"]})
+	if frappe.db.exists("User", user):
+		delete_fixture("User", user, force=1, ignore_permissions=True)
 
 
 def make_credential(user: str, **overrides):

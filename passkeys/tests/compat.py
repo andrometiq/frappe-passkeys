@@ -8,7 +8,8 @@ import json
 from contextlib import contextmanager
 
 import frappe
-from frappe.utils import cint
+
+from passkeys.tests.committed_state import restore_rows
 
 try:
 	from frappe.tests import IntegrationTestCase as FrappeIntegrationTestCase
@@ -27,11 +28,14 @@ __all__ = [
 	"arrange_clean_login_policy",
 	"arrange_mode_floor",
 	"arrange_saveable_system_settings",
+	"arrange_settings",
 	"arrange_site_rp",
 	"bust_system_settings_cache",
+	"clear_enforced_roles",
 	"deferred_error_logs",
 	"flush_settings_cache",
 	"is_signed_out_by_frappe",
+	"keep_settings",
 	"present_grant",
 ]
 
@@ -95,6 +99,38 @@ def bust_system_settings_cache():
 		frappe.client_cache.delete_value(frappe.get_document_cache_key("System Settings", "System Settings"))
 
 
+SETTINGS_CACHE_FLUSH = {
+	"Passkey Settings": flush_settings_cache,
+	"System Settings": bust_system_settings_cache,
+}
+
+
+def keep_settings(testcase, *fields, doctype="Passkey Settings"):
+	"""After the test, put back the exact stored rows of ``fields`` (the whole single when none
+	are named), whatever wrote them. Never commits: the class finalizer owns committed state."""
+	scope = {"doctype": doctype, **({"field": ["in", list(fields)]} if fields else {})}
+	rows = frappe.db.get_values("Singles", scope, "*", as_dict=True, order_by="field")
+	testcase.addCleanup(SETTINGS_CACHE_FLUSH[doctype])
+	testcase.addCleanup(restore_rows, "Singles", scope, rows)
+
+
+def arrange_settings(testcase, doctype="Passkey Settings", **values):
+	"""Write ``values`` into a settings single for one test; ``keep_settings`` restores them."""
+	keep_settings(testcase, *values, doctype=doctype)
+	frappe.db.set_single_value(doctype, values, update_modified=False)
+	SETTINGS_CACHE_FLUSH[doctype]()
+
+
+def clear_enforced_roles(testcase):
+	"""Empty Selected roles for one test; put back the exact child rows after it."""
+	scope = {"parent": "Passkey Settings", "parenttype": "Passkey Settings"}
+	rows = frappe.db.get_values("Passkey Enforcement Role", scope, "*", as_dict=True, order_by="name")
+	testcase.addCleanup(flush_settings_cache)
+	testcase.addCleanup(restore_rows, "Passkey Enforcement Role", scope, rows)
+	frappe.db.delete("Passkey Enforcement Role", scope)
+	flush_settings_cache()
+
+
 def is_signed_out_by_frappe(exc) -> bool:
 	"""Run ``exc`` through Frappe's real request error handler and report whether it
 	deletes the session cookie."""
@@ -128,11 +164,7 @@ def arrange_mode_floor(testcase):
 	flush the settings cache, and register LIFO cleanup that restores the captured
 	value first and flushes second — the same idiom as the arranged modules
 	(``test_passkey_only_veto`` / ``test_lockout_race`` / ``test_passkey``)."""
-	original = frappe.db.get_single_value("Passkey Settings", "login_with_passkey")
-	testcase.addCleanup(flush_settings_cache)
-	testcase.addCleanup(frappe.db.set_single_value, "Passkey Settings", "login_with_passkey", cint(original))
-	frappe.db.set_single_value("Passkey Settings", "login_with_passkey", 1)
-	flush_settings_cache()
+	arrange_settings(testcase, login_with_passkey=1)
 
 
 def arrange_clean_login_policy(testcase):
@@ -151,14 +183,7 @@ def arrange_clean_login_policy(testcase):
 	``arrange_mode_floor``. Do NOT commit here: a committing cleanup would persist any
 	other pending write in the test (e.g. a sibling ``or 0`` restore) past the rollback
 	and leak it into later modules."""
-	original = frappe.db.get_single_value("System Settings", "disable_user_pass_login")
-
-	def _set(value):
-		frappe.db.set_single_value("System Settings", "disable_user_pass_login", value)
-		bust_system_settings_cache()
-
-	testcase.addCleanup(_set, cint(original))
-	_set(0)
+	arrange_settings(testcase, doctype="System Settings", disable_user_pass_login=0)
 
 
 def arrange_saveable_system_settings(testcase):
@@ -236,22 +261,7 @@ def deferred_error_logs(title: str):
 
 def arrange_site_rp(testcase):
 	"""Pin an operational RP without committing the test transaction."""
-	fields = ("passkey_rp_id", "passkey_origins")
-	original = {field: frappe.db.get_single_value("Passkey Settings", field) for field in fields}
-
-	def restore():
-		frappe.db.set_single_value("Passkey Settings", original)
-		flush_settings_cache()
-
-	testcase.addCleanup(restore)
-	frappe.db.set_single_value(
-		"Passkey Settings",
-		{
-			"passkey_rp_id": "example.com",
-			"passkey_origins": "https://example.com",
-		},
-	)
-	flush_settings_cache()
+	arrange_settings(testcase, passkey_rp_id="example.com", passkey_origins="https://example.com")
 
 
 class PinnedSiteRp:

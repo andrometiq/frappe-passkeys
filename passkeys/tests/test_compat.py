@@ -9,7 +9,12 @@ from unittest.mock import patch
 import frappe
 
 from passkeys.tests import committed_state
-from passkeys.tests.compat import IntegrationTestCase
+from passkeys.tests.compat import (
+	IntegrationTestCase,
+	arrange_settings,
+	clear_enforced_roles,
+	keep_settings,
+)
 from passkeys.tests.factories import make_credential, make_handle, make_user
 
 
@@ -163,3 +168,78 @@ class CommittedSettingsTest(IntegrationTestCase):
 				self.assertEqual(len(result.errors), 1, result.errors)
 				self.assertIn("restore failed", result.errors[0][1])
 				clear.assert_called()
+
+
+class TestHelperCleanupTest(IntegrationTestCase):
+	"""The per-test arrangers put back exactly what they changed, without committing."""
+
+	def test_arranged_settings_put_back_their_exact_rows(self):
+		fields = ("passkey_rp_id", "passkey_max_per_user")
+		keep_settings(self, *fields)
+		keep_settings(self, "disable_user_pass_login", doctype="System Settings")
+		clear_enforced_roles(self)
+		frappe.db.delete("Singles", {"doctype": "Passkey Settings", "field": "passkey_rp_id"})
+		frappe.db.set_single_value("Passkey Settings", "passkey_max_per_user", 4)
+		frappe.get_doc(
+			{
+				"doctype": "Passkey Enforcement Role",
+				"parent": "Passkey Settings",
+				"parenttype": "Passkey Settings",
+				"parentfield": "passkey_enforce_roles",
+				"role": "System Manager",
+				"idx": 3,
+			}
+		).db_insert()
+
+		scopes = (
+			("Singles", {"doctype": "Passkey Settings", "field": ["in", list(fields)]}),
+			("Singles", {"doctype": "System Settings", "field": "disable_user_pass_login"}),
+			("Passkey Enforcement Role", {"parent": "Passkey Settings"}),
+		)
+
+		def rows():
+			return [
+				committed_state.serialized(
+					frappe.db.get_values(
+						doctype,
+						filters,
+						"*",
+						as_dict=True,
+						order_by="field" if doctype == "Singles" else "name",
+					)
+				)
+				for doctype, filters in scopes
+			]
+
+		before = rows()
+		original_disable = frappe.get_system_settings("disable_user_pass_login")
+
+		inner = unittest.TestCase()
+		arrange_settings(inner, passkey_rp_id="other.example", passkey_max_per_user=7)
+		arrange_settings(inner, passkey_max_per_user=9)
+		arrange_settings(inner, doctype="System Settings", disable_user_pass_login=int(not original_disable))
+		clear_enforced_roles(inner)
+		self.assertEqual(frappe.get_cached_doc("Passkey Settings").passkey_max_per_user, 9)
+		self.assertEqual(frappe.get_cached_doc("Passkey Settings").passkey_rp_id, "other.example")
+		self.assertEqual(frappe.get_system_settings("disable_user_pass_login"), int(not original_disable))
+		self.assertFalse(frappe.db.exists("Passkey Enforcement Role", {"parent": "Passkey Settings"}))
+
+		inner.doCleanups()
+		self.assertEqual(rows(), before)
+		self.assertFalse(
+			frappe.db.exists("Singles", {"doctype": "Passkey Settings", "field": "passkey_rp_id"})
+		)
+		self.assertEqual(frappe.get_cached_doc("Passkey Settings").passkey_max_per_user, 4)
+		self.assertEqual(frappe.get_system_settings("disable_user_pass_login"), original_disable)
+
+	def test_a_test_user_and_its_defaults_are_removed_after_the_test(self):
+		inner = unittest.TestCase()
+		user = make_user(inner, password="Secret_passw0rd_9x!")
+		for parent, defkey in (("__passkeys", f"{user}_passkey_nudge"), ("__2fa", f"{user}_otplogin")):
+			frappe.get_doc(
+				{"doctype": "DefaultValue", "parent": parent, "defkey": defkey, "defvalue": "1"}
+			).db_insert()
+
+		inner.doCleanups()
+		self.assertFalse(frappe.db.exists("User", user))
+		self.assertFalse(frappe.db.exists("DefaultValue", {"defkey": ["like", f"{user}%"]}))
