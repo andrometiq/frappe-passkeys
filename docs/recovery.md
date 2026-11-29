@@ -279,7 +279,11 @@ for name in frappe.get_all(
 frappe.db.commit()
 ```
 
-These raw writes skip the owner's change email: tell them through a trusted channel.
+These raw writes skip the app's hooks: the owner gets no change email, no Activity Log row is
+written (`passkeys:passkey_disabled`, `passkeys:passkey_only_cleared`), and **the account's
+sessions are not ended**. Tell the owner through a trusted channel. If a device of this account may
+be in someone else's hands, also run `frappe.sessions.clear_sessions(user=user, force=True)` until
+`frappe.db.count("Sessions", {"user": user})` returns 0, then `frappe.clear_cache()`.
 They sign in with their password (and core's one-time code if their role requires it)
 and enroll a new passkey.
 
@@ -353,8 +357,14 @@ frappe.clear_cache()
 ```
 
 Enrolled users lose the passkey step site-wide; core two-factor authentication still
-applies. Turn **Passkey as Second Factor** back on in **Passkey Settings** as soon as
-one manager is in.
+applies. If **Login with Passkey** is off, this leaves no passkey sign-in at all, and everyone with
+**Passkey-only sign-in** on (Administrator aside) can't sign in until their flag is cleared. The
+Passkey Settings form refuses this save for that reason; the console write skips the check. Before
+running it, list them with
+`frappe.get_all("WebAuthn User Handle", filters={"passkey_only_login": 1}, pluck="user")` and clear
+each flag on its **WebAuthn User Handle** record (the User form's **Passkeys** section is hidden
+while no passkey mode is on). Turn **Passkey as Second Factor** back on in **Passkey Settings** as
+soon as one manager is in.
 
 ---
 
