@@ -46,7 +46,12 @@ function fakeEl(tag) {
 		classList: { contains(c) { return node.className.split(" ").includes(c); }, add(c) { node.className += " " + c; } },
 		focus() {},
 		querySelector() { return null; },
-		querySelectorAll() { return []; },
+		querySelectorAll(selector) {
+			if (selector !== "button") return [];
+			const found = [];
+			(function walk(n) { n.children.forEach((c) => { if (c.tagName === "BUTTON") found.push(c); walk(c); }); })(node);
+			return found;
+		},
 	};
 	return node;
 }
@@ -475,6 +480,31 @@ async function portalCards() {
 	await tick(); await tick();
 	return { root, click: (cls) => findNode(root, (n) => (n.className || "").split(" ").includes(cls)).click(), dialog: () => findLastNode(document.body, (n) => n.className === "passkey-dialog") };
 }
+
+test("portal remove and turning passkey-only on start focus on Cancel, and their action is btn-danger", async () => {
+	const timers = [];
+	try {
+		for (const open of ["remove", "passkey-only"]) {
+			const page = await portalCards();
+			global.setTimeout = (fn) => { timers.push(fn); return 0; };
+			if (open === "remove") page.click("passkey-delete");
+			else {
+				const toggle = findNode(page.root, (n) => (n.className || "").includes("passkey-only-toggle"));
+				toggle.disabled = false; // one card: the switch needs two, but the dialog is what is under test
+				toggle.checked = true;
+				toggle.dispatch("change");
+			}
+			const buttons = [];
+			(function walk(n) { if (n.tagName === "BUTTON") buttons.push(n); n.children.forEach(walk); })(page.dialog());
+			let focused = null;
+			buttons.forEach((b) => { b.focus = () => { focused = b; }; });
+			timers.splice(0).forEach((fn) => fn());
+			global.setTimeout = () => 0;
+			assert.strictEqual(focused && focused.textContent, "Cancel", open);
+			assert.ok(buttons[0].className.includes("btn-danger"), open + ": " + buttons[0].className);
+		}
+	} finally { global.setTimeout = () => 0; global.fetch = normalFetch; C.detectCapabilities = detectCapabilities; delete frappeObj.boot; }
+});
 
 test("portal rename suggests a name", async () => {
 	try {

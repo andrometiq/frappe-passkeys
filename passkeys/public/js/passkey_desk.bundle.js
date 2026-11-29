@@ -96,55 +96,47 @@
 					d.hide(); showFailure(t("Couldn't rename passkey"), err, t("Couldn't rename the passkey."));
 				});
 			},
+			secondary_action_label: t("Cancel"), secondary_action: function () { d.hide(); },
 		});
 		d.show();
 	}
 
 	// The server enforces the last-login-method guard; its refusal is shown verbatim.
 	function deleteCard(vm, opts) {
-		var d = new frappe.ui.Dialog({
-			title: t(M.COPY.deleteConfirmTitle),
-			indicator: "red",
-			fields: [{ fieldtype: "HTML", options: "<p>" + escapeHtml(M.format(t(vm.stale ? M.COPY.deleteStaleConfirmBody : M.COPY.deleteConfirmBody), [vm.label])) + "</p><p>" + escapeHtml(t(M.COPY.deleteConfirmSignOut)) + "</p>" }],
-			primary_action_label: t(M.COPY.deleteConfirmCta),
-			primary_action: function () {
-				d.hide();
-				announce(t("Confirming it's you…"));
-				guardedCall(METHODS.del, { name: vm.name }).then(function () {
-					refreshSignalsInSession();
-					toast(M.format(t("Passkey “{0}” removed."), [vm.label]));
-					refresh(opts);
-				}).catch(function (err) {
-					if (err && err.code === "user_cancelled") return announce("");
-					showFailure(t("Couldn't remove passkey"), err, t("Couldn't remove the passkey."));
-				});
-			},
-		});
-		d.show();
+		var body = escapeHtml(M.format(t(vm.stale ? M.COPY.deleteStaleConfirmBody : M.COPY.deleteConfirmBody), [vm.label]));
+		frappe.warn(t(M.COPY.deleteConfirmTitle), "<p>" + body + "</p><p>" + escapeHtml(t(M.COPY.deleteConfirmSignOut)) + "</p>", function () {
+			announce(t("Confirming it's you…"));
+			guardedCall(METHODS.del, { name: vm.name }).then(function () {
+				refreshSignalsInSession();
+				toast(M.format(t("Passkey “{0}” removed."), [vm.label]));
+				refresh(opts);
+			}).catch(function (err) {
+				if (err && err.code === "user_cancelled") return announce("");
+				showFailure(t("Couldn't remove passkey"), err, t("Couldn't remove the passkey."));
+			});
+		}, t(M.COPY.deleteConfirmCta));
 	}
 
-	// Needs a single-use PASSKEY grant bound to {"enabled": <bool>}.
+	// Needs a single-use PASSKEY grant bound to {"enabled": <bool>}. Dismissing leaves the switch
+	// as it was: it snapped back before this dialog opened. Turning it on gets the red confirm.
 	function confirmPasskeyOnly(desired, opts) {
-		var warn = desired
-			? t("Turning on passwordless login means you will not be able to log in with a password — only a passkey. Keep at least two passkeys so a lost device never locks you out.")
-			: t("Password login will be allowed for your account again.");
+		var proceed = function () {
+			announce(t("Confirming it's you…"));
+			guardedCall(METHODS.setPasskeyOnly, { enabled: desired }).then(function () {
+				toast(desired ? t("Passwordless login is on.") : t("Passwordless login is off."));
+			}).catch(function (err) {
+				if (err && err.code === "user_cancelled") return announce("");
+				showFailure(t("Couldn't change passwordless login"), err, t("Couldn't change passwordless login."));
+			}).then(function () { refresh(opts); });
+		};
+		if (desired) return frappe.warn(t("Turn on passwordless login?"), "<p>" + escapeHtml(t("Turning on passwordless login means you will not be able to log in with a password — only a passkey. Keep at least two passkeys so a lost device never locks you out.")) + "</p>", proceed, t("Turn on passwordless login"));
 		var d = new frappe.ui.Dialog({
-			title: desired ? t("Turn on passwordless login?") : t("Turn off passwordless login?"),
-			indicator: desired ? "red" : "blue",
-			fields: [{ fieldtype: "HTML", options: "<p>" + escapeHtml(warn) + "</p>" }],
-			primary_action_label: desired ? t("Turn on passwordless login") : t("Turn off passwordless login"),
-			primary_action: function () {
-				d.hide();
-				announce(t("Confirming it's you…"));
-				guardedCall(METHODS.setPasskeyOnly, { enabled: desired }).then(function () {
-					toast(desired ? t("Passwordless login is on.") : t("Passwordless login is off."));
-				}).catch(function (err) {
-					if (err && err.code === "user_cancelled") return announce("");
-					showFailure(t("Couldn't change passwordless login"), err, t("Couldn't change passwordless login."));
-				}).then(function () { refresh(opts); });
-			},
+			title: t("Turn off passwordless login?"), indicator: "blue",
+			fields: [{ fieldtype: "HTML", options: "<p>" + escapeHtml(t("Password login will be allowed for your account again.")) + "</p>" }],
+			primary_action_label: t("Turn off passwordless login"),
+			primary_action: function () { d.hide(); proceed(); },
+			secondary_action_label: t("Cancel"), secondary_action: function () { d.hide(); },
 		});
-		// Dismissing leaves the switch as it was: it snapped back before this dialog opened.
 		d.show();
 	}
 

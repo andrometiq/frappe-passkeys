@@ -44,6 +44,8 @@
 				});
 				// A close after the pick or while a password is checked cancels too: the engine sends nothing more.
 				if (cancel) dialog.$wrapper.on("hide.bs.modal", function () { if (!settled) cancel(); });
+				// Stays on the password step, where the secondary action is hidden.
+				dialog.add_custom_action(t("Cancel"), function () { dialog.hide(); });
 			}
 			return dialog;
 		}

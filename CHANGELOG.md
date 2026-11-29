@@ -29,6 +29,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
+- Passkey dialogs on Desk now have Cancel, the confirmation's password step included. Removing a
+  passkey and turning on passkey-only sign-in use the red confirm, and on the portal they start on
+  Cancel.
 - A closed or timed-out passkey prompt on the sign-in page is shown in neutral grey, not red
   (`LOGIN_STATES.cancelled.tone` is now `neutral`, painted as `.passkey-status--neutral`), and points at
   the other ways to sign in on the page. A closed prompt on the portal says no passkey was added.

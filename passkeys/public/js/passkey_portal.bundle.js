@@ -24,7 +24,8 @@
 
 	// -------------------------------------------------------- self-contained modal
 	// role=dialog + aria-modal + focus trap + Esc + focus return. A `static` modal (a blocking
-	// gate) ignores Esc, and there is no backdrop click, so it cannot be dismissed.
+	// gate) ignores Esc, and there is no backdrop click, so it cannot be dismissed. `focusLast`
+	// starts on the last button (Cancel) for a risky action.
 	function buildModal(cfg) {
 		var restore = C.captureFocus(document);
 		var overlay = el("div", "passkey-portal-overlay");
@@ -67,7 +68,7 @@
 			open: function () {
 				(document.body || document.documentElement).appendChild(overlay);
 				document.addEventListener("keydown", onKey, true);
-				setTimeout(function () { var b = actions.querySelector("button"); if (b) b.focus(); }, 0);
+				setTimeout(function () { var b = actions.querySelectorAll("button"); b = b[cfg.focusLast ? b.length - 1 : 0]; if (b) b.focus(); }, 0);
 			},
 		};
 	}
@@ -248,11 +249,11 @@
 
 	// Needs a single-use PASSKEY grant bound to {"enabled": <bool>}.
 	function confirmPasskeyOnly(desired) {
-		var modal = buildModal({ title: desired ? t("Turn on passwordless login?") : t("Turn off passwordless login?") });
+		var modal = buildModal({ title: desired ? t("Turn on passwordless login?") : t("Turn off passwordless login?"), focusLast: desired });
 		modal.body.appendChild(el("p", "", desired
 			? t("Turning on passwordless login means you will not be able to log in with a password — only a passkey. Keep at least two passkeys so a lost device never locks you out.")
 			: t("Password login will be allowed for your account again.")));
-		modal.actions.appendChild(M.button("primary", desired ? t("Turn on passwordless login") : t("Turn off passwordless login"), function () {
+		modal.actions.appendChild(M.button(desired ? "danger" : "primary", desired ? t("Turn on passwordless login") : t("Turn off passwordless login"), function () {
 			modal.close();
 			setPortalStatus(t("Confirming it's you…"), "pending");
 			engine.call(METHODS.setPasskeyOnly, { enabled: desired }).then(function () {
@@ -291,10 +292,10 @@
 	}
 
 	function deleteCard(vm) {
-		var modal = buildModal({ title: t(M.COPY.deleteConfirmTitle) });
+		var modal = buildModal({ title: t(M.COPY.deleteConfirmTitle), focusLast: true });
 		modal.body.appendChild(el("p", "", M.format(t(vm.stale ? M.COPY.deleteStaleConfirmBody : M.COPY.deleteConfirmBody), [vm.label])));
 		modal.body.appendChild(el("p", "", t(M.COPY.deleteConfirmSignOut)));
-		modal.actions.appendChild(M.button("primary", t(M.COPY.deleteConfirmCta), function () {
+		modal.actions.appendChild(M.button("danger", t(M.COPY.deleteConfirmCta), function () {
 			modal.close();
 			setPortalStatus(t("Confirming it's you…"), "pending");
 			headless().removeCredential(vm.name).then(function () {

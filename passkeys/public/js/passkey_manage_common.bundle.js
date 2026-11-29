@@ -715,7 +715,7 @@
 		return node;
 	}
 
-	// kind: "primary" | "default" (Frappe secondary).
+	// kind: "primary" | "default" (Frappe secondary) | "danger".
 	function button(kind, label, onClick) {
 		var node = el("button", "btn btn-" + kind + " btn-sm passkey-btn", label);
 		node.type = "button";

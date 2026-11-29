@@ -103,6 +103,7 @@ function makeDialogClass() {
 	FakeDialog.prototype.set_secondary_action = function (fn) { this._secondary.handlers = { click: fn }; };
 	FakeDialog.prototype.get_primary_btn = function () { return this._primary; };
 	FakeDialog.prototype.get_secondary_btn = function () { return this._secondary; };
+	FakeDialog.prototype.add_custom_action = function (label, fn) { (this._custom = this._custom || []).push({ label, fn }); };
 	FakeDialog.instances = [];
 	return FakeDialog;
 }
@@ -294,4 +295,20 @@ test("frappe.passkeys.call on Desk shows a success's server messages with frappe
 	const result = await window.frappe.passkeys.call("passkeys.api.credentials.delete_credential", { name: "x" });
 	assert.deepStrictEqual(result, { deleted: "x" });
 	assert.deepStrictEqual(shown, ["hide", [warning]]);
+});
+
+test("the desk confirm offers Cancel on the password step too", async () => {
+	global.document = makeDoc();
+	const Dialog = makeDialogClass();
+	Object.defineProperty(globalThis, "navigator", { configurable: true, value: {}, writable: true });
+	global.window = { frappe: { passkeys_common: C, ui: { Dialog: Dialog } } };
+	delete require.cache[require.resolve("../../public/js/passkey_confirm.bundle.js")];
+	const ui = require("../../public/js/passkey_confirm.bundle.js").makeDialogUI();
+	const pending = ui.collectPassword({ action: "myapp.pay", actionLabel: "Pay invoice" });
+	const dialog = Dialog.instances[0];
+	assert.ok(dialog._secondary.className.includes("hide"), "the password step hides the secondary action");
+	const cancels = (dialog._custom || []).filter((a) => a.label === "Cancel");
+	assert.strictEqual(cancels.length, 1, "one Cancel");
+	cancels[0].fn();
+	await assert.rejects(pending, (err) => err.code === C.CONFIRM_CODES.USER_CANCELLED);
 });
