@@ -337,6 +337,10 @@ class AdminInterlockTest(_Base):
 		self.assertEqual(frappe.db.get_value("WebAuthn Credential", drop.name, "enabled"), 0)
 		self.assertTrue(any("disabled" in m["subject"].lower() for m in self.sent))
 
+	def test_the_credential_and_user_handle_records_are_titled_by_passkey_name_and_user(self):
+		self.assertEqual(frappe.get_meta("WebAuthn Credential").title_field, "label")
+		self.assertEqual(frappe.get_meta("WebAuthn User Handle").title_field, "user")
+
 	def test_user_delete_cascade_is_not_blocked_by_the_interlock(self):
 		user = make_user()
 		make_credential(user)

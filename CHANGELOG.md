@@ -29,6 +29,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - `reauth_password` refusals now carry their message in `_server_messages`.
 - A confirmation's passkey prompt errors no longer use sign-in wording; an unexpected error now
   rejects `confirmation_failed` instead of `network`.
+- WebAuthn Credential and WebAuthn User Handle records are titled by the passkey's name and the
+  user, so phone lists no longer show only IDs.
 
 ### Security
 
