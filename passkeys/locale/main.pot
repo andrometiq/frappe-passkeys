@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 16:31+0553\n"
-"PO-Revision-Date: 2026-11-29 16:31+0553\n"
+"POT-Creation-Date: 2026-11-29 16:33+0553\n"
+"PO-Revision-Date: 2026-11-29 16:33+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -501,7 +501,7 @@ msgstr ""
 msgid "Check the RP ID and origins."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:384
+#: passkeys/public/js/passkey_settings.js:387
 msgid "Checking your security posture…"
 msgstr ""
 
@@ -911,7 +911,7 @@ msgstr ""
 msgid "Hard-fail on Sign Count Regression"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:438
+#: passkeys/public/js/passkey_settings.js:441
 msgid "Hide report"
 msgstr ""
 
@@ -1295,7 +1295,7 @@ msgstr ""
 msgid "Origin {0} cannot use RP ID {1}: its host must equal the RP ID or be a subdomain of it. Serving multiple unrelated domains requires Related Origin Requests, which is deferred."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:571
+#: passkeys/public/js/passkey_settings.js:574
 #, python-brace-format
 msgid "Origins: {0}"
 msgstr ""
@@ -1735,11 +1735,11 @@ msgstr ""
 msgid "Re-authentication Window (Seconds)"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:537
+#: passkeys/public/js/passkey_settings.js:540
 msgid "Recalculate"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:231
+#: passkeys/public/js/passkey_settings.js:234
 msgid "Recounting in the background…"
 msgstr ""
 
@@ -1766,15 +1766,15 @@ msgstr ""
 msgid "Remove passkey"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:663
+#: passkeys/public/js/passkey_settings.js:666
 msgid "Remove passkeys"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:587
+#: passkeys/public/js/passkey_settings.js:590
 msgid "Remove stale passkeys"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:661
+#: passkeys/public/js/passkey_settings.js:664
 msgid "Remove stale passkeys?"
 msgstr ""
 
@@ -1790,12 +1790,12 @@ msgstr ""
 msgid "Remove this user's passkeys before deleting their WebAuthn User Handle."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:662
+#: passkeys/public/js/passkey_settings.js:665
 #, python-brace-format
 msgid "Remove {0} passkey(s) that don't work with the saved RP ID {1}? Their owners get the usual email that a passkey was removed. Flagged passkeys are kept for review. This can't be undone."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:672
+#: passkeys/public/js/passkey_settings.js:675
 #, python-brace-format
 msgid "Removed {0} passkey(s)."
 msgstr ""
@@ -1837,7 +1837,7 @@ msgstr ""
 msgid "Resolved Configuration"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:567
+#: passkeys/public/js/passkey_settings.js:570
 msgid "Resolves to"
 msgstr ""
 
@@ -1877,7 +1877,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:592
+#: passkeys/public/js/passkey_settings.js:595
 msgid "Save the RP ID change first."
 msgstr ""
 
@@ -1890,8 +1890,8 @@ msgstr ""
 msgid "Security"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:422
-#: passkeys/public/js/passkey_settings.js:451
+#: passkeys/public/js/passkey_settings.js:425
+#: passkeys/public/js/passkey_settings.js:454
 msgid "Security posture"
 msgstr ""
 
@@ -1991,7 +1991,7 @@ msgstr ""
 msgid "Stop using your password?"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:576
+#: passkeys/public/js/passkey_settings.js:579
 #, python-brace-format
 msgid "Suggested from this site's address ({0}). Review it, then save."
 msgstr ""
@@ -2127,7 +2127,7 @@ msgstr ""
 msgid "The resolved RP ID / origins do not match this site's current host — passkey sign-in will fail here until this is corrected."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:402
+#: passkeys/public/js/passkey_settings.js:405
 msgid "The security report couldn’t be loaded right now."
 msgstr ""
 
@@ -2474,11 +2474,11 @@ msgstr ""
 msgid "Verifying…"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:427
+#: passkeys/public/js/passkey_settings.js:430
 msgid "View recommendations"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:427
+#: passkeys/public/js/passkey_settings.js:430
 msgid "View report"
 msgstr ""
 
@@ -2527,7 +2527,7 @@ msgstr ""
 msgid "WebAuthn uint32 counter; updated upward only, never regressed"
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:462
+#: passkeys/public/js/passkey_settings.js:465
 msgid "What this checks"
 msgstr ""
 
@@ -2543,7 +2543,7 @@ msgstr ""
 msgid "When on, this user can sign in only with a passkey: not with a password, email link or social login. It needs at least one enabled passkey. Untick it to let them use their other sign-in methods again, for example after they lose a device."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:465
+#: passkeys/public/js/passkey_settings.js:468
 msgid "Why passkeys are safer — and when they aren’t →"
 msgstr ""
 
@@ -2814,7 +2814,7 @@ msgstr ""
 msgid "{0} passkey(s) of {1} user(s) made for {2} will work again."
 msgstr ""
 
-#: passkeys/public/js/passkey_settings.js:585
+#: passkeys/public/js/passkey_settings.js:588
 #, python-brace-format
 msgid "{0} passkey(s) of {1} user(s) were made for another RP ID and don't work on this site."
 msgstr ""

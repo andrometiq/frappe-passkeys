@@ -1165,16 +1165,45 @@ function counting(h) {
 	return h.context.buildContext(h.frm).enforcementCounting;
 }
 
+// frappe.request runs `always` on every response and, on a failure, before `error`.
+function fail(options) {
+	options.always && options.always({});
+	options.error && options.error({});
+}
+
 test("a failed preview poll request retries, and after ten tries the poll ends", () => {
 	const h = previewPollingForm();
 	h.handlers.after_save(h.frm, "Passkey Settings", "Passkey Settings");
 	for (let i = 0; i < 10; i++) {
 		h.tick();
 		assert.strictEqual(counting(h), true, "still counting while it retries");
-		h.calls.at(-1).error({}); // a 429, a 5xx or a dropped connection: frappe.call runs only `error`
+		fail(h.calls.at(-1)); // a 429, a 5xx or a dropped connection
 	}
 	assert.strictEqual(h.timers.size, 0);
 	assert.strictEqual(counting(h), false, "Counting… gives way to Recalculate");
+});
+
+test("a preview poll request that runs neither callback nor error still counts as a try", () => {
+	// A query timeout or deadlock, a 403 already saying "Not permitted", an expired session.
+	const h = previewPollingForm();
+	h.handlers.after_save(h.frm, "Passkey Settings", "Passkey Settings");
+	for (let i = 0; i < 10; i++) {
+		h.tick();
+		assert.strictEqual(counting(h), true, "still counting while it retries");
+		h.calls.at(-1).always({});
+	}
+	assert.strictEqual(h.timers.size, 0);
+	assert.strictEqual(counting(h), false, "Counting… gives way to Recalculate");
+});
+
+test("a preview poll answer that comes back is handled once, not again by always", () => {
+	const h = previewPollingForm();
+	h.handlers.after_save(h.frm, "Passkey Settings", "Passkey Settings");
+	h.tick();
+	const request = h.calls.at(-1);
+	request.callback({ message: { enforcement_preview: null } });
+	request.always({});
+	assert.strictEqual(h.timers.size, 1, "one next try, not two");
 });
 
 

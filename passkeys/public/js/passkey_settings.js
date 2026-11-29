@@ -206,10 +206,12 @@ function fetchSettingsContext(frm, onContext) {
 	var doc = frm.doc;
 	var modified = doc.modified;
 	var request = (frm._passkey_context_request || 0) + 1;
+	var answered = false;
 	frm._passkey_context_request = request;
 	frappe.call({
 		method: "passkeys.passkeys.doctype.passkey_settings.passkey_settings.get_settings_context",
 		callback: function (r) {
+			answered = true;
 			// A reload or another save since: no result, and the poll (onContext) ends there.
 			if (frm.doc !== doc || doc.modified !== modified) return onContext && onContext(null);
 			var result = request === frm._passkey_context_request && r && r.message;
@@ -218,8 +220,9 @@ function fetchSettingsContext(frm, onContext) {
 			frm._passkey_settings_context = result;
 			paintBanners(frm);
 		},
-		// frappe.call runs `callback` only on a 200: a 429, a 5xx or a dropped connection lands here.
-		error: function () { if (onContext) onContext(null); },
+		// `callback` runs only on a 200, and some failures (a query timeout, "Not permitted", an
+		// expired session) run neither it nor `error`. `always` runs on every response, after `callback`.
+		always: function () { if (!answered && onContext) onContext(null); },
 	});
 }
 
