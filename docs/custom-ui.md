@@ -509,7 +509,8 @@ regardless; `mapServerExcType` maps it to `impersonated_session`, and the server
 
 **The visually-hidden live region** (`.passkey-sr-only`) backs every announcement outside a
 dialog — never `display:none` it; screen-reader users depend on it. A dialog's errors are spoken
-by its own `role="alert"` line only, so they are heard once.
+by its own `role="alert"` line only, and a Desk toast (`frappe.show_alert`, itself a live region)
+by the toast only, so each is heard once.
 
 ---
 

@@ -188,10 +188,11 @@
 		frappe.msgprint({ title: title, message: escapeHtml(message), indicator: "orange" });
 	}
 
-	// show_alert renders HTML, and messages carry labels and user ids: it gets them escaped.
+	// show_alert renders HTML, and messages carry labels and user ids: it gets them escaped. Its toast
+	// is a live region (v15 role=alert, v16 role=status), so the page's own region only drops stale progress.
 	function toast(message, indicator) {
 		frappe.show_alert({ message: escapeHtml(message), indicator: indicator || "green" });
-		announce(message);
+		announce("");
 	}
 
 	// A System Manager's view of ANOTHER user, read from the DocTypes directly (list_credentials

@@ -609,7 +609,9 @@ test("Not now, Esc or Don't ask again on the desk reminder says where to add a p
 	} finally { seen.stop(); delete frappeObj.boot; delete frappeObj.passkeys.headless; }
 });
 
-test("desk add: success and a closed prompt each show a visible toast, and a closed prompt clears the progress announcement", async () => {
+// show_alert's toast speaks for itself (v15 role=alert, v16 role=status), so the live region only
+// drops a stale progress line: a screen reader hears each result once.
+test("desk add: success and a closed prompt each show a toast, spoken once, and clear the progress announcement", async () => {
 	const seen = watchResults();
 	let answer;
 	installNavigator({ credentials: { create() {} } });
@@ -619,12 +621,13 @@ test("desk add: success and a closed prompt each show a visible toast, and a clo
 		frappeObj.passkeys.manage.triggerAdd({});
 		await tick();
 		assert.deepStrictEqual(seen.alerts, [["Passkey added.", "green"]]);
+		assert.strictEqual(seen.spoken(), "", "the toast is not spoken a second time through the live region");
 		answer = () => Promise.reject(Object.assign(new Error("closed"), { code: "user_cancelled" }));
 		frappeObj.passkeys.manage.triggerAdd({});
 		assert.strictEqual(seen.spoken(), "Follow your device's prompt to add a passkey…");
 		await tick();
 		assert.deepStrictEqual(seen.alerts[1], ["No passkey was added — the prompt was closed.", "blue"]);
-		assert.strictEqual(seen.spoken(), "No passkey was added — the prompt was closed.", "the stale progress line is replaced");
+		assert.strictEqual(seen.spoken(), "", "the stale progress line is cleared, and the toast alone speaks");
 	} finally { seen.stop(); delete frappeObj.passkeys.headless; }
 });
 
@@ -698,7 +701,7 @@ test("desk toasts show a passkey's label as text, never as markup", async () => 
 		await tick(); await tick();
 		assert.deepStrictEqual(seen.alerts, [["Passkey “&lt;img src=x onerror=alert(1)&gt;” removed.", "green"]]);
 		assert.ok(!seen.alerts[0][0].includes("<img"), "no tag reaches show_alert's HTML");
-		assert.strictEqual(seen.spoken(), "Passkey “" + label + "” removed.", "the live region gets the text itself");
+		assert.strictEqual(seen.spoken(), "", "show_alert's own alert speaks it; the live region doesn't repeat it");
 	} finally {
 		seen.stop(); global.fetch = normalFetch;
 		delete frappeObj.passkeys.call; delete frappeObj.warn; delete frappeObj.boot;
