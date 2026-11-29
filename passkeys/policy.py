@@ -83,10 +83,13 @@ def resolve_rp_id(settings) -> str | None:
 	if "//" not in host_name:
 		host_name = "//" + host_name
 	try:
-		host = urlsplit(host_name).hostname
+		parts = urlsplit(host_name)
+		host = parts.hostname
 	except ValueError:
 		return None
-	return canonical_host(host) if host else None
+	if not host or "[" in parts.netloc:  # urlsplit drops an IP literal's brackets
+		return None
+	return canonical_host(host)
 
 
 def validate_rp_id_shape(rp_id) -> None:
