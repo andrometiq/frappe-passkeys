@@ -14,9 +14,8 @@ with the ``shims/`` on the core merge.
 Security posture — the map's musts, each honoured here:
 
 1. **Disabled under production defaults.** Every whitelisted entry point calls
-   :func:`_guard` first. Outside the test runner it requires a System Manager on a
-   site with both ``developer_mode`` and ``allow_tests`` enabled, matching
-   ``ui_test_helpers._guard``. A fake ceremony that mints a session on a live site
+   ``ui_test_helpers._guard`` first: outside the test runner it requires a System Manager
+   on a site with both ``developer_mode`` and ``allow_tests`` enabled. A fake ceremony that mints a session on a live site
    would be a full auth bypass. The internal ``_*_ceremony`` helpers run only *after*
    a public entry has guarded.
 2. **Never shipped on a hook path, never Guest-reachable.** This module is on no
@@ -34,7 +33,7 @@ Security posture — the map's musts, each honoured here:
    and the **ceremony-time** ``expected_origin`` check stays fully intact.
 5. **Deterministic test keys require explicit test-site configuration.** The
    :class:`SoftAuthenticator` is seed-derived (labelled test keys) and is only ever
-   invoked behind :func:`_guard`.
+   invoked behind ``_guard``.
 """
 
 import frappe
@@ -47,21 +46,10 @@ from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import flush_settings_cache
 from passkeys.tests.factories import make_user
 from passkeys.tests.soft_authenticator import ES256, SoftAuthenticator, b64url_decode
+from passkeys.tests.ui_test_helpers import _guard
 
 DEFAULT_RP_ID = "example.com"
 DEFAULT_ORIGIN = "https://example.com"
-
-
-def _guard() -> None:
-	"""Admin-only; require explicit development and test-site flags outside tests."""
-	frappe.only_for("System Manager")
-	if getattr(frappe.flags, "in_test", False):
-		return
-	if not (cint(frappe.conf.get("developer_mode")) and cint(frappe.conf.get("allow_tests"))):
-		frappe.throw(
-			"passkeys browserless test mode requires test mode or both developer_mode and allow_tests",
-			frappe.ValidationError,
-		)
 
 
 @frappe.whitelist(methods=["POST"])

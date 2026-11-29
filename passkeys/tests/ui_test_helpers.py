@@ -41,7 +41,7 @@ def _guard() -> None:
 		return
 	if not (cint(frappe.conf.get("developer_mode")) and cint(frappe.conf.get("allow_tests"))):
 		frappe.throw(
-			"passkeys UI-test helpers require test mode or both developer_mode and allow_tests",
+			"passkeys test helpers require test mode or both developer_mode and allow_tests",
 			frappe.ValidationError,
 		)
 

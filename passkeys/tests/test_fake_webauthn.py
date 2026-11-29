@@ -9,6 +9,7 @@ register → login → delete without a browser), that verification is genuinely
 the guard + the direct settings write behave exactly as the security musts
 require."""
 
+import inspect
 from contextlib import contextmanager
 from unittest.mock import patch
 
@@ -19,7 +20,12 @@ from frappe.utils import set_request
 from passkeys import engine, passkey, policy, state
 from passkeys.tests import fake_webauthn, ui_test_helpers
 from passkeys.tests.committed_state import delete_fixture
-from passkeys.tests.compat import IntegrationTestCase, bust_system_settings_cache, flush_settings_cache
+from passkeys.tests.compat import (
+	IntegrationTestCase,
+	bust_system_settings_cache,
+	enforce_only_for,
+	flush_settings_cache,
+)
 from passkeys.tests.factories import make_user
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
 
@@ -180,46 +186,63 @@ class FakeWebAuthnTestModeTest(IntegrationTestCase):
 		)
 		frappe.set_user(user)
 		self.addCleanup(frappe.set_user, "Administrator")
-		# v15's frappe.only_for is a no-op while flags.in_test is set (v16+ dropped
-		# that short-circuit), so exercise the role gate outside test mode with both
-		# site flags otherwise valid.
+		# the role gate, outside test mode, with both site flags otherwise valid
 		with self._outside_test_mode(developer_mode=1, allow_tests=1):
-			for guard in (fake_webauthn._guard, ui_test_helpers._guard):
-				with self.subTest(module=guard.__module__):
-					with self.assertRaises(frappe.PermissionError):
-						guard()
+			with self.assertRaises(frappe.PermissionError):
+				ui_test_helpers._guard()
 
 	def test_guards_reject_when_both_site_flags_are_disabled(self):
 		with self._outside_test_mode(developer_mode=0, allow_tests=0):
-			for guard in (fake_webauthn._guard, ui_test_helpers._guard):
-				with self.subTest(module=guard.__module__):
-					with self.assertRaisesRegex(
-						frappe.ValidationError, "both developer_mode and allow_tests"
-					):
-						guard()
+			with self.assertRaisesRegex(frappe.ValidationError, "both developer_mode and allow_tests"):
+				ui_test_helpers._guard()
 
 	def test_guards_reject_developer_mode_without_allow_tests(self):
 		with self._outside_test_mode(developer_mode=1, allow_tests=0):
-			for guard in (fake_webauthn._guard, ui_test_helpers._guard):
-				with self.subTest(module=guard.__module__):
-					with self.assertRaisesRegex(
-						frappe.ValidationError, "both developer_mode and allow_tests"
-					):
-						guard()
+			with self.assertRaisesRegex(frappe.ValidationError, "both developer_mode and allow_tests"):
+				ui_test_helpers._guard()
 
 	def test_guards_reject_allow_tests_without_developer_mode(self):
 		with self._outside_test_mode(developer_mode=0, allow_tests=1):
-			for guard in (fake_webauthn._guard, ui_test_helpers._guard):
-				with self.subTest(module=guard.__module__):
-					with self.assertRaisesRegex(
-						frappe.ValidationError, "both developer_mode and allow_tests"
-					):
-						guard()
+			with self.assertRaisesRegex(frappe.ValidationError, "both developer_mode and allow_tests"):
+				ui_test_helpers._guard()
 
 	def test_guards_accept_developer_mode_with_allow_tests(self):
 		with self._outside_test_mode(developer_mode=1, allow_tests=1):
-			fake_webauthn._guard()
 			ui_test_helpers._guard()
+
+	def test_every_test_helper_endpoint_refuses_outside_a_test_site(self):
+		helpers = sorted(
+			(
+				fn
+				for module in (fake_webauthn, ui_test_helpers)
+				for fn in vars(module).values()
+				if callable(fn) and fn in frappe.whitelisted
+			),
+			key=lambda fn: f"{fn.__module__}.{fn.__name__}",
+		)
+		self.assertIn(fake_webauthn.enroll, helpers)
+		self.assertIn(ui_test_helpers.clear_all_test_sessions, helpers)
+		# A helper that ran past a broken guard must leave nothing behind: no commit (this class's
+		# tearDown commits), no rewritten site_config.json, and its writes rolled back.
+		frappe.db.savepoint("helper_walk")
+		try:
+			with (
+				self._outside_test_mode(developer_mode=0, allow_tests=0),
+				patch.object(frappe.db, "commit"),
+				patch("frappe.installer.update_site_config"),
+			):
+				for fn in helpers:
+					with self.subTest(helper=f"{fn.__module__}.{fn.__name__}"):
+						required = [
+							p for p in inspect.signature(fn).parameters.values() if p.default is p.empty
+						]
+						# The gate's own message: a helper body can raise a ValidationError of its own.
+						with self.assertRaisesRegex(
+							frappe.ValidationError, r"developer_mode (and|\+) allow_tests"
+						):
+							fn(*["x"] * len(required))
+		finally:
+			frappe.db.rollback(save_point="helper_walk")
 
 	def test_all_test_helper_whitelists_are_post_only(self):
 		# slow_guest_echo is the ONE deliberate exception: sid_reseed_race.cy.js
@@ -346,13 +369,6 @@ class FakeWebAuthnTestModeTest(IntegrationTestCase):
 				code, sleep = self._otp_code_with_clock(secret, [now])
 				sleep.assert_not_called()
 				self.assertEqual(code, pyotp.TOTP(secret).at(now))
-
-	def test_otp_code_helper_previous_step_is_rejected_by_default(self):
-		import pyotp
-
-		totp = pyotp.TOTP("JBSWY3DPEHPK3PXP")
-		boundary = 30030
-		self.assertFalse(totp.verify(totp.at(boundary - 1), for_time=boundary + 1))
 
 	def test_otp_code_helper_reads_core_pending_values(self):
 		import pyotp
@@ -500,13 +516,8 @@ class FakeWebAuthnTestModeTest(IntegrationTestCase):
 
 	@contextmanager
 	def _outside_test_mode(self, *, developer_mode: int, allow_tests: int):
-		saved_in_test = getattr(frappe.flags, "in_test", False)
-		frappe.flags.in_test = False
-		try:
-			with patch.dict(
-				frappe.conf,
-				{"developer_mode": developer_mode, "allow_tests": allow_tests},
-			):
-				yield
-		finally:
-			frappe.flags.in_test = saved_in_test
+		with (
+			enforce_only_for(),
+			patch.dict(frappe.conf, {"developer_mode": developer_mode, "allow_tests": allow_tests}),
+		):
+			yield

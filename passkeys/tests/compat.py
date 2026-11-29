@@ -6,6 +6,7 @@
 
 import json
 from contextlib import contextmanager
+from unittest.mock import patch
 
 import frappe
 
@@ -33,6 +34,7 @@ __all__ = [
 	"bust_system_settings_cache",
 	"clear_enforced_roles",
 	"deferred_error_logs",
+	"enforce_only_for",
 	"flush_settings_cache",
 	"is_signed_out_by_frappe",
 	"keep_settings",
@@ -129,6 +131,12 @@ def clear_enforced_roles(testcase):
 	testcase.addCleanup(restore_rows, "Passkey Enforcement Role", scope, rows)
 	frappe.db.delete("Passkey Enforcement Role", scope)
 	flush_settings_cache()
+
+
+def enforce_only_for():
+	"""Clear ``flags.in_test`` for a block so ``frappe.only_for`` checks roles: v15's returns early
+	in tests, v16's doesn't."""
+	return patch.dict(frappe.flags, {"in_test": False})
 
 
 def is_signed_out_by_frappe(exc) -> bool:

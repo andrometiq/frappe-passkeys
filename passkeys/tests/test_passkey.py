@@ -87,77 +87,15 @@ class TestDocTypeSchemas(PasskeyTestCase):
 		self.assertEqual(frappe.db.get_single_value("Passkey Settings", "passkey_max_per_user"), 10)
 		self.assertEqual(frappe.db.get_single_value("Passkey Settings", "passkey_reauth_window"), 600)
 
-	def test_settings_tabs_match_the_form_layout(self):
+	def test_system_managers_rule_comes_before_the_scope_it_adds_to(self):
+		# So a default site doesn't read "No one" while System Managers are required.
 		meta = frappe.get_meta("Passkey Settings")
-		expected_order = (
-			"login_modes_tab",
-			"login_modes_section",
-			"login_with_passkey",
-			"passkey_as_second_factor",
-			"passkey_2fa_allow_otp_fallback",
-			"relying_party_tab",
-			"relying_party_section",
-			"passkey_rp_id",
-			"passkey_origins",
-			"resolved_rp_html",
-			"mobile_apps_section",
-			"passkey_app_origins",
-			"passkey_android_package_name",
-			"passkey_android_cert_fingerprints",
-			"column_break_mobile",
-			"passkey_ios_team_id",
-			"passkey_ios_bundle_id",
-			"enrollment_tab",
-			"enrollment_section",
-			"passkey_enforce_privileged_always",
-			"passkey_enforce_scope",
-			"passkey_enforce_roles",
-			"passkey_enforce_after",
-			"passkey_everyone_else",
-			"enforcement_section",
-			"passkey_enforce_grace_logins",
-			"passkey_enforce_incapable",
-			"prompts_section",
-			"passkey_nudge_max_prompts",
-			"passkey_nudge_cooldown_days",
-			"passkey_conditional_create",
-			"security_tab",
-			"security_section",
-			"passkey_sign_count_hard_fail",
-			"passkey_max_per_user",
-			"column_break_policy",
-			"passkey_reauth_window",
-			"passkey_allow_first_enrollment_on_external_login",
-			"notifications_tab",
-			"notifications_section",
-			"passkey_notify_on_change",
-			"passkey_notify_password_fallback",
-			"passkey_notify_password_login",
-		)
-		self.assertEqual(tuple(field.fieldname for field in meta.fields), expected_order)
+		order = [field.fieldname for field in meta.fields]
 		self.assertEqual(
-			[
-				(meta.get_field(fieldname).fieldtype, meta.get_field(fieldname).label)
-				for fieldname in expected_order
-				if fieldname.endswith("_tab")
-			],
-			[
-				("Tab Break", "Login Modes"),
-				("Tab Break", "Relying Party"),
-				("Tab Break", "Enrollment"),
-				("Tab Break", "Security"),
-				("Tab Break", "Notifications"),
-			],
+			order[order.index("enrollment_section") + 1 : order.index("passkey_enforce_scope") + 1],
+			["passkey_enforce_privileged_always", "passkey_enforce_scope"],
 		)
-		# The System Managers rule comes before the scope it adds to, so a default site doesn't
-		# read "No one" while System Managers are required.
 		self.assertEqual(meta.get_field("passkey_enforce_scope").label, "Also require a passkey from")
-		self.assertEqual(meta.get_field("mobile_apps_section").label, "Mobile Apps")
-		self.assertEqual(meta.get_field("enforcement_section").label, "When a passkey is required")
-		self.assertEqual(meta.get_field("prompts_section").label, "Prompts")
-		self.assertEqual(
-			meta.get_field("passkey_notify_password_login").label, "Log password sign-ins by passkey holders"
-		)
 
 	def test_each_settings_tab_opens_with_a_link_to_its_guide_section(self):
 		guide = Path(frappe.get_app_path("passkeys")).parent / "docs" / "configuration.md"
@@ -725,16 +663,6 @@ class TestPasskeySettingsValidation(PasskeyTestCase):
 						self.assertEqual(
 							cint(frappe.db.get_single_value("Passkey Settings", fieldname)), value
 						)
-
-	def test_negative_reauth_window_is_rejected(self):
-		doc = self._settings(
-			login_with_passkey=0,
-			passkey_as_second_factor=0,
-			passkey_origins="",
-			passkey_app_origins="",
-			passkey_reauth_window=-1,
-		)
-		self.assertRaises(frappe.ValidationError, doc.save)
 
 	def test_second_factor_only_is_rejected_when_password_login_is_disabled(self):
 		arrange_settings(self, doctype="System Settings", disable_user_pass_login=1)

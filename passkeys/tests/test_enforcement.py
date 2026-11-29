@@ -22,6 +22,7 @@ from passkeys.tests.compat import (
 	activity_log_count,
 	arrange_settings,
 	clear_enforced_roles,
+	enforce_only_for,
 	flush_settings_cache,
 )
 from passkeys.tests.factories import make_credential, make_user, sign_in
@@ -563,11 +564,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 	def test_settings_preview_endpoints_refuse_non_system_managers(self):
 		self._reset_preview_limits()
 		sign_in(self._user())
-		# v15's frappe.only_for is a no-op while flags.in_test is set.
-		saved_in_test = getattr(frappe.flags, "in_test", False)
-		frappe.flags.in_test = False
-		self.addCleanup(setattr, frappe.flags, "in_test", saved_in_test)
-		with patch.object(boot, "count_users_to_enroll") as count:
+		with enforce_only_for(), patch.object(boot, "count_users_to_enroll") as count:
 			for endpoint, args in (
 				(passkey_settings.get_settings_context, ()),
 				(passkey_settings.count_enforcement_draft, (json.dumps(self._draft()),)),

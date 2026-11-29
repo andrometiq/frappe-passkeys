@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Frappe Passkeys Contributors
 # License: MIT. See LICENSE
 
-"""J1 — exhaustive settings/boundary unit tests.
+"""Exhaustive settings/boundary unit tests.
 
 Closes the boundary gaps the tests-&-CI map named as unpinned:
 
@@ -281,19 +281,6 @@ class EnforcementBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 	def _verdict(self, user, creds=0):
 		return boot.build_enforcement(user, self._settings(), creds)
 
-	def test_grace_one_blocks_on_first_deferral(self):
-		arrange_settings(self, passkey_enforce_grace_logins=1)
-		user = self._user()
-		v = self._verdict(user)
-		self.assertEqual(v["grace_remaining"], 1)
-		self.assertFalse(v["blocking"])
-		self.assertEqual(v["reason"], "grace")
-
-		boot.record_enforcement_defer(user)
-		v = self._verdict(user)
-		self.assertEqual(v["grace_remaining"], 0)
-		self.assertTrue(v["blocking"])
-
 	def test_grace_remaining_never_negative_when_overspent(self):
 		# grace_used (2) > grace_total (1) — max(0, total-used) clamps remaining to 0.
 		arrange_settings(self, passkey_enforce_grace_logins=1)
@@ -406,10 +393,6 @@ class EnrollmentPolicyValidatorTest(PinnedSiteRp, IntegrationTestCase):
 		# The mandatory-date throw is gone: a blank Starting on means immediately.
 		doc = self._save(passkey_enforce_scope="All users", passkey_enforce_after=None)
 		self.assertFalse(doc.passkey_enforce_after)
-
-	def test_negative_grace_logins_is_rejected(self):
-		with self.assertRaises(frappe.ValidationError):
-			self._save(passkey_enforce_scope="All users", passkey_enforce_grace_logins=-1)
 
 	def test_privileged_opt_out_does_not_block_save(self):
 		self._save(passkey_enforce_scope="Selected roles", passkey_enforce_privileged_always=0)

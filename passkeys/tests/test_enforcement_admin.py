@@ -17,6 +17,7 @@ from passkeys.tests.compat import (
 	activity_log_count,
 	arrange_settings,
 	clear_enforced_roles,
+	enforce_only_for,
 )
 from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 
@@ -232,20 +233,16 @@ class EnforcementAdminTest(PinnedSiteRp, IntegrationTestCase):
 
 	def test_endpoints_are_system_manager_gated(self):
 		user = self._user()
-		# v15's frappe.only_for is a no-op while flags.in_test is set (v16+ dropped that
-		# short-circuit); clear it so the real System Manager gate is exercised.
-		saved_in_test = getattr(frappe.flags, "in_test", False)
 		frappe.set_user(user)  # a plain user, no System Manager
-		frappe.flags.in_test = False
 		try:
-			with self.assertRaises(frappe.PermissionError):
-				enforcement_admin.get_user_enforcement_admin(user)
-			with self.assertRaises(frappe.PermissionError):
-				enforcement_admin.set_user_exemption(user, True)
-			with self.assertRaises(frappe.PermissionError):
-				enforcement_admin.reset_enforcement_grace(user)
+			with enforce_only_for():
+				with self.assertRaises(frappe.PermissionError):
+					enforcement_admin.get_user_enforcement_admin(user)
+				with self.assertRaises(frappe.PermissionError):
+					enforcement_admin.set_user_exemption(user, True)
+				with self.assertRaises(frappe.PermissionError):
+					enforcement_admin.reset_enforcement_grace(user)
 		finally:
-			frappe.flags.in_test = saved_in_test
 			frappe.set_user("Administrator")
 		self.assertFalse(boot.is_exempt(user))
 

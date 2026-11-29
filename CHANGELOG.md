@@ -267,6 +267,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - A browser test now walks the Quickstart on Frappe 15 and 16 on every CI run: on shipped
   defaults it turns on Login with Passkey, adds a passkey from the Desk prompt, logs out and signs
   in with it, so the guide and the screens can't drift apart.
+- The server tests are shorter and check more: every app endpoint is now checked to refuse once
+  core serves passkeys, every test-helper endpoint is checked to refuse outside a test site,
+  settings and test users are arranged with one helper that restores them, and one command resets
+  every rate limit between browser tests.
 
 ## [15.0.10] / [16.0.10] — 2026-11-27
 

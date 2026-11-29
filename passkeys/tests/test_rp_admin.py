@@ -12,7 +12,7 @@ from passkeys.passkeys.doctype.passkey_settings.passkey_settings import (
 	get_settings_context,
 	remove_stale_passkeys,
 )
-from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, flush_settings_cache
+from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, enforce_only_for, flush_settings_cache
 from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 
 
@@ -211,7 +211,7 @@ class RpAdminTest(PinnedSiteRp, IntegrationTestCase):
 			self.assertEqual(tuple(frappe.allowed_http_methods_for_whitelisted_func[endpoint]), ("POST",))
 			for user in ("Guest", self.user):
 				sign_in(user)
-				with patch.dict(frappe.flags, {"in_test": False}):
+				with enforce_only_for():
 					with self.assertRaises(frappe.PermissionError):
 						endpoint("example.com")
 		sign_in("Administrator")

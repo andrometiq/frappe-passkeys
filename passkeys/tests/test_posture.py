@@ -11,7 +11,7 @@ import frappe
 
 from passkeys import posture
 from passkeys.tests.committed_state import delete_fixture
-from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp
+from passkeys.tests.compat import IntegrationTestCase, PinnedSiteRp, enforce_only_for
 from passkeys.tests.factories import make_user
 
 # A fully-locked-down baseline: passwordless first factor on, no other stock login
@@ -316,15 +316,10 @@ class BuildPostureSmokeTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertIn("verdict", result)
 
 		frappe.set_user("Guest")
-		# v15's frappe.only_for is a no-op while flags.in_test is set (v16+ dropped
-		# that short-circuit); clear it so the real System Manager gate is exercised.
-		saved_in_test = getattr(frappe.flags, "in_test", False)
-		frappe.flags.in_test = False
 		try:
-			with self.assertRaises(frappe.PermissionError):
+			with enforce_only_for(), self.assertRaises(frappe.PermissionError):
 				get_security_posture()
 		finally:
-			frappe.flags.in_test = saved_in_test
 			frappe.set_user("Administrator")
 
 

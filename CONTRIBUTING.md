@@ -96,8 +96,8 @@ invariants keep it safe:
 
 **Only on a local or CI bench.** A passkey enrolled through `fake_webauthn.enroll` uses a key
 anyone can derive from this repo's seeds. The Cypress helpers are a separate module,
-`passkeys/tests/ui_test_helpers.py`, with their own guard: with `developer_mode` and `allow_tests`
-both on, any guest can call its `clear_all_test_sessions` and sign every user out.
+`passkeys/tests/ui_test_helpers.py`, whose `_guard` both modules use: with `developer_mode` and
+`allow_tests` both on, any guest can call its `clear_all_test_sessions` and sign every user out.
 
 ## Branches
 
