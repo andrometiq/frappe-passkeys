@@ -144,7 +144,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   and others were saved as an origin no browser sends. Such a line, for example
   `https://*.example.com`, used to save: with a login mode on, a stored one now blocks every Passkey
   Settings save until it is fixed or removed. Turning both modes off still saves, and sign-ins ignore
-  the line. The message shows the line escaped, so markup in it is shown, not rendered.
+  the line. The message shows the line escaped, so markup in it is shown, not rendered; so does
+  the refusal of a Trusted App Origins line, which now also shows its `android:apk-key-hash:<hash>`.
 - On Frappe v15 the **Sign in with a passkey** button sits below **Login**, not above it. On v16
   it is drawn as a full-width button like **Login with Email Link**, not as a text link.
 - After the passkey prompt that opens with the two-step sign-in dialog closes or is refused, the

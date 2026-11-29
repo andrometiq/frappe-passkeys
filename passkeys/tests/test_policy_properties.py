@@ -153,6 +153,14 @@ class CanonicalWebOriginExamplesTest(unittest.TestCase):
 		self.assertNotIn("<b>", error)
 		self.assertIn("host name", error)
 
+	def test_a_refused_app_origin_is_echoed_escaped(self):
+		"""msgprint renders the message as HTML."""
+		for line in ("<b>x</b>", "android:apk-key-hash:<b>"):
+			with self.subTest(line=line):
+				error = policy.app_origin_error(line)
+				self.assertIn("&lt;b&gt;", error)
+				self.assertNotIn("<", error)
+
 	def test_a_plain_host_name_is_kept(self):
 		"""Underscores (Frappe's dev and CI sites) and international domains included."""
 		for origin, canonical in (

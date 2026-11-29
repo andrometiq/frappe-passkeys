@@ -300,15 +300,18 @@ def validate_app_origins(settings) -> None:
 
 
 def app_origin_error(origin: str) -> str | None:
+	"""The refusal for one Trusted App Origins line, or ``None``. It echoes the line escaped, as
+	:func:`origin_error` does."""
+	shown = escape_html(origin)
 	if not origin.startswith(_APK_KEY_HASH_PREFIX):
 		return _(
-			"Invalid Trusted App Origin {0}: only android:apk-key-hash:<hash> entries are supported. iOS needs no entry here; configure the exact HTTPS origin asserted by the iOS app under Passkey Origins."
-		).format(origin)
+			"Invalid Trusted App Origin {0}: only android:apk-key-hash:&lt;hash&gt; entries are supported. iOS needs no entry here; configure the exact HTTPS origin asserted by the iOS app under Passkey Origins."
+		).format(shown)
 	digest = origin[len(_APK_KEY_HASH_PREFIX) :]
 	if not _APK_KEY_HASH_RE.match(digest):
 		return _(
 			"Invalid Trusted App Origin {0}: the hash must be an unpadded base64url SHA-256 of the app-signing certificate (43 characters from A-Z a-z 0-9 - _). Use Google's Play app-signing certificate, not the upload key."
-		).format(origin)
+		).format(shown)
 	return None
 
 
