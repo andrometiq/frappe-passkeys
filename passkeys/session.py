@@ -203,7 +203,7 @@ def _delete_sessions(user: str, listed_keys: set, cached_by_key: dict) -> set:
 			frappe.db.commit()  # the log stays even if a later delete rolls back
 			failed_keys.add(key)
 	for key in cached_by_key:
-		frappe.cache.hdel("session", key)
+		drop_cached_session(key)
 	return failed_keys
 
 

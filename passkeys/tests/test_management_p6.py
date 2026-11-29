@@ -826,9 +826,14 @@ class RevocationSignOutTest(_Base):
 		self._sign_in_for_real(self.owner)
 		sid = frappe.session.sid
 		self._sign_in_for_real(self.actor)
+		# v15 core's session updater keeps this hash beside "session" and drops both on delete.
+		stored_key = get_stored_session_id(sid)
+		frappe.cache.hset("last_db_session_update", stored_key, frappe.utils.now())
+		self.addCleanup(frappe.cache.hdel, "last_db_session_update", stored_key)
 		with patch.object(session, "_get_session_keys", return_value=set()):
 			end_sessions(self.owner, keep_current=False)
 		self.assertFalse(self._is_cached(sid))
+		self.assertIsNone(frappe.cache.hget("last_db_session_update", stored_key))
 		self.assertTrue(self._is_ended(sid))
 		self.assertTrue(self._is_cached(frappe.session.sid))
 
