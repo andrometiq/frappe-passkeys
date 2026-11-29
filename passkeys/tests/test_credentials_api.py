@@ -61,6 +61,13 @@ class CredentialManagementTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertIn(cred_a.name, names)
 		self.assertNotIn(cred_b.name, names)
 
+	def test_list_says_whether_passkey_only_sign_in_covers_the_caller(self):
+		"""The switch's help says what it does: the sign-in veto skips Administrator."""
+		sign_in(self._user())
+		self.assertIs(credentials.list_credentials()["passkey_only_applies"], True)
+		sign_in("Administrator")
+		self.assertIs(credentials.list_credentials()["passkey_only_applies"], False)
+
 	def test_list_reports_rp_staleness_separately_from_enabled(self):
 		user = self._user()
 		cases = [

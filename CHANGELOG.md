@@ -117,7 +117,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   under Degrade to Nudge. The User record's section is "Passkey requirement" (Skips used, Reset
   skips). Under Block + Notify Admin, the escape now says "Ask your administrator for help" and that
   it was recorded, instead of "finish signing in" to someone already signed in. Stored values and
-  field names are unchanged.
+  field names are unchanged. The System Managers' email about a user whose device can't add a
+  passkey uses the same words too: its subject is now "A user can't add a passkey for the passkey
+  requirement" (it was "A user cannot satisfy passkey enrollment enforcement"), and it offers an
+  exemption or resetting the user's skips.
 - One name, **Passkey-only sign-in**, on My Passkeys, its dialogs, the confirmation, the admin's
   WebAuthn User Handle field and the server's messages (it was Passwordless login only, Passkey Only
   Login and passkey-only login). Turning it on asks "Stop using your password?". A confirmation's
@@ -231,6 +234,13 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   Settings save until it is fixed or removed. Turning both modes off still saves, and sign-ins ignore
   the line. The message shows the line escaped, so markup in it is shown, not rendered; so does
   the refusal of a Trusted App Origins line, which now also shows its `android:apk-key-hash:<hash>`.
+- The email a passkey holder gets when a sign-in switches to a one-time code no longer says they
+  signed in: it goes out when the code step starts, before any code is entered. Its subject is now
+  "A sign-in to your account switched to a one-time code" (it was "You signed in with a one-time
+  code instead of your passkey"), and it says to change the password if it wasn't them.
+- The help under **Passkey-only sign-in** on My Passkeys tells Administrator that the switch doesn't
+  cover it, since its password still signs in; everyone else sees the usual help.
+  `list_credentials` says so in a new `passkey_only_applies` field.
 - On Frappe v15 the **Sign in with a passkey** button sits below **Login**, not above it. On v16
   it is drawn as a full-width button like **Login with Email Link**, not as a text link.
 - After the passkey prompt that opens with the two-step sign-in dialog closes or is refused, the

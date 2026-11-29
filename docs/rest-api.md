@@ -283,7 +283,7 @@ Rate limit: **60 / 60 s / user**.
           "backup_state": 1, "backup_eligible": 1, "discoverable": "Yes",
           "aaguid": "…", "provider": "Example provider", "last_used_at": "…", "creation": "…" }
       ],
-      "passkey_only_login": 0, "site_rp_id": "example.com"
+      "passkey_only_login": 0, "passkey_only_applies": true, "site_rp_id": "example.com"
   } }
   ```
 
@@ -291,6 +291,7 @@ Rate limit: **60 / 60 s / user**.
 RP or no operational site RP; `usable` means enabled and not stale. Disabled current-RP rows
 are not stale. All rows, including stale and disabled ones, remain in the inventory and cap.
 The stored `passkey_only_login` flag is not a statement that its login veto currently applies.
+`passkey_only_applies` is false for Administrator, whom the veto never covers.
 
 ### `passkeys.api.credentials.rename_credential`
 

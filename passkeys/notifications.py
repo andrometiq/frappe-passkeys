@@ -167,10 +167,11 @@ def record_risk_event(event: str, user: str, detail: str | None = None) -> None:
 		):
 			_send(
 				user,
-				_("You signed in with a one-time code instead of your passkey"),
+				_("A sign-in to your account switched to a one-time code"),
 				_(
-					"Your account has a passkey, but a recent sign-in on {0} used a one-time"
-					" code (OTP) instead. If this wasn't you, review your account security."
+					"Your account has a passkey, but a sign-in on {0} with your password just switched to"
+					" a one-time code (OTP) instead. If this wasn't you, change your password and review"
+					" your account security."
 				).format(_site_label()),
 			)
 	except Exception:
@@ -196,12 +197,11 @@ def record_enforcement_incapable(user: str, *, notify_admins: bool = True) -> No
 		if managers:
 			_queue_mail(
 				managers,
-				_("A user cannot satisfy passkey enrollment enforcement"),
+				_("A user can't add a passkey for the passkey requirement"),
 				_(
-					"{0} is required to register a passkey to keep signing in, but reports that"
-					" their device cannot create one. Consider granting this user an exemption"
-					" from the Passkeys section of their User form, resetting their grace budget,"
-					" or issuing a hardware security key."
+					"{0} must add a passkey to keep signing in, but says their device can't create one."
+					" From the Passkeys section of their User record you can exempt them from the passkey"
+					" requirement or reset their skips, or give them a hardware security key."
 				).format(user),
 			)
 			_mark_incapable_notified(user)  # only after a dispatch — a manager-less site retries

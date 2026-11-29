@@ -124,6 +124,8 @@
 		passkeyOnlyNeedsTwo:
 			N_("To turn on passkey-only sign-in, first add a passkey on a second device: another " +
 			"phone, a computer or a security key."),
+		passkeyOnlyAdministrator:
+			N_("Passkey-only sign-in doesn't cover Administrator: its password still signs in."),
 		// settings banners — keyed; args filled by the matrix
 		rpIdOneWayDoor:
 			N_("Changing the RP ID invalidates every existing passkey made for the current RP ID: they stop working on this site until it is changed back."),
@@ -483,13 +485,15 @@
 	}
 
 	// Turning passkey-only on needs two usable credentials; turning it off is always allowed.
-	function passkeyOnlyAvailability(enabledCount, current) {
+	// `applies` false (Administrator) swaps the help for the one that says the switch skips it.
+	function passkeyOnlyAvailability(enabledCount, current, applies) {
 		enabledCount = cint(enabledCount);
 		var needsTwo = !current && enabledCount < 2;
+		var helpKey = needsTwo ? "passkeyOnlyNeedsTwo" : "passkeyOnlyHelp";
 		return {
 			enabledCount: enabledCount,
 			disabled: needsTwo,
-			helpKey: needsTwo ? "passkeyOnlyNeedsTwo" : "passkeyOnlyHelp",
+			helpKey: applies === false ? "passkeyOnlyAdministrator" : helpKey,
 		};
 	}
 
@@ -830,7 +834,7 @@
 		var t = common().t;
 		var enabledCount = payload.credentials.filter(function (c) { return credentialViewModel(c, { siteRpId: payload.site_rp_id }).usable; }).length;
 		var current = !!payload.passkey_only_login;
-		var availability = passkeyOnlyAvailability(enabledCount, current);
+		var availability = passkeyOnlyAvailability(enabledCount, current, payload.passkey_only_applies);
 		var row = el("div", "passkey-only-row");
 		var main = el("div", "passkey-only-main");
 		main.appendChild(el("div", "passkey-only-label", t(COPY.passkeyOnlyLabel)));

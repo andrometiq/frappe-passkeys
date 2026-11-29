@@ -267,9 +267,19 @@ class NotificationTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertNotIn("None", message)
 
 	def test_fallback_risk_event_emails_under_its_own_knob(self):
+		"""It is sent when the code step starts, before any code is entered: it says the sign-in
+		switched to a code, not that someone signed in with one."""
 		user = self._user()
+		self._open_at("https://erp.example.com")
 		notifications.record_risk_event(notifications.RISK_FALLBACK_USED, user, "otp fallback")
 		self.assertEqual(len(self.sent), 1)  # passkey_notify_password_fallback == 1
+		self.assertEqual(self.sent[0]["subject"], "A sign-in to your account switched to a one-time code")
+		self.assertEqual(
+			self.sent[0]["message"],
+			"Your account has a passkey, but a sign-in on erp.example.com with your password just switched"
+			" to a one-time code (OTP) instead. If this wasn't you, change your password and review your"
+			" account security.",
+		)
 
 	def test_fallback_risk_event_silent_when_knob_off(self):
 		user = self._user()
@@ -333,3 +343,11 @@ class NotificationTest(PinnedSiteRp, IntegrationTestCase):
 			notifications.record_enforcement_incapable(user)
 		get_managers.assert_called_once_with(only_name=True)
 		self.assertEqual(self.sent[0]["recipients"], ["manager@example.com"])
+		# CONTRIBUTING.md "Words on screen": the passkey requirement, skips, add a passkey
+		self.assertEqual(self.sent[0]["subject"], "A user can't add a passkey for the passkey requirement")
+		self.assertEqual(
+			self.sent[0]["message"],
+			f"{user} must add a passkey to keep signing in, but says their device can't create one. From"
+			" the Passkeys section of their User record you can exempt them from the passkey requirement"
+			" or reset their skips, or give them a hardware security key.",
+		)

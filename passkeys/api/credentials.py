@@ -73,6 +73,8 @@ def list_credentials():
 		"passkey_only_login": cint(
 			frappe.db.get_value("WebAuthn User Handle", {"user": user}, "passkey_only_login")
 		),
+		# the sign-in veto skips Administrator, so the switch's help says so there
+		"passkey_only_applies": user != "Administrator",
 	}
 
 

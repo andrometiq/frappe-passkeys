@@ -883,6 +883,13 @@ test("passkeyOnlyAvailability requires two enabled credentials only when enablin
 	assert.strictEqual(M.passkeyOnlyAvailability(0, true).disabled, false, "disabling must remain available");
 });
 
+test("passkeyOnlyAvailability tells Administrator, and only Administrator, the switch doesn't cover it", () => {
+	assert.strictEqual(M.passkeyOnlyAvailability(2, false, false).helpKey, "passkeyOnlyAdministrator");
+	assert.strictEqual(M.passkeyOnlyAvailability(0, false, false).disabled, true, "the two-passkey floor still holds");
+	assert.strictEqual(M.passkeyOnlyAvailability(2, false, true).helpKey, "passkeyOnlyHelp");
+	assert.strictEqual(M.passkeyOnlyAvailability(2, false).helpKey, "passkeyOnlyHelp", "an older payload");
+});
+
 test("validateAndroidFingerprints requires exactly 64 hex characters after presentation cleanup", () => {
 	const hex = "ab".repeat(32);
 	const valid = M.validateAndroidFingerprints("SHA-256 = " + hex + "\nsha256:" + hex.match(/../g).join(":"));
