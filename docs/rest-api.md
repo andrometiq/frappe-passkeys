@@ -44,8 +44,10 @@ before you build; a native app additionally needs [`mobile-apps.md`](mobile-apps
 - **Interactive authenticator required**: these are ceremony transport endpoints, not a
   server-to-server authentication API. A client must drive a platform, roaming, or cross-device
   WebAuthn authenticator and preserve the first-party cookie/session context.
-- **Rate limits**: guest ceremonies are IP-limited (core `@rate_limit`); authenticated
-  ones are per-user. Both are listed per endpoint; exceeding one returns `429`.
+- **Rate limits**: guest endpoints are counted by the app per client address (an IPv6 client by
+  its /64; a forwarded `address:port` counts as the address), with core's per-IP `@rate_limit` as a
+  second layer. `login_with_password` also counts each login name per address. Signed-in endpoints
+  are counted per user. Each limit is listed per endpoint; exceeding one returns `429`.
 - **Dormant shell**: endpoints return `417 PasskeyServedByCore` only when
   `frappe.passkey` advertises the exact handover marker
   `FRAPPE_PASSKEYS_APP_HANDOVER = "frappe-passkeys-app-handover-v1"`. Mere module presence blocks
@@ -214,7 +216,9 @@ Rate limit: **20 / 3600 s / user**.
   (⊆ `["passkey","password"]`). Run the `passkeys.manage`
   [confirmation](#authenticated--action-confirmation-passkey-signing), then retry
   `begin_registration`; the retry passes on the window the confirmation opened, and no grant header
-  is checked. Also `ValidationError`
+  is checked. `conditional_create` is allowed only inside the window a **password sign-in** opened,
+  and only while **Conditional Create** is on. A confirmation or password re-auth never satisfies it,
+  so don't retry: fall back to the explicit flow. Also `ValidationError`
   (`passkey_max_per_user` reached; passkeys not configured), and `CeremonyFailed` (401) for
   `conditional_create` while **Conditional Create** is off.
 
@@ -325,9 +329,10 @@ window that registration and removal check. Source:
 
 Mint UV-required assertion options bound to an action (+ optional payload).
 
-- **Args**: `action` (stable, globally unique action ID), and **either** `params` (the raw call
-  args — the server computes the fingerprint) **or** `payload_hash` (a server-issued
-  `payload_fingerprint` echoed verbatim — never compute it client-side). The two are
+- **Args**: `action` (stable, globally unique action ID), and **either** `params`, the exact values
+  the grant binds: one key per `bind_params` name, valued as the protected method receives it
+  (defaults included, no other keys), **or** `payload_hash`, the `payload_fingerprint` from the
+  protected call's 401, echoed verbatim (prefer it; never compute it client-side). The two are
   mutually exclusive.
 - **Success** `200`: `{"message": {"state_id": "…", "options": <RequestOptionsJSON>,
   "payload_fingerprint": "…", "methods": ["passkey"],
