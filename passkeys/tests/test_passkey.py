@@ -126,9 +126,9 @@ class TestDocTypeSchemas(PasskeyTestCase):
 			"passkey_ios_bundle_id",
 			"enrollment_tab",
 			"enrollment_section",
+			"passkey_enforce_privileged_always",
 			"passkey_enforce_scope",
 			"passkey_enforce_roles",
-			"passkey_enforce_privileged_always",
 			"passkey_enforce_after",
 			"passkey_everyone_else",
 			"enforcement_section",
@@ -166,6 +166,9 @@ class TestDocTypeSchemas(PasskeyTestCase):
 				("Tab Break", "Notifications"),
 			],
 		)
+		# The System Managers rule comes before the scope it adds to, so a default site doesn't
+		# read "No one" while System Managers are required.
+		self.assertEqual(meta.get_field("passkey_enforce_scope").label, "Also require a passkey from")
 		self.assertEqual(meta.get_field("mobile_apps_section").label, "Mobile Apps")
 		self.assertEqual(meta.get_field("enforcement_section").label, "When a passkey is required")
 		self.assertEqual(meta.get_field("prompts_section").label, "Prompts")

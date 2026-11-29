@@ -155,7 +155,7 @@
 			"the accounts attackers try first. Tick 'Always require a passkey from System Managers' " +
 			"to include them."),
 		enforceEmptyRoles:
-			N_("'Require a passkey from' is 'Selected roles' but no roles are listed, so it applies " +
+			N_("'Also require a passkey from' is 'Selected roles' but no roles are listed, so it applies " +
 			"to nobody. Add the roles to require, or switch to 'All users'."),
 		enforceBlockIncapable:
 			N_("'Device cannot create a passkey' is 'Block + Notify Admin': people whose device can't " +

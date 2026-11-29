@@ -54,6 +54,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   it. **Not counted yet**, the two daily jobs and the form's preview endpoints are gone.
 - The count's **Recalculate** button is now **Count again**, and when only System Managers are
   covered, a line under the count says 'Always require a passkey from System Managers' is why.
+- On the Enrollment tab, **Always require a passkey from System Managers** now comes first and the
+  scope below it reads **Also require a passkey from**, so a default site no longer reads "No one"
+  while System Managers are required. Who is asked doesn't change.
 - Saving Passkey Settings no longer opens a dialog that repeats the form's warnings; the warnings stay
   on the form while you edit.
 - The Activity Log subject for a skips reset is now "Passkey skips reset by …" (it was "Passkey grace

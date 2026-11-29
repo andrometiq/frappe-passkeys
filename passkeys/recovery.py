@@ -19,7 +19,7 @@ def disable_enforcement():
 	if scope == "No one" and not privileged:
 		print(
 			"Passkey enforcement is already disabled "
-			"(Require a passkey from: No one; System Managers are not required)."
+			"(Also require a passkey from: No one; System Managers are not required)."
 		)
 		return
 
@@ -28,6 +28,6 @@ def disable_enforcement():
 	frappe.clear_document_cache("Passkey Settings", "Passkey Settings")
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit
 	print(
-		"Passkey enforcement disabled: Require a passkey from changed from "
+		"Passkey enforcement disabled: Also require a passkey from changed from "
 		f"{scope} to No one, and Always require a passkey from System Managers is off."
 	)

@@ -59,11 +59,11 @@ stays folded until one of them is set.
 
 ## Enrollment
 
-**Require a passkey from** decides who must enroll after they sign in. That prompt is a
-post-login interstitial: the session already exists, so it raises friction toward enrollment
-and is never a server-side login block. Phone / QR enrollment is always offered; a device
-counts as capable when it has a platform authenticator or a cross-device option
-([which devices support passkeys](https://passkeys.dev/device-support/)). Users
+**Always require a passkey from System Managers** and **Also require a passkey from** decide
+who must enroll after they sign in. That prompt is a post-login interstitial: the session already
+exists, so it raises friction toward enrollment and is never a server-side login block. Phone / QR
+enrollment is always offered; a device counts as capable when it has a platform authenticator or a
+cross-device option ([which devices support passkeys](https://passkeys.dev/device-support/)). Users
 outside the scope take **Everyone else**. A blank **Starting on** means immediately; until
 that date, covered people are nudged instead of required. A per-user exemption beats
 every scope rule, including System Managers.
@@ -77,9 +77,9 @@ unaffected: the prompt is a post-login interstitial, not the boundary.
 
 | Field | Default | What it does / consequence of changing it |
 |---|---|---|
-| **Require a passkey from** (`passkey_enforce_scope`) | No one | *No one*, *Selected roles*, or *All users*. People covered are asked to add a passkey right after they sign in, and can put it off until their skips run out. Their password still signs them in. |
+| **Always require a passkey from System Managers** (`passkey_enforce_privileged_always`) | On | System Managers (and Administrator), whatever is chosen below. Hidden when scope is *All users*, because they are already included. Turning it off under *Selected roles* warns. A per-user exemption still wins. |
+| **Also require a passkey from** (`passkey_enforce_scope`) | No one | *No one*, *Selected roles*, or *All users*: who is covered besides System Managers. People covered are asked to add a passkey right after they sign in, and can put it off until their skips run out. Their password still signs them in. |
 | **Roles** (`passkey_enforce_roles`) | *empty* | Shown when scope is *Selected roles*. A user is covered if they hold **any** of these roles. |
-| **Always require a passkey from System Managers** (`passkey_enforce_privileged_always`) | On | Adds System Managers (and Administrator) to the scope above, whatever it is. Hidden when scope is *All users*, because they are already included. Turning it off under *Selected roles* warns. A per-user exemption still wins. |
 | **Starting on** (`passkey_enforce_after`) | *blank* | Blank means immediately. Until this date, covered people are nudged instead of required. A past date is immediate. Shown when scope is not *No one*, or System Managers are always included. |
 | **Everyone else** (`passkey_everyone_else`) | Nudge | People not covered above: *Nudge* (a dismissible prompt, capped below) or *Off* (nothing). Hidden when scope is *All users*. The exempt marker takes this rung too. |
 | **Skips allowed** (`passkey_enforce_grace_logins`) | 3 | How many sign-ins someone covered can put off the request (“Remind me later”, or closing it) before it can't be put off. A sign-in spends at most one skip, even if the endpoint is retried or multiple tabs render the prompt. `0` means it can't be put off from the first sign-in. Under *Degrade to Nudge*, “I can't set one up here” still lets them past it. Shown under **When a passkey is required**. |
@@ -88,11 +88,11 @@ unaffected: the prompt is a post-login interstitial, not the boundary.
 | **Days between prompts** (`passkey_nudge_cooldown_days`) | 30 | Minimum days between those prompts. |
 | **Conditional Create** (`passkey_conditional_create`) | On | Lets the browser silently create a passkey after a password login when the platform supports it (no dialog). The server only allows this off a **password**-seeded fresh-login window. The owner still gets the "passkey added" email; it says their browser saved the passkey after a password sign-in. Off: the server refuses it, and only the explicit nudge/enroll flow creates passkeys. |
 
-While **Require a passkey from** isn't *No one*, or System Managers are always included, and a login
+While **Also require a passkey from** isn't *No one*, or System Managers are always included, and a login
 mode is on, the form shows how many covered people have no passkey yet, and when that was counted:
 it counts when the form opens and when you select **Count again**; when only System Managers are
 covered, a line under it says **Always require a passkey from System Managers** is why. Changing
-**Require a passkey from**, **Roles**, **Always require a passkey from System Managers**, a login
+**Also require a passkey from**, **Roles**, **Always require a passkey from System Managers**, a login
 mode, or the RP ID or origins counts that unsaved choice a second after you stop changing it: the
 form shows **Counting who will be affected…**, then how many people the change covers who don't have
 a passkey yet. Saving never runs or waits for this count. If it fails or has no answer within about

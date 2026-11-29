@@ -23,9 +23,9 @@
   "passkey_ios_bundle_id",
   "enrollment_tab",
   "enrollment_section",
+  "passkey_enforce_privileged_always",
   "passkey_enforce_scope",
   "passkey_enforce_roles",
-  "passkey_enforce_privileged_always",
   "passkey_enforce_after",
   "passkey_everyone_else",
   "enforcement_section",
@@ -161,11 +161,19 @@
    "fieldtype": "Section Break"
   },
   {
+   "default": "1",
+   "depends_on": "eval:doc.passkey_enforce_scope!=\"All users\"",
+   "description": "System Managers and Administrator, whatever is chosen below. A per-user exemption still wins.",
+   "fieldname": "passkey_enforce_privileged_always",
+   "fieldtype": "Check",
+   "label": "Always require a passkey from System Managers"
+  },
+  {
    "default": "No one",
    "description": "People covered are asked to add a passkey right after they sign in; their password still signs them in. Once their skips run out, the request can't be put off, though under Degrade to Nudge “I can't set one up here” still lets them past it.",
    "fieldname": "passkey_enforce_scope",
    "fieldtype": "Select",
-   "label": "Require a passkey from",
+   "label": "Also require a passkey from",
    "options": "No one\nSelected roles\nAll users"
   },
   {
@@ -175,14 +183,6 @@
    "fieldtype": "Table MultiSelect",
    "label": "Roles",
    "options": "Passkey Enforcement Role"
-  },
-  {
-   "default": "1",
-   "depends_on": "eval:doc.passkey_enforce_scope!=\"All users\"",
-   "description": "Adds System Managers and Administrator to the scope above, whatever it is.",
-   "fieldname": "passkey_enforce_privileged_always",
-   "fieldtype": "Check",
-   "label": "Always require a passkey from System Managers"
   },
   {
    "depends_on": "eval:doc.passkey_enforce_scope!=\"No one\" || doc.passkey_enforce_privileged_always",
@@ -324,7 +324,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-29 16:00:00.000000",
+ "modified": "2026-11-29 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Passkeys",
  "name": "Passkey Settings",

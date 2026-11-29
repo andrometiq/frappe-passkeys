@@ -151,7 +151,7 @@ of the app. Pick the least drastic step that fits:
    rung at once, including a System Manager covered by *Always require a passkey from System
    Managers*. Remove the exemption once they have enrolled. Each exemption, removal and skips reset
    is recorded in the Activity Log ([Operations](operations.md#monitoring-the-risk-events)).
-5. If a whole non-privileged group is caught wrongly, set **Require a passkey from** to *Selected
+5. If a whole non-privileged group is caught wrongly, set **Also require a passkey from** to *Selected
    roles* and list **Roles** in Passkey Settings. It takes effect at the next sign-in; System
    Managers stay covered while *Always require a passkey from System Managers* is on.
 
@@ -338,7 +338,7 @@ work:
 bench --site <site> execute passkeys.recovery.disable_enforcement
 ```
 
-This sets **Require a passkey from** to *No one* and unticks **Always require a passkey
+This sets **Also require a passkey from** to *No one* and unticks **Always require a passkey
 from System Managers**; nothing else changes. Turn them back on in **Passkey Settings →
 Enrollment**.
 
