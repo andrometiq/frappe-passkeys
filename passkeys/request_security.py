@@ -33,8 +33,9 @@ def rate_limit(*, limit: int, seconds: int, identifier_limit: int | None = None)
 				bucket = _ipv6_bucket(address)
 				if identifier_limit:
 					identifier = str(frappe.form_dict.get("usr") or "").strip().casefold()
-					digest = hashlib.sha256(identifier.encode(errors="surrogatepass")).hexdigest()
-					_spend(f"{counter}:{bucket or address}:{digest}", identifier_limit, seconds)
+					# The address goes into the digest, so a long forwarded value can't lengthen the key.
+					name = f"{bucket or address}\0{identifier}".encode(errors="surrogatepass")
+					_spend(f"{counter}:{hashlib.sha256(name).hexdigest()}", identifier_limit, seconds)
 				_spend(f"{counter}:{bucket or address}", limit, seconds)
 			return limited(*args, **kwargs)
 

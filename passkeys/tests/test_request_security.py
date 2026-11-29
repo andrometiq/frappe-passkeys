@@ -153,6 +153,26 @@ class RequestSecurityTest(IntegrationTestCase):
 			with self.subTest(address=raw):
 				self.assertEqual(request_security._address_without_port(raw), expected)
 
+	def test_a_long_forwarded_address_makes_a_short_login_name_key(self):
+		"""The per-name key hashes the address with the name, so a long forwarded value can't make
+		each call write a key kilobytes long."""
+		from passkeys import passkey
+
+		for attribute in ("request", "request_ip", "form_dict"):
+			self.addCleanup(setattr, frappe.local, attribute, getattr(frappe.local, attribute, None))
+		set_request(method="POST", path="/api/method/passkeys.passkey.login_with_password")
+		frappe.local.request_ip = "x" * 2000
+		self._form(passkey.login_with_password, usr="a@example.com")
+		with (
+			patch("frappe.get_cached_doc", return_value=frappe._dict(passkey_as_second_factor=0)),
+			patch.object(request_security.state, "bump_counter", wraps=state.bump_counter) as bump,
+			self.assertRaises(frappe.AuthenticationError),
+		):
+			passkey.login_with_password("a@example.com", "password")
+		name_key = bump.call_args_list[0].args[0]
+		self.addCleanup(state.clear_counter, name_key)
+		self.assertLess(len(name_key.encode()), 200)
+
 	def test_ipv6_rotation_hits_shared_limit_without_changing_audit_ip(self):
 		self.addCleanup(setattr, frappe.local, "request_ip", getattr(frappe.local, "request_ip", None))
 		self.addCleanup(setattr, frappe.local, "form_dict", frappe.local.form_dict)
