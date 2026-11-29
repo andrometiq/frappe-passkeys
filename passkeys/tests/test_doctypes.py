@@ -7,12 +7,13 @@ impersonating, and the Passkey Settings change history."""
 import json
 import re
 from pathlib import Path
+from unittest.mock import patch
 
 import frappe
 from frappe.model import display_fieldtypes
 from frappe.utils import cint
 
-from passkeys import boot
+from passkeys import boot, ceremony
 from passkeys.errors import ImpersonatedSessionRefused
 from passkeys.install import DEFAULTS_PARENT
 from passkeys.tests.compat import (
@@ -221,26 +222,34 @@ class TestWebAuthnCredential(PasskeyTestCase):
 
 	def test_a_save_changes_only_the_label_and_enabled(self):
 		"""Core doesn't enforce read_only on the server, so a System Manager's set_value could reach
-		any field. The app's own writes (counter, flags, last use) go through frappe.db.set_value."""
+		any field. The app's own writes (counter, flags, last use) go through frappe.db.set_value,
+		and a save keeps their stored values instead."""
 		from frappe.client import set_value
 
 		user = make_user(self)
 		make_credential(user)  # another enabled passkey, so a disable isn't the last one
 		credential = make_credential(user, sign_count=10, transports='["usb"]')
 		for field, value in (
-			("sign_count", 5),
-			("sign_count", 11),
-			("uv_initialized", 1),
-			("flagged", 1),
-			("flagged_reason", "cleared"),
 			("transports", '["usb", "<b>x</b>"]'),
 			("discoverable", "No"),
-			("last_used_ip", "203.0.113.9"),
+			("rp_id", "other.example.org"),
 		):
 			with self.subTest(field=field, value=value):
 				stored = frappe.db.get_value(credential.doctype, credential.name, field)
 				with self.assertRaisesRegex(frappe.ValidationError, "Only Label and Enabled"):
 					set_value(credential.doctype, credential.name, field, value)
+				self.assertEqual(frappe.db.get_value(credential.doctype, credential.name, field), stored)
+		for field, value in (
+			("sign_count", 5),
+			("sign_count", 11),
+			("uv_initialized", 1),
+			("flagged", 1),
+			("flagged_reason", "cleared"),
+			("last_used_ip", "203.0.113.9"),
+		):
+			with self.subTest(field=field, value=value):
+				stored = frappe.db.get_value(credential.doctype, credential.name, field)
+				set_value(credential.doctype, credential.name, field, value)
 				self.assertEqual(frappe.db.get_value(credential.doctype, credential.name, field), stored)
 
 		set_value(credential.doctype, credential.name, "label", "Renamed")
@@ -252,6 +261,92 @@ class TestWebAuthnCredential(PasskeyTestCase):
 		self.assertEqual(
 			frappe.db.get_value(credential.doctype, credential.name, ["sign_count", "flagged"]), (11, 1)
 		)
+
+	def _use(self, name: str, sign_count: int) -> None:
+		"""One verified use of the passkey, recorded as a sign-in records it."""
+		with patch.object(frappe.local, "request_ip", "203.0.113.7", create=True):
+			ceremony.advance_credential(
+				name, frappe._dict(new_sign_count=sign_count, backup_state=True), values={"uv_initialized": 1}
+			)
+
+	def _save_from_form(self, opened: str, **changes) -> None:
+		"""Post the document back as the Desk form does: the JSON it loaded, with the user's edits."""
+		from frappe.desk.form.save import savedocs
+
+		savedocs(json.dumps({**json.loads(opened), **changes}), "Save")
+
+	def test_a_form_opened_before_the_passkeys_latest_use_still_saves(self):
+		"""The app's writes after a use don't change ``modified``, so core lets the stale form save;
+		the fields it wrote keep their newer stored values."""
+		user = make_user(self)
+		make_credential(user)  # another enabled passkey, so a disable isn't the last one
+		credential = make_credential(user, sign_count=10)
+		self._use(credential.name, 11)
+		fields = ["sign_count", "backup_state", "uv_initialized", "last_used_at", "last_used_ip", "flagged"]
+		for sign_count, change in ((12, {"label": "Renamed"}), (13, {"enabled": 0})):
+			with self.subTest(change=change):
+				opened = frappe.get_doc(credential.doctype, credential.name).as_json()
+				self._use(credential.name, sign_count)  # while the form is open
+				frappe.db.set_value(
+					credential.doctype,
+					credential.name,
+					{"flagged": 1, "flagged_reason": "sign_count_regression"},
+					update_modified=False,
+				)
+				stored = frappe.db.get_value(credential.doctype, credential.name, fields, as_dict=True)
+				self._save_from_form(opened, **change)
+				saved = frappe.db.get_value(
+					credential.doctype, credential.name, [*fields, *change], as_dict=True
+				)
+				self.assertEqual({field: saved[field] for field in fields}, stored)
+				self.assertEqual({field: saved[field] for field in change}, change)
+
+	def test_a_form_save_still_refuses_a_changed_identity_field(self):
+		credential = make_credential(make_user(self), sign_count=10)
+		self._use(credential.name, 11)
+		opened = frappe.get_doc(credential.doctype, credential.name).as_json()
+		for field, value in (("public_key", "tampered-public-key"), ("transports", '["nfc"]')):
+			with self.subTest(field=field):
+				with self.assertRaisesRegex(frappe.ValidationError, "Only Label and Enabled"):
+					self._save_from_form(opened, label="Renamed", **{field: value})
+		self.assertEqual(frappe.db.get_value(credential.doctype, credential.name, "label"), "Test Passkey")
+
+
+class TestCredentialCustomField(PasskeyTestCase):
+	"""A custom field isn't the app's, so a save may change it."""
+
+	FIELDNAME = "passkey_test_asset_tag"
+
+	def _in_migrate(self, function, *args, **kwargs):
+		"""As another app's fixture arrives: outside a migrate, core refuses any custom field on this
+		DocType (it has a hidden, mandatory field, Credential ID SHA-256)."""
+		previous, frappe.flags.in_migrate = frappe.flags.in_migrate, True
+		try:
+			return function(*args, **kwargs)
+		finally:
+			frappe.flags.in_migrate = previous
+
+	def _remove_custom_field(self, name: str) -> None:
+		"""Core keeps the column when a Custom Field goes, and the class-end rollback would bring
+		the row back: drop the column, which commits the delete."""
+		self._in_migrate(frappe.delete_doc, "Custom Field", name, force=True, ignore_permissions=True)
+		frappe.db.sql_ddl(f"ALTER TABLE `tabWebAuthn Credential` DROP COLUMN `{self.FIELDNAME}`")
+		frappe.clear_cache(doctype="WebAuthn Credential")
+
+	def test_a_custom_field_saves(self):
+		from frappe.custom.doctype.custom_field.custom_field import create_custom_field
+
+		# Its table change commits, so the field comes first and goes last.
+		field = self._in_migrate(
+			create_custom_field,
+			"WebAuthn Credential",
+			{"fieldname": self.FIELDNAME, "label": "Asset Tag", "fieldtype": "Data"},
+		)
+		self.addCleanup(self._remove_custom_field, field.name)
+		credential = make_credential(make_user(self))
+		credential.set(self.FIELDNAME, "LAPTOP-7")
+		credential.save()
+		self.assertEqual(frappe.db.get_value(credential.doctype, credential.name, self.FIELDNAME), "LAPTOP-7")
 
 
 class TestWebAuthnUserHandle(PasskeyTestCase):

@@ -50,7 +50,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   the next release that raises the middle number (see Deprecated).
 - A WebAuthn Credential save now changes only **Label** and **Enabled**. A script that changed
   another field through a document save (`doc.save()`, `frappe.client.set_value`, `/api/resource`)
-  is refused; such a repair is a console write (`frappe.db.set_value`), as in `docs/recovery.md`.
+  is refused, or for the counter, backup state, user verification, flag and last use, has no effect;
+  such a repair is a console write (`frappe.db.set_value`), as in `docs/recovery.md`.
   Merging a user who has passkeys into another user is refused: delete the source user's passkeys
   and WebAuthn User Handle first.
 
@@ -206,9 +207,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   Changes** is on. Turning it on is recorded in the Activity Log too (`passkeys:passkey_only_set`,
   a new event name).
 - A WebAuthn Credential save (Desk, `frappe.client.set_value`, `/api/resource`) can change only
-  **Label** and **Enabled**; any other field is refused, where before only the identity fields, Backup
-  Eligible and a lower signature counter were. The app's own counter, flag and last-use writes are
-  unaffected.
+  **Label** and **Enabled**; a change to another of the app's fields is refused, where before only the
+  identity fields, Backup Eligible and a lower signature counter were. The fields the app writes after
+  each use (the counter, backup state, user verification, the flag and last use) keep their stored
+  values on a save instead, so a form opened before the passkey was last used still saves.
 - Turning a disabled passkey back on now emails its owner (under **Notify on Passkey Changes**) and
   writes an Activity Log row (`passkeys:passkey_enabled`, a new event name).
 - Merging a user who has passkeys into another user is refused; before, it was refused only when

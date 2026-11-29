@@ -14,8 +14,17 @@ from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import 
 from passkeys.session import ReadOnlyWhileImpersonated, end_sessions
 
 LABEL_MAX_LENGTH = 140
-# The app writes the counter, flags and last use with frappe.db.set_value, never a save.
 SAVEABLE_FIELDS = ("label", "enabled")
+# The app writes these itself, with frappe.db.set_value after a verified use, never with a save.
+APP_WRITTEN_FIELDS = (
+	"sign_count",
+	"backup_state",
+	"uv_initialized",
+	"flagged",
+	"flagged_reason",
+	"last_used_at",
+	"last_used_ip",
+)
 
 
 class FlaggedPasskeyKept(frappe.ValidationError):
@@ -103,15 +112,19 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 			self.label = clean_label(self.label)
 
 	def _enforce_write_once_invariants(self):
-		"""A save changes only :data:`SAVEABLE_FIELDS`, checked here on the server: the identity,
-		counter, flags and transports are refused."""
+		"""A save changes only :data:`SAVEABLE_FIELDS`, checked here on the server.
+		:data:`APP_WRITTEN_FIELDS` keep their stored values, so a form opened before the
+		passkey's latest use still saves; a change to any other field of the app's is refused."""
 		if self.is_new():
 			return
 		before = self.get_doc_before_save() or frappe.get_doc(self.doctype, self.name)
+		for fieldname in APP_WRITTEN_FIELDS:
+			self.set(fieldname, before.get(fieldname))
 		changed = [
 			_(df.label)
 			for df in self.meta.fields
 			if df.fieldname not in SAVEABLE_FIELDS
+			and not getattr(df, "is_custom_field", False)
 			and df.fieldtype not in display_fieldtypes
 			and cstr(self.get(df.fieldname)) != cstr(before.get(df.fieldname))
 		]
