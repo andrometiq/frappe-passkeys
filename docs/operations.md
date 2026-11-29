@@ -18,8 +18,8 @@ This matters for every backup, restore, and deploy.
   credentials first, including disabled ones: a credential without its handle can no
   longer sign in without a password.
 - `Passkey Settings` — every knob.
-- Per-user enrollment-nudge state, enforcement grace counters and incapable-device
-  notification markers (default-value rows under the `__passkeys` parent). User renames
+- Per-user prompt state, skip counters, passkey-requirement exemptions and incapable-device
+  notification markers (DefaultValue rows under `__passkeys`). User renames
   carry these values forward; merges retain each existing target value and otherwise
   carry the source value. The old keys are removed. Merging two users who both have a
   WebAuthn User Handle is refused: delete the source user's passkeys and handle first.
@@ -32,6 +32,8 @@ This matters for every backup, restore, and deploy.
 - Action-confirmation grants and the "sudo" re-auth windows.
 - The guest browser-binder cookie value hashes and the per-user
   password-failure throttle counters.
+- The rate-limit counters, and the mark that a session already spent its one skip. A flush resets
+  them: the limits start over, and a user may spend a second skip in the same session.
 - A mark for each session ended by revoking a passkey, keyed by a hash of the session id and
   kept until well after that session would have expired. Every signed-in request costs two
   cache reads; Guest requests none. If the cache can't be reached, the read counts the session
@@ -56,7 +58,10 @@ Before enabling passkeys on a site people depend on:
    production, with the RP ID and Passkey Origins you will use.
 3. Make sure an administrator can run the console recovery in [`recovery.md`](recovery.md)
    without relying on the login path you are changing.
-4. Enable it for a small group first, with password login still on, and watch the
+4. Turn a login mode on with password login still on. Modes are site-wide: everyone can then add a
+   passkey, and with **Everyone else** at *Nudge* (the default) everyone without one is nudged. For
+   a small pilot, set **Everyone else** to *Off* and require passkeys only from a pilot role
+   (**Also require a passkey from** → *Selected roles*). Watch the
    [risk events](#monitoring-the-risk-events), enrollment failures, and support requests.
 5. Widen the passkey requirement (**Also require a passkey from**), turn on Passkey-only sign-in for
    accounts, or turn **Allow OTP Fallback for Passkey Second Factor** off only after that period and
@@ -66,7 +71,9 @@ Before enabling passkeys on a site people depend on:
 
 To back out a rollout, turn both modes off in Passkey Settings — the reversible pause described in
 [Disable vs uninstall](install.md#disable-vs-uninstall). That is a site decision, not a way to
-unlock one user; lockouts go through [`recovery.md`](recovery.md).
+unlock one user; lockouts go through [`recovery.md`](recovery.md). The save is refused while anyone
+has **Passkey-only sign-in** on (the message lists them): turn it off for each of them first, on
+their User record (**Passkeys** section) or their **WebAuthn User Handle**.
 
 ## Changing the RP ID or moving domains
 
@@ -103,8 +110,8 @@ passkey requirements paused), **app only** (mobile path survives, requirements s
 shows an off warning. The banner follows the current Desk page (home, list or form), below the
 navbar, until dismissed for that diagnostic in the browser session. The fix link can suggest the
 configured site's host in settings; it never saves automatically. Users see stale notes, an
-enrollment prompt when only stale keys remain, or a site-off notice with Add hidden. Enforcement
-grace is not reset by a move; an administrator can reset it for a user who needs time to enroll.
+enrollment prompt when only stale keys remain, or a site-off notice with Add hidden. A move doesn't
+reset anyone's skips; **Reset skips** gives a user their full budget again.
 
 For a planned family of subdomains, choose an apex RP such as `example.com` **before enrollment**,
 only if you control and trust its entire subdomain scope. Keep the exact origin allowlist narrow;
@@ -130,8 +137,11 @@ credential revoked after the backup was taken returns with the backup and may wo
   owner is emailed on the first flag only. With *Hard-fail on Sign Count
   Regression* on, the sign-in is refused instead, and nothing is flagged or
   emailed. A counter that is equal and non-zero (an exact replay) is always
-  rejected. To respond: have the owner review recent sign-ins and delete
-  the credential if they don't recognize it.
+  rejected. To respond: have the owner review recent sign-ins. If they don't recognize one, a
+  System Manager disables the credential (untick **Enabled**, or **Disable** in the user's
+  **Passkeys** section), which keeps the row for review and signs the owner out everywhere; if
+  someone may be using the account, follow
+  [Someone may be using the account right now](recovery.md#someone-may-be-using-the-account-right-now).
 
 - **Impossible backup state.** If an authenticator's backup-eligibility flag ever
   changes from what was recorded at registration, or presents backed-up without
@@ -160,8 +170,8 @@ credential revoked after the backup was taken returns with the backup and may wo
   moment), the passkey is still revoked, but some of the owner's sessions may still be signed in:
   the app records a `passkeys:sign_out_incomplete` risk event, emails the System Managers, and a
   save in the Desk form shows a warning. Clear the site cache once it is reachable. If a session
-  couldn't be ended (Error Log `passkeys: ending a session failed` or `passkeys: sign-out failed`),
-  clearing the cache doesn't end it: untick **Enabled** on the owner's **User** record and save, as
+  couldn't be ended (Error Log `passkeys: ending a session failed`, `passkeys: sign-out failed` or
+  `passkeys: sign-out stopped at its round limit`), clearing the cache doesn't end it: untick **Enabled** on the owner's **User** record and save, as
   below.
   **Remove stale passkeys** signs nobody out: a stale passkey cannot sign in on this site.
 
@@ -196,9 +206,9 @@ Activity Log rows (filter on the `content` field, which is `passkeys:<event>`):
 | Event | Meaning |
 |---|---|
 | `passkeys:passkey_added` / `passkey_removed` / `passkey_disabled` | A credential was added, removed, or admin-disabled. |
-| `passkeys:passkey_flagged` | A sign-count regression / anomaly was recorded on a sign-in. |
-| `passkeys:fallback_used` | A passkey holder completed the second factor with a one-time code instead. |
-| `passkeys:external_login_enrollment` | The restricted first-enrollment-on-external-login path was used. |
+| `passkeys:passkey_flagged` | A sign-in's signature counter went backwards and the passkey was flagged. Written once per passkey; not written when Hard-fail on Sign Count Regression is on (the sign-in is refused). |
+| `passkeys:fallback_used` | A passkey holder chose a one-time code instead of their passkey. Written when the code step starts, whether or not the code is then entered. |
+| `passkeys:external_login_enrollment` | A user signed in by email link, social login or LDAP started adding their first passkey. Written when the add starts, whether or not a passkey is added. |
 | `passkeys:password_login_by_passkey_holder` | A user who holds a usable passkey signed in with their password instead. Recorded only when `passkey_notify_password_login` is on (default off). |
 | `passkeys:sign_out_incomplete` | A passkey was disabled or removed, but some of its owner's sessions may still be signed in (for example, the site cache couldn't be reached). The System Managers are emailed too. Clear the site cache; see [Someone may be using the account right now](recovery.md#someone-may-be-using-the-account-right-now). |
 | `passkeys:enforcement_exemption_granted` / `passkeys:enforcement_exemption_removed` | A System Manager exempted a user from the passkey requirement, or removed the exemption; the row's owner is that manager. |
@@ -221,9 +231,9 @@ Grant audit lines are also written at INFO to the `passkeys` logger, outside the
 transaction. Frappe's default log level drops INFO, so treat the Activity Log as the record
 unless you have raised that logger's level. Entries worth alerting on:
 
-- `passkeys: request host … not in configured origins` — a request reached the
+- `passkeys: request host not in configured origins` — a request reached the
   site on a host outside the configured origins (proxy misconfig, domain move,
-  or a clone). Diagnose with the host-change playbook above.
+  or a clone); the row's message names the request origin. Diagnose with the host-change playbook above.
 - Grant issued / consumed lines (logger `passkeys`) — the audit trail for the
   action-confirmation primitive.
 
