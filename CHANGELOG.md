@@ -15,6 +15,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - **Maximum Passkeys per User** and **Re-authentication Window** no longer accept 0, which
   silently meant 10 passkeys and 600 seconds. The upgrade stores 10 and 600 where 0 was saved, so
   nothing changes at runtime.
+- A confirmation controller's `passwordError(message)` now also gets the lockout, an action that
+  needs a passkey, password re-authentication turned off, and a 429, each with its own message. A
+  custom controller that shows its own "wrong password" text should show `message` instead (see
+  `docs/custom-ui.md`).
 
 ### Changed
 

@@ -72,8 +72,12 @@ reveals whether an account or credential exists, and neither should your UI.
 **Registration / management errors** — `register`, `listCredentials`, `renameCredential`,
 `removeCredential` **reject** an `Error` whose `.code` is one of
 `already_registered`, `user_cancelled`, `add_expired`, `add_failed`,
-`not_supported`, `confirmation_unavailable`, `list_failed`, `rename_failed` (also when the
-server can't be reached). `.message`
+`not_supported`, `confirmation_unavailable`, `list_failed`, `rename_failed`. When the server
+can't be reached, `listCredentials`, `renameCredential` and `register`'s own requests reject
+`list_failed`, `rename_failed` or `add_failed`. Two paths reject the confirmation engine's codes
+instead ([`call()`'s list](#action-confirmation-for-your-own-methods), `network` included):
+`removeCredential`, which runs through `frappe.passkeys.call`, and the confirmation `register()`
+runs when its sudo window is absent. `.message`
 is a human-readable string (the server's own message when it sent one — e.g. the
 last-passkey delete guard — surfaced verbatim).
 
@@ -304,8 +308,8 @@ Implement all six methods:
 | Method | Called when |
 |---|---|
 | `chooseMethod({action, actionLabel, parameterSummary, canPasskey, canPassword, cancel})` | A passkey is available (password may also be available). Resolve `"passkey"` or `"password"`; reject to cancel. Call `cancel()` when the user closes your dialog, before or after the pick (below). With `promptWithDialog`, it may stay unsettled: the automatic prompt can finish first. |
-| `collectPassword({action, actionLabel, parameterSummary, cancel})` | The password leg starts, and again after each wrong password. Resolve the password; reject to cancel. Call `cancel()` when the user closes your dialog, also while the password is checked (below). |
-| `passwordError(message)` | The password was wrong and the engine is about to call `collectPassword` again. Show `message` on the retry prompt. |
+| `collectPassword({action, actionLabel, parameterSummary, cancel})` | The password leg starts, and again after each refused password. Resolve the password; reject to cancel. Call `cancel()` when the user closes your dialog, also while the password is checked (below). |
+| `passwordError(message)` | The server refused the password step and the engine is about to call `collectPassword` again: a wrong password, the 5-failure lockout, an action that needs a passkey, password re-authentication turned off for a passkey holder, or a 429. Show `message`, the server's reason, on the retry prompt; don't replace it with your own "wrong password" text. |
 | `announce(message)` | Status for screen readers (for example "Waiting for your passkey…"). |
 | `busy(isBusy)` | A passkey is being verified, or a prompt the user picked is open. |
 | `done(isOk)` | The confirmation finished or failed. Close your modal here. With `promptWithDialog`, it may come, with `true` or `false`, while `chooseMethod` is still pending; so may `done(false)` after `cancel()`, with `chooseMethod` or `collectPassword` still pending. |
