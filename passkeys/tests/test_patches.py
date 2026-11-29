@@ -7,12 +7,13 @@ import frappe
 from frappe.utils import cint
 
 from passkeys import boot
+from passkeys.patches.v15_0 import clean_stored_transports as transports_patch
 from passkeys.patches.v15_0 import map_old_enrollment_policy as policy_patch
 from passkeys.patches.v15_0 import rename_first_enrollment_setting as rename_patch
 from passkeys.patches.v15_0 import store_defaults_for_zero_limits as zero_limits_patch
 from passkeys.tests.committed_state import SETTINGS_SCOPES, delete_fixture, restore_rows
 from passkeys.tests.compat import IntegrationTestCase, flush_settings_cache
-from passkeys.tests.factories import make_user
+from passkeys.tests.factories import make_credential, make_user
 
 
 class TestRenameFirstEnrollmentSetting(IntegrationTestCase):
@@ -222,3 +223,26 @@ class TestStoreDefaultsForZeroLimits(IntegrationTestCase):
 		zero_limits_patch.execute()
 		flush_settings_cache()
 		self.assertEqual(frappe.get_doc("Passkey Settings").passkey_notify_on_change, 1)
+
+
+class TestCleanStoredTransports(IntegrationTestCase):
+	def test_stored_transports_keep_only_token_shaped_names_and_reruns_are_harmless(self):
+		user = make_user(self)
+		rows = {
+			'["internal", "<img src=x onerror=alert(1)>"]': '["internal"]',
+			"<img src=x>": "[]",
+			'["usb"]': '["usb"]',
+		}
+		names = {}
+		for stored in rows:
+			name = make_credential(user).name
+			frappe.db.set_value("WebAuthn Credential", name, "transports", stored, update_modified=False)
+			names[stored] = name
+		modified = frappe.db.get_value("WebAuthn Credential", names['["usb"]'], "modified")
+		for _run in range(2):
+			transports_patch.execute()
+			for stored, expected in rows.items():
+				self.assertEqual(
+					frappe.db.get_value("WebAuthn Credential", names[stored], "transports"), expected
+				)
+		self.assertEqual(frappe.db.get_value("WebAuthn Credential", names['["usb"]'], "modified"), modified)

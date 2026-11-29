@@ -248,6 +248,23 @@ class TestCredentialExportImport(PinnedSiteRp, IntegrationTestCase):
 		self.assertGreaterEqual(summary["credentials_skipped"], 1)
 		self.assertGreaterEqual(summary["handles_skipped"], 1)
 
+	def test_import_stores_only_token_shaped_transports(self):
+		"""A signed export is still client data at its source: the import cleans it as an insert."""
+		user = self._make_user()
+		cred = make_credential(user)
+		make_handle(user)
+		path = install.export_credentials(self._export_path())
+		with open(path) as fh:
+			data = json.load(fh)
+		row = next(r for r in data["credentials"] if r["credential_id_sha256"] == cred.credential_id_sha256)
+		row["transports"] = '["nfc", "<svg onload=alert(1)>"]'
+		self._dump(data, path)
+		frappe.db.delete("WebAuthn Credential", {"user": user})
+
+		summary = install.import_credentials(path, allow_existing=True)
+		self.assertEqual(summary["credentials_created"], 1)
+		self.assertEqual(frappe.db.get_value("WebAuthn Credential", {"user": user}, "transports"), '["nfc"]')
+
 	def test_allow_existing_rejects_weaker_existing_credential(self):
 		user = self._make_user()
 		cred = make_credential(user, sign_count=100)

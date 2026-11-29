@@ -22,6 +22,7 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 		super().validate()
 		if self.is_new():
 			self.rp_id = policy.normalize_rp_id(self.rp_id)
+			self.transports = policy.clean_stored_transports(self.transports)
 		self._sanitize_label()
 		self._enforce_write_once_invariants()
 		if self._is_disabling():

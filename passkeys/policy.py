@@ -7,6 +7,7 @@ configuration, never on a guest-request path and never from ``Host``/``X-Forward
 headers."""
 
 import importlib.util
+import json
 import re
 import subprocess
 import sys
@@ -378,6 +379,28 @@ def backup_eligibility_mutated(stored_be: bool, asserted_be: bool) -> bool:
 	"""BE is write-once at registration; a changed BE is a clone/forgery signal
 	(stricter than spec; the library checks only BS-without-BE)."""
 	return bool(stored_be) != bool(asserted_be)
+
+
+TRANSPORT_RE = re.compile(r"[a-z-]{1,32}")
+MAX_TRANSPORTS = 8
+
+
+def clean_transports(values) -> list[str]:
+	"""The browser's transport hints as stored: it sends them unsigned, so only token-shaped
+	names (unknown future ones too), once each, at most :data:`MAX_TRANSPORTS`."""
+	if not isinstance(values, list):
+		return []
+	names = [value for value in values if isinstance(value, str) and TRANSPORT_RE.fullmatch(value)]
+	return list(dict.fromkeys(names))[:MAX_TRANSPORTS]
+
+
+def clean_stored_transports(raw) -> str:
+	""":func:`clean_transports` on a stored JSON value; one that doesn't parse keeps none."""
+	try:
+		values = json.loads(raw or "[]")
+	except (TypeError, ValueError):
+		values = []
+	return json.dumps(clean_transports(values))
 
 
 def normalize_rp_id(value) -> str:

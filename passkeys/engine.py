@@ -111,7 +111,7 @@ class RegistrationResult:
 	backup_eligible: bool  # BE — write-once from here on
 	backup_state: bool  # BS
 	device_type: str  # "single_device" | "multi_device"
-	transports: list = field(default_factory=list)  # verbatim, unknown values kept
+	transports: list = field(default_factory=list)  # token-shaped names only (policy.clean_transports)
 	aaguid: str = ""
 	fmt: str = ""
 	attestation_object: str = ""  # base64url
@@ -210,7 +210,7 @@ def verify_registration(
 		backup_eligible=(device_type == "multi_device"),
 		backup_state=bool(verified.credential_backed_up),
 		device_type=device_type,
-		transports=list(response.get("transports") or []),
+		transports=policy.clean_transports(response.get("transports")),
 		aaguid=str(verified.aaguid or ""),
 		fmt=_enum_value(verified.fmt),
 		attestation_object=bytes_to_base64url(verified.attestation_object),

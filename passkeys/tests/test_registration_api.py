@@ -6,6 +6,7 @@ begin issues options + caches the challenge; complete verifies + persists a
 credential row; the challenge is single-use; duplicate / cross-account
 credential ids are refused; registration is sudo-gated."""
 
+import json
 from unittest.mock import patch
 
 import frappe
@@ -77,6 +78,21 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 		self.assertEqual(result["signal"]["credential_ids"], [credential["id"]])
 		# a WebAuthn User Handle was minted lazily
 		self.assertTrue(frappe.db.exists("WebAuthn User Handle", {"user": user}))
+
+	def test_only_token_shaped_transports_are_stored(self):
+		"""The client sends transports unsigned; only short lowercase names are kept."""
+		user = self._user()
+		begun, credential, _auth = self._register(user)
+		credential["response"]["transports"] = [
+			"internal",
+			"<img src=x onerror=alert(1)>",
+			7,
+			"USB",
+			"hybrid",
+		]
+		result = registration.verify_registration(begun["state_id"], credential)
+		stored = frappe.db.get_value("WebAuthn Credential", result["name"], "transports")
+		self.assertEqual(json.loads(stored), ["internal", "hybrid"])
 
 	def test_challenge_is_single_use(self):
 		user = self._user()

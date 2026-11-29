@@ -179,6 +179,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   `passkeys:enforcement_grace_reset`, subject "Passkey skips reset by …").
 - The confirmation grant is no longer accepted as a form or query value, so it can't reach a
   protected method's arguments or an access log.
+- A passkey's transport hints, which the browser sends unsigned, are stored only as short lowercase
+  names (`internal`, `hybrid`, …), at registration and on import, and the upgrade drops anything else
+  from stored passkeys. Before, any text the browser sent was stored, where a Desk page could show it
+  as markup.
 
 ### Fixed
 

@@ -98,6 +98,10 @@ backed-up passkey and "Saved on one device only" for one that cannot be backed u
 duplicate registration and cross-account credential hijack both fail closed at
 insert.
 
+**What the browser sends unsigned is stored as plain names.** A passkey's transport hints are not
+covered by its signature, so only short lowercase names are kept (at most eight); anything else is
+dropped at registration and on import, and the upgrade drops it from stored passkeys.
+
 **Assertions must belong to the expected user.** A passwordless login resolves the account from
 the assertion's `userHandle` and requires the credential to belong to it. When the user is known
 before the ceremony (the second factor, action confirmation), the credential must be in that

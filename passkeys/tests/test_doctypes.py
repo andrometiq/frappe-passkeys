@@ -179,6 +179,17 @@ class TestWebAuthnCredential(PasskeyTestCase):
 		credential.save()
 		self.assertEqual(len(credential.label), 140)
 
+	def test_insert_keeps_only_token_shaped_transports(self):
+		user = make_user(self)
+		for given, expected in (
+			('["usb", "<b>x</b>", "smart-card", "usb"]', '["usb", "smart-card"]'),
+			(json.dumps([f"t-{'x' * n}" for n in range(12)]), json.dumps([f"t-{'x' * n}" for n in range(8)])),
+			('{"usb": 1}', "[]"),
+			("<img src=x>", "[]"),
+		):
+			with self.subTest(given=given):
+				self.assertEqual(make_credential(user, transports=given).transports, expected)
+
 	def test_backup_eligible_is_write_once(self):
 		credential = make_credential(make_user(self))
 		credential.backup_eligible = 1

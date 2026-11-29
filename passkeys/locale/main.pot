@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 22:58+0553\n"
-"PO-Revision-Date: 2026-11-29 22:58+0553\n"
+"POT-Creation-Date: 2026-11-29 23:11+0553\n"
+"PO-Revision-Date: 2026-11-29 23:11+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -78,15 +78,15 @@ msgstr ""
 msgid "<p class=\"text-muted small\">The resolved RP ID and origins are validated when a login mode is enabled.</p>"
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:111
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:112
 msgid "A WebAuthn credential ID digest is immutable."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:109
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:110
 msgid "A WebAuthn credential ID is immutable."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:113
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:114
 msgid "A WebAuthn credential public key is immutable."
 msgstr ""
 
@@ -377,7 +377,7 @@ msgstr ""
 msgid "Backup State"
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:115
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:116
 msgid "Backup eligibility is set at registration and can never change."
 msgstr ""
 
@@ -419,7 +419,7 @@ msgstr ""
 msgid "Cannot disable username/password login while Passkey as Second Factor is the only passkey mode: enrolled users would have no way to sign in. Enable Login with Passkey or turn off Passkey as Second Factor in Passkey Settings first."
 msgstr ""
 
-#: passkeys/policy.py:60
+#: passkeys/policy.py:61
 #, python-brace-format
 msgid "Cannot enable passkeys because the WebAuthn dependencies could not be imported: {0}."
 msgstr ""
@@ -455,12 +455,12 @@ msgstr ""
 msgid "Cannot uninstall passkeys: username/password login is disabled and no other login method (Social Login, LDAP, Login with Email Link) is enabled. Enable one in System Settings first."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:141
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:142
 #, python-brace-format
 msgid "Cannot {0} the only enabled passkey of {1}: Disable Username/Password Login is on in System Settings. Add another enabled passkey or turn off Disable Username/Password Login in System Settings, then retry."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:135
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:136
 #, python-brace-format
 msgid "Cannot {0} the only enabled passkey of {1}: passkey-only sign-in is on for that account, so this would lock them out. Turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 msgstr ""
@@ -521,7 +521,7 @@ msgstr ""
 msgid "Conditional Create is off on this site."
 msgstr ""
 
-#: passkeys/policy.py:222
+#: passkeys/policy.py:223
 msgid "Configure at least one exact passkey origin or set this site's host_name within the RP ID scope."
 msgstr ""
 
@@ -833,7 +833,7 @@ msgstr ""
 msgid "Enter your password to confirm this."
 msgstr ""
 
-#: passkeys/policy.py:63
+#: passkeys/policy.py:64
 #, python-brace-format
 msgid "Error output: {0}"
 msgstr ""
@@ -940,17 +940,17 @@ msgstr ""
 msgid "Impossible passkey backup state."
 msgstr ""
 
-#: passkeys/policy.py:314
+#: passkeys/policy.py:315
 #, python-brace-format
 msgid "Invalid Trusted App Origin {0}: only android:apk-key-hash:&lt;hash&gt; entries are supported. iOS needs no entry here; configure the exact HTTPS origin asserted by the iOS app under Passkey Origins."
 msgstr ""
 
-#: passkeys/policy.py:319
+#: passkeys/policy.py:320
 #, python-brace-format
 msgid "Invalid Trusted App Origin {0}: the hash must be an unpadded base64url SHA-256 of the app-signing certificate (43 characters from A-Z a-z 0-9 - _). Use Google's Play app-signing certificate, not the upload key."
 msgstr ""
 
-#: passkeys/policy.py:236
+#: passkeys/policy.py:237
 #, python-brace-format
 msgid "Invalid passkey origin {0}: write each origin as scheme://host[:port] on its own line, with no path, where the host is a host name such as login.example.com, not an IP address or a wildcard. Type a host with ß, ς or a zero-width joiner in its xn-- form."
 msgstr ""
@@ -1296,7 +1296,7 @@ msgstr ""
 msgid "Opening verification-code sign-in..."
 msgstr ""
 
-#: passkeys/policy.py:247
+#: passkeys/policy.py:248
 #, python-brace-format
 msgid "Origin {0} cannot use RP ID {1}: its host must equal the RP ID or be a subdomain of it. Serving multiple unrelated domains requires Related Origin Requests, which is deferred."
 msgstr ""
@@ -1332,7 +1332,7 @@ msgstr ""
 msgid "Passkey RP ID"
 msgstr ""
 
-#: passkeys/policy.py:97
+#: passkeys/policy.py:98
 msgid "Passkey RP ID must be a bare host name such as example.com, with no scheme, port or path, and not an IP address or a wildcard. Type a name with ß, ς or a zero-width joiner in its xn-- form."
 msgstr ""
 
@@ -1430,7 +1430,7 @@ msgstr ""
 msgid "Passkey not required"
 msgstr ""
 
-#: passkeys/policy.py:243
+#: passkeys/policy.py:244
 #, python-brace-format
 msgid "Passkey origin {0} must use HTTPS (http is allowed only for localhost while developer mode is on)"
 msgstr ""
@@ -2074,7 +2074,7 @@ msgstr ""
 msgid "The RP ID changed since this page loaded. Reload and try again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:105
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:106
 msgid "The RP ID of a WebAuthn Credential can never change."
 msgstr ""
 
@@ -2087,12 +2087,12 @@ msgstr ""
 msgid "The action couldn't be confirmed — please try again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:186
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:187
 #, python-brace-format
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Ask an administrator to clear the site cache: see {1}."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:182
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:183
 #, python-brace-format
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {1}."
 msgstr ""
@@ -2124,7 +2124,7 @@ msgstr ""
 msgid "The security report couldn’t be loaded right now."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:117
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:118
 msgid "The signature counter is never written downward."
 msgstr ""
 
@@ -2132,7 +2132,7 @@ msgstr ""
 msgid "The unsaved enforcement settings could not be read."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:107
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:108
 msgid "The user of a WebAuthn Credential can never change."
 msgstr ""
 
@@ -2723,17 +2723,17 @@ msgstr ""
 msgid "the Administrator password"
 msgstr ""
 
-#: passkeys/policy.py:50
+#: passkeys/policy.py:51
 #, python-brace-format
 msgid "the Python child process could not start: {0}"
 msgstr ""
 
-#: passkeys/policy.py:53
+#: passkeys/policy.py:54
 #, python-brace-format
 msgid "the dependency check exited with status {0}"
 msgstr ""
 
-#: passkeys/policy.py:46
+#: passkeys/policy.py:47
 #, python-brace-format
 msgid "the dependency check timed out after {0} seconds"
 msgstr ""
@@ -2773,7 +2773,7 @@ msgstr ""
 msgid "{0} has no supported export signature."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:39
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:40
 #, python-brace-format
 msgid "{0} is disabled and can't be used to sign in."
 msgstr ""
