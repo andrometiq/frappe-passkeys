@@ -857,6 +857,26 @@ test("with promptClosed, a closed prompt after Confirm with passkey goes back to
 	assert.strictEqual(post.calls.filter((c) => c.method === "passkeys.confirm.begin_confirmation").length, 1, "the same ceremony");
 });
 
+test("with promptClosed, a pick that joins the open automatic prompt reports its close once", async () => {
+	browser();
+	const post = makePost(sheetScript());
+	const ui = makeReturningUI();
+	const first = deferred();
+	let gestures = 0;
+	const engine = promptEngine(post, ui, () => { gestures += 1; return gestures === 1 ? first.promise : Promise.resolve(ASSERTION); });
+	const grant = engine.confirm("myapp.pay", { id: 1 });
+	await paint();
+	assert.strictEqual(gestures, 1, "the automatic prompt is open");
+	ui.pick("passkey"); // joins it
+	await flush();
+	first.reject(closedPrompt());
+	await paint();
+	assert.deepStrictEqual(ui.names(), ["choose", "busy", "announce", "busy", "choose", "closed"]);
+	ui.pick("passkey");
+	assert.strictEqual(await grant, "SHEET-GRANT");
+	assert.strictEqual(gestures, 2);
+});
+
 test("with promptClosed, closing the dialog after Confirm with passkey ends it: no choice again", async () => {
 	browser({ activation: false });
 	const post = makePost(sheetScript());
