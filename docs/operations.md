@@ -58,8 +58,11 @@ Before enabling passkeys on a site people depend on:
    without relying on the login path you are changing.
 4. Enable it for a small group first, with password login still on, and watch the
    [risk events](#monitoring-the-risk-events), enrollment failures, and support requests.
-5. Turn on Enforce, passkey-only accounts, or OTP-fallback-off only after that period and a
-   recovery drill have gone well.
+5. Widen the passkey requirement (**Also require a passkey from**), turn on Passkey-only sign-in for
+   accounts, or turn **Allow OTP Fallback for Passkey Second Factor** off only after that period and
+   a recovery drill have gone well. **Always require a passkey from System Managers** is on by
+   default, so System Managers are asked to add a passkey as soon as a login mode is on; set
+   **Starting on** to a later date if they should only be nudged during the pilot.
 
 To back out a rollout, turn both modes off in Passkey Settings — the reversible pause described in
 [Disable vs uninstall](install.md#disable-vs-uninstall). That is a site decision, not a way to
