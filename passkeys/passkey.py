@@ -41,13 +41,19 @@ def cascade_delete_user_artifacts(doc, method=None):
 
 def refuse_enrolled_user_merge(doc, method=None, old=None, new=None, merge=False):
 	"""User before_rename: a merge would hand the source user's passkeys to the target unseen, so
-	it is refused while the source has any. A handle left without passkeys signs nobody in: it is
-	deleted, so the merge doesn't move it or meet the target's on the unique index."""
+	it is refused while the source has any, or has Passkey-only sign-in on. A handle left without
+	passkeys signs nobody in: it is deleted, so the merge doesn't move it or meet the target's on
+	the unique index."""
 	if install.dormant() or not merge:
 		return
-	if frappe.db.exists("WebAuthn Credential", {"user": old}):
+	if frappe.db.get_value("WebAuthn Credential", {"user": old}, "name", for_update=True):
 		frappe.throw(
 			_("Cannot merge {0} into {1}: {0} has passkeys. Delete them first.").format(old, new),
+			frappe.ValidationError,
+		)
+	if frappe.db.get_value("WebAuthn User Handle", {"user": old}, "passkey_only_login", for_update=True):
+		frappe.throw(
+			_("Cannot merge {0} into {1}: turn off Passkey-only sign-in for {0} first.").format(old, new),
 			frappe.ValidationError,
 		)
 	frappe.db.delete("WebAuthn User Handle", {"user": old})

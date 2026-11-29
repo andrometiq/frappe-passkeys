@@ -247,6 +247,19 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 				self.assertFalse(frappe.db.exists("WebAuthn User Handle", {"user": old}))
 				self.assertEqual(frappe.db.get_value("WebAuthn User Handle", {"user": new}, "handle"), target)
 
+	def test_a_merge_waits_while_the_source_has_passkey_only_sign_in_on(self):
+		"""The flag stays on a handle without passkeys and applies again with the next one, so the
+		merge is refused rather than deleting it in a check Desk commits before the merge runs."""
+		old, new = self._user(), self._user()
+		handle = make_handle(old).name
+		frappe.db.set_value("WebAuthn User Handle", handle, "passkey_only_login", 1)
+		with self.assertRaisesRegex(frappe.ValidationError, f"turn off Passkey-only sign-in for {old} first"):
+			frappe.rename_doc("User", old, new, merge=True)
+		self.assertTrue(frappe.db.exists("User", old))
+		self.assertEqual(
+			frappe.db.get_value("WebAuthn User Handle", handle, ["user", "passkey_only_login"]), (old, 1)
+		)
+
 	def test_a_merge_never_hands_the_source_users_passkeys_to_the_target(self):
 		"""The target has none, so no unique index stops it: the refusal is what keeps a passkey
 		enrolled on one account from silently signing in as another."""

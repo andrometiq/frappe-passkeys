@@ -24,7 +24,7 @@ This matters for every backup, restore, and deploy.
   carry the source value. The old keys are removed. Merging a user who has passkeys into another
   is refused, so a merge never hands one account's passkeys to another: delete the source user's
   passkeys first. The source's WebAuthn User Handle, which signs nobody in without them, is deleted
-  by the merge.
+  by the merge; while it has Passkey-only sign-in on, the merge is refused: turn that off first.
 
 **Ephemeral — in Redis, TTL-expiring, deliberately not durable:**
 
