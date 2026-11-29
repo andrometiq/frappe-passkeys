@@ -32,7 +32,6 @@ chromium_only("passkey guest i18n", () => {
 
 	after(() => {
 		cy.login(USER, PW());
-		cy.visit_desk(USER);
 		cy.then(() => {
 			if (translationName) cy.call(CLEAR, { name: translationName });
 		});

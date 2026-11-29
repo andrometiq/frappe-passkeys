@@ -43,7 +43,6 @@ chromium_only("passkey conditional create — silent post-password enrollment", 
 
 	after(() => {
 		cy.login(USER, PW());
-		cy.visit_desk(USER);
 		cy.purge_server_passkeys(USER);
 		cy.disable_virtual_authenticator();
 		cy.clearCookies();

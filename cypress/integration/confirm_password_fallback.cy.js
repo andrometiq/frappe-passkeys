@@ -63,7 +63,6 @@ chromium_only("passkey action-confirmation — password fallback", () => {
 
 	after(() => {
 		cy.login(USER, PW());
-		cy.visit_desk(USER);
 		cy.purge_server_passkeys(FALLBACK_USER);
 		cy.delete_test_user(FALLBACK_USER);
 		cy.clearCookies();

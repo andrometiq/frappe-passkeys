@@ -33,7 +33,6 @@ chromium_only("passkey settings — banners + one-way-door dialog", () => {
 
 	after(() => {
 		cy.login(USER, PW());
-		cy.visit_desk(USER);
 		cy.setup_passkey_settings();
 		cy.disable_virtual_authenticator();
 		cy.clearCookies();

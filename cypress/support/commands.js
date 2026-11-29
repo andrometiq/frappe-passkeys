@@ -587,11 +587,13 @@ Cypress.Commands.add("confirm_setup", () => {
 	cy.login(USER, PW());
 });
 
+// A spec's cleanup needs only a System Manager session (cy.call heals a stale CSRF token). A desk
+// visit before it would skip the cleanup whenever the desk failed to load, and the left rows break
+// the next suite on the same site.
 Cypress.Commands.add("confirm_teardown", () => {
 	const USER = "Administrator";
 	const PW = () => Cypress.env("adminPassword") || "admin";
 	cy.login(USER, PW());
-	cy.visit_desk(USER);
 	cy.purge_server_passkeys(USER);
 	cy.disable_virtual_authenticator();
 	cy.clearCookies();

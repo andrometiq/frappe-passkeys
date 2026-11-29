@@ -57,7 +57,6 @@ chromium_only("passkey management — another user's User form", () => {
 
 	after(() => {
 		cy.login(ADMIN, PW());
-		cy.visit_desk(ADMIN);
 		cy.purge_server_passkeys(TARGET);
 		cy.delete_test_user(TARGET);
 		cy.disable_virtual_authenticator();

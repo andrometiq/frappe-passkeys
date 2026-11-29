@@ -53,7 +53,6 @@ chromium_only("password → passkey second factor", () => {
 
 	after(() => {
 		cy.login("Administrator", ADMIN_PW());
-		cy.visit_desk("Administrator");
 		cy.teardown_second_factor();
 		cy.delete_test_user(SF_USER);
 		cy.disable_virtual_authenticator();

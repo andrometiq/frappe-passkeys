@@ -23,7 +23,6 @@ chromium_only("passkey management — portal /passkeys", () => {
 
 	after(() => {
 		cy.login(USER, PW());
-		cy.visit_desk(USER);
 		cy.purge_server_passkeys(USER);
 		cy.disable_virtual_authenticator();
 		cy.clearCookies();

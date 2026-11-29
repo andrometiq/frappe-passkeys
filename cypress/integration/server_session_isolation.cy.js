@@ -134,8 +134,8 @@ describe("cy.call CSRF freshness", () => {
 		// Deterministic repro of the intermittent CI CSRFTokenError: cy.login mints a
 		// fresh jar session WITHOUT reloading the page, so the desk-cached
 		// window.frappe.csrf_token lags the jar's session and Frappe 400s the POST.
-		// manage_cards_portal's after() hook (login -> visit_desk -> purge) hits this
-		// ~1 run in 4. We load the desk like that hook does, then POISON the cached
+		// manage_cards_portal's after() hook (then login -> visit_desk -> purge) hit this
+		// ~1 run in 4. We load the desk like that hook did, then POISON the cached
 		// token so the mismatch fires on EVERY run; cy.call must re-fetch a
 		// jar-matching token and succeed. Without the fresh-CSRF retry this 400s.
 		cy.login(USER, PW());
