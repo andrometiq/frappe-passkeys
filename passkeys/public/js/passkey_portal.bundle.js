@@ -81,7 +81,7 @@
 		action.appendChild(el("strong", "", label));
 		body.appendChild(action);
 		body.appendChild(el("p", "passkey-confirm-lead", opts.action === "passkeys.manage"
-			? t("This sign-in hasn't been strongly verified recently. To manage your passkeys, confirm it's you below.")
+			? t("To keep your account safe, confirm it's you before changing your passkeys.")
 			: passwordOnly ? t("Enter your password to confirm this.") : t("Use your passkey to confirm this.")));
 		if (!context.summary.length) return;
 		var summary = el("div", "passkey-confirm-summary");

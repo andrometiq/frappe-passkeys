@@ -325,3 +325,17 @@ test("a confirm's lead is a sentence whatever the action's label", () => {
 	assert.match(html, /<p class="passkey-confirm-lead">Use your passkey to confirm this\.<\/p>/);
 	assert.doesNotMatch(html, /Confirm Release payment/, "the label is the heading above, not spliced into the lead");
 });
+
+test("the passkey-management confirm names the change in plain words", () => {
+	global.document = makeDoc();
+	const Dialog = makeDialogClass();
+	Object.defineProperty(globalThis, "navigator", { configurable: true, value: {}, writable: true });
+	global.window = { frappe: { passkeys_common: C, ui: { Dialog: Dialog } } };
+	delete require.cache[require.resolve("../../public/js/passkey_confirm.bundle.js")];
+	const ui = require("../../public/js/passkey_confirm.bundle.js").makeDialogUI();
+	ui.chooseMethod({ action: "passkeys.manage", canPassword: true });
+	const html = Dialog.instances[0].fields_dict.summary.$wrapper.html();
+	assert.match(html, /<strong>Change your passkeys<\/strong>/);
+	assert.match(html, /To keep your account safe, confirm it&#39;s you before changing your passkeys\./);
+	assert.doesNotMatch(html, /strongly verified/);
+});

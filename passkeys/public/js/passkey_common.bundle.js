@@ -682,7 +682,7 @@
 	}
 
 	var CONFIRM_ACTION_LABELS = {
-		"passkeys.manage": N_("Manage passkeys"),
+		"passkeys.manage": N_("Change your passkeys"),
 		"passkeys.set_passkey_only_login": N_("Change passkey-only sign-in"),
 	};
 

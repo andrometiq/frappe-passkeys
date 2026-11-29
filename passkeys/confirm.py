@@ -128,7 +128,7 @@ register_action(
 		bind_params=(),
 		allow_password_fallback=True,  # first-enrollment / passkey-less users
 		allow_sudo_window=True,
-		display_label="Manage passkeys",
+		display_label="Change your passkeys",
 	)
 )
 register_action(

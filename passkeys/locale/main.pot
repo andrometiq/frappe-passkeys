@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 09:18+0553\n"
-"PO-Revision-Date: 2026-11-29 09:18+0553\n"
+"POT-Creation-Date: 2026-11-29 09:20+0553\n"
+"PO-Revision-Date: 2026-11-29 09:20+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -479,6 +479,10 @@ msgstr ""
 
 #: passkeys/public/js/passkey_settings.js:160
 msgid "Change the RP ID?"
+msgstr ""
+
+#: passkeys/public/js/passkey_common.bundle.js:685
+msgid "Change your passkeys"
 msgstr ""
 
 #: passkeys/public/js/passkey_headless.bundle.js:268
@@ -1048,10 +1052,6 @@ msgstr ""
 
 #: passkeys/engine.py:146 passkeys/engine.py:148
 msgid "Malformed client data."
-msgstr ""
-
-#: passkeys/public/js/passkey_common.bundle.js:685
-msgid "Manage passkeys"
 msgstr ""
 
 #: passkeys/www/passkeys.html:31
@@ -2210,11 +2210,6 @@ msgstr ""
 msgid "This passkey was saved without a fingerprint, face or PIN check. Enter your account password once; after that, the passkey alone signs you in."
 msgstr ""
 
-#: passkeys/public/js/passkey_confirm.bundle.js:126
-#: passkeys/public/js/passkey_portal.bundle.js:84
-msgid "This sign-in hasn't been strongly verified recently. To manage your passkeys, confirm it's you below."
-msgstr ""
-
 #: passkeys/install.py:439
 msgid "This site has no encryption_key; a credential export cannot be authenticated."
 msgstr ""
@@ -2246,6 +2241,11 @@ msgstr ""
 #: passkeys/public/js/passkey_desk.bundle.js:186
 #: passkeys/public/js/passkey_manage_common.bundle.js:82
 msgid "This user has no passkeys."
+msgstr ""
+
+#: passkeys/public/js/passkey_confirm.bundle.js:126
+#: passkeys/public/js/passkey_portal.bundle.js:84
+msgid "To keep your account safe, confirm it's you before changing your passkeys."
 msgstr ""
 
 #: passkeys/public/js/passkey_manage_common.bundle.js:124

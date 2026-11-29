@@ -29,6 +29,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
+- The confirmation before changing your passkeys is headed "Change your passkeys" and says "To keep
+  your account safe, confirm it's you before changing your passkeys." instead of "This sign-in hasn't
+  been strongly verified recently". The action name `passkeys.manage` is unchanged.
 - The password step after a passkey sign-in is titled "One more step for this passkey" and says why it
   asks: the passkey was saved without a fingerprint, face or PIN check, and after this one password the
   passkey alone signs you in.

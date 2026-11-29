@@ -283,7 +283,7 @@ test("enforcementDecision: capable device shows the enforce variant; grace vs bl
 test("enforcementDecision: honors a non-default server grace budget verbatim (no hardcoded 3)", () => {
 	// The product-owner report was "grace is only three, always three". The client view-model
 	// must surface EXACTLY the grace the server computed — never a baked-in default of 3 — so
-	// the "N sign-ins left" copy is honest for any configured budget.
+	// the "skips left: N" copy is honest for any configured budget.
 	const d = M.enforcementDecision(
 		enfBoot({ enforcement: { grace_remaining: 5, grace_total: 5, blocking: false } }),
 		{ supported: true, uvpaa: true }

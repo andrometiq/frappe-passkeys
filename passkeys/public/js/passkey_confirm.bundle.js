@@ -123,7 +123,7 @@
 					var action = actionName(opts);
 					// The built-in management action explains why; others name the action.
 					var lead = opts.action === "passkeys.manage"
-						? t("This sign-in hasn't been strongly verified recently. To manage your passkeys, confirm it's you below.")
+						? t("To keep your account safe, confirm it's you before changing your passkeys.")
 						: t("Use your passkey to confirm this.");
 					var html = [
 						'<div class="passkey-confirm" role="group" aria-label="' + esc(t("Confirm this action with a passkey")) + '">',

@@ -106,7 +106,7 @@ test("extractGrant reads the message-wrapped {grant}", () => {
 
 test("confirmationActionContext humanizes actions and bounds safe server summaries", () => {
 	assert.deepStrictEqual(C.confirmationActionContext("passkeys.manage", null, null), {
-		label: "Manage passkeys", labelFromServer: false, summary: [],
+		label: "Change your passkeys", labelFromServer: false, summary: [],
 	});
 	const context = C.confirmationActionContext("custom.release_payment", "Release payment", {
 		Payment: "PAY-1",

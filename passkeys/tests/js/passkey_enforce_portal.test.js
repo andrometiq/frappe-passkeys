@@ -260,6 +260,17 @@ test("portal confirm: the passkey prompt's progress shows inside the dialog, not
 	assert.strictEqual(region().textContent, "", "done leaves nothing stale on the page");
 });
 
+test("portal confirm: the passkey-management confirm names the change in plain words", async () => {
+	global.document = makeDoc();
+	const ui = mod.makeConfirmUI();
+	const choice = ui.chooseMethod({ action: "passkeys.manage", canPassword: true });
+	assert.ok(findNode(global.document.body, (n) => n.tagName === "STRONG" && n.textContent === "Change your passkeys"));
+	assert.strictEqual(findNode(global.document.body, (n) => n.className === "passkey-confirm-lead").textContent,
+		"To keep your account safe, confirm it's you before changing your passkeys.");
+	choice.catch(() => {});
+	pressEscape();
+});
+
 test("portal confirm: direct password route opens and Esc rejects instead of hanging", async () => {
 	global.document = makeDoc();
 	const ui = mod.makeConfirmUI();
