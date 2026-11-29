@@ -19,8 +19,6 @@ authentication-critical dependency requires the full resolver and ceremony matri
 Each branch's `pyproject.toml` declares its Frappe range (`version-15`: `>=15.108.0,<16.0.0`;
 `version-16`: `>=16.18.3,<17.0.0`). Bench only warns about that range, so installing refuses a
 Frappe below the floor of its line. CI runs against a reviewed, pinned Frappe commit for each line.
-A daily workflow runs the `develop` branch, where every change lands first, against the moving
-Frappe version-15 and version-16 tips and fails when an upstream change breaks a suite.
 
 ## Install
 

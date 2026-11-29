@@ -225,6 +225,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Maintenance
 
+- A server test now keeps the Frappe floors in the docs, and each release commit's Frappe range,
+  equal to the ones install enforces.
 - A server test now checks that a `@passkey_protected` action that fails still spends its grant:
   one passkey gesture is one attempt.
 - Server tests now check that the passkey-setup step and the OTP fallback refuse a request

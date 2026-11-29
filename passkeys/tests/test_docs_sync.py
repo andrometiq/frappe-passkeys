@@ -4,7 +4,8 @@
 """The reference docs keep up with the code: every Passkey Settings field a user can set has a
 row in docs/configuration.md, every typed wire error is in the error contract of
 docs/rest-api.md, the risk-events table of docs/operations.md lists exactly the Activity Log
-events the app writes, and docs/llms.txt links every page."""
+events the app writes, docs/llms.txt links every page, and the Frappe floors the docs and
+pyproject.toml state are the ones install enforces."""
 
 import inspect
 import re
@@ -13,7 +14,7 @@ from pathlib import Path
 import frappe
 from frappe.model import display_fieldtypes
 
-from passkeys import errors, notifications, session
+from passkeys import __version__, errors, install, notifications, session
 from passkeys.tests.compat import IntegrationTestCase
 
 DOCS = Path(frappe.get_app_path("passkeys")).parent / "docs"
@@ -89,6 +90,29 @@ class DocsSyncTest(IntegrationTestCase):
 		)
 		pages = {page.name for page in DOCS.glob("*.md")} - {"README.md"}
 		self.assertEqual(sorted(pages - linked), [], "docs/*.md pages missing from llms.txt")
+
+	def test_documented_frappe_floors_match_the_install_check(self):
+		root = DOCS.parent
+		floors = {major: ".".join(map(str, floor)) for major, floor in install.FRAPPE_VERSION_FLOORS.items()}
+		for major, version in floors.items():
+			for page, text in (
+				("README.md", f"v{version} and newer"),
+				("RELEASES.md", f"v{version} and newer"),
+				("docs/install.md", f"v{version} and newer"),
+				("docs/install.md", f">={version},<{major + 1}.0.0"),
+				("CONTRIBUTING.md", f">={version},<{major + 1}.0.0"),
+			):
+				with self.subTest(page=page, text=text):
+					self.assertIn(text, (root / page).read_text())
+		major = int(__version__.split(".")[0])
+		line_range = (
+			f'">={floors[major]},<{major + 1}.0.0"' if major in floors else f'">={floors[min(floors)]},'
+		)
+		self.assertIn(
+			f"frappe = {line_range}",
+			(root / "pyproject.toml").read_text(),
+			"a release commit narrows pyproject's Frappe range to its own line; develop starts at the lowest floor",
+		)
 
 
 def _section(path: Path, heading: str) -> str:
