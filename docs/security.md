@@ -286,7 +286,9 @@ protections only, to avoid an account-lockout denial of service.
 only stable identity before a session exists, in an app counter (an IPv6 address by its /64),
 with core's own `@rate_limit` kept as a second layer. The app counter makes each limit count the
 same on every supported Frappe line.
-A forwarded `IP:port` counts as the IP. Every authenticated endpoint instead uses a **per-user** app
+A forwarded `IP:port` counts as the IP. The address is the first `X-Forwarded-For` entry, so these
+limits are only as good as the proxy that sets it (see [What the app trusts](#what-the-app-trusts)).
+Every authenticated endpoint instead uses a **per-user** app
 counter (a session-user-keyed cache token), because core's IP keying would 429 a
 whole NAT'd office off one busy user and can't attribute abuse to an account. A
 guest ceremony can never reach the per-user endpoints, so the two classes don't
@@ -408,6 +410,15 @@ real sign-in gets a random session id.
   edge is the operator's responsibility; a settings save refuses plain HTTP origins, except
   localhost in developer mode, whenever a mode is on or the RP settings change. Runtime
   operational status is not an HTTPS health check.
+- **The proxy next to Frappe sets the client address.** Every guest rate limit, the app's and
+  core's, counts `frappe.local.request_ip`, which Frappe takes from the first `X-Forwarded-For`
+  entry. Bench's own nginx replaces that header with the connecting address (`$remote_addr`),
+  which is right when that nginx faces the internet. With another proxy or load balancer in front,
+  make the proxy next to Frappe send the real client address as the only `X-Forwarded-For` value.
+  A proxy that appends to the header lets each request choose the address it is counted under. One
+  that sends only its own address puts every visitor under one limit: ten `verify_login` calls a
+  minute from anyone then hold off every passkey sign-in on the site. Per-user limits are
+  unaffected.
 - **No untrusted content is served within the RP ID's scope.** A passkey is
   scoped to the RP ID; hosting attacker-controlled content on a subdomain within
   that scope is a deployment concern the app cannot enforce.

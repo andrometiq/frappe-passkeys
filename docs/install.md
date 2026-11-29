@@ -97,6 +97,9 @@ deployment:
     a permanent browser `SecurityError`, so the settings validator refuses it.
   - Serving the same site under multiple unrelated domains needs Related Origin
     Requests, which this version does not implement.
+  - Pass the real client address as the only `X-Forwarded-For` value, as bench's own nginx does.
+    Guest passkey endpoints are limited per client address, taken from that header; see
+    [What the app trusts](security.md#what-the-app-trusts).
 
 If a request arrives on a host that is not among the configured origins, the
 begin ceremony fails closed, writes a structured log line
