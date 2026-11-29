@@ -507,7 +507,7 @@ test("portal: after a QR sign-in the banner offers Add a passkey to this device,
 	}
 });
 
-test("portal cards: a list request that can't reach the server says so", async () => {
+test("portal cards: a list request that can't reach the server says so, as an alert", async () => {
 	global.fetch = (url, opts) => String(url).includes(M.MANAGE_METHODS.list) ? Promise.reject(new TypeError("Failed to fetch")) : normalFetch(url, opts);
 	try {
 		global.document = bannerDoc();
@@ -517,6 +517,7 @@ test("portal cards: a list request that can't reach the server says so", async (
 		const error = findNode(root, (n) => (n.className || "").includes("passkey-cards-error"));
 		assert.ok(error, "the failure replaces the loading line");
 		assert.strictEqual(error.textContent, "Couldn't load your passkeys.");
+		assert.strictEqual(error.getAttribute("role"), "alert", "screen readers hear it");
 	} finally { global.fetch = normalFetch; C.detectCapabilities = detectCapabilities; delete frappeObj.boot; }
 });
 

@@ -499,14 +499,16 @@ test("desk impersonation: the cards are read-only", async () => {
 
 const ONE_CARD = { site_rp_id: "example.com", credentials: [{ name: "WC-1", label: "Phone", enabled: 1, stale: false, usable: true }], passkey_only_login: 0 };
 
-test("desk cards: a list request that can't reach the server says so", async () => {
+test("desk cards: a list request that can't reach the server says so, as an alert", async () => {
 	global.fetch = (url, opts) => String(url).includes(M.MANAGE_METHODS.list) ? Promise.reject(new TypeError("Failed to fetch")) : normalFetch(url, opts);
 	frappeObj.boot = { passkeys: { enabled: true } };
 	try {
 		const root = fakeEl("div");
 		root.classList = { add() {} };
 		await frappeObj.passkeys.manage.renderCards(root, { root });
-		assert.strictEqual(byClassName(root, "passkey-cards-error").textContent, "Couldn't load your passkeys.");
+		const error = byClassName(root, "passkey-cards-error");
+		assert.strictEqual(error.textContent, "Couldn't load your passkeys.");
+		assert.strictEqual(error.getAttribute("role"), "alert", "screen readers hear it");
 	} finally { global.fetch = normalFetch; delete frappeObj.boot; }
 });
 

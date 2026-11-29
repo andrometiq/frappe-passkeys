@@ -223,7 +223,10 @@
 		return Promise.all([post(METHODS.list, {}).catch(function () { return { ok: false }; }), M.loadAaguidMap()]).then(function (r) {
 			mountRoot.innerHTML = "";
 			var res = r[0];
-			if (!res.ok) { mountRoot.appendChild(el("div", "passkey-cards-error", t("Couldn't load your passkeys."))); return; }
+			if (!res.ok) {
+				mountRoot.appendChild(el("div", "passkey-cards-error", t("Couldn't load your passkeys."))).setAttribute("role", "alert");
+				return;
+			}
 			var payload = C.unwrapMessage(res.body) || {};
 			if (M.isImpersonated(window.frappe.boot && window.frappe.boot.passkeys)) {
 				mountRoot.appendChild(M.impersonatedView(payload.credentials || [], r[1]));

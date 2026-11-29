@@ -76,7 +76,7 @@
 			container.innerHTML = "";
 			var res = r[0];
 			if (!res.ok) {
-				container.appendChild(el("div", "passkey-cards-error", t("Couldn't load your passkeys.")));
+				container.appendChild(el("div", "passkey-cards-error", t("Couldn't load your passkeys."))).setAttribute("role", "alert");
 				return;
 			}
 			var payload = unwrap(res.body);

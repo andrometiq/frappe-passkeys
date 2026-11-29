@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 07:57+0553\n"
-"PO-Revision-Date: 2026-11-29 07:57+0553\n"
+"POT-Creation-Date: 2026-11-29 07:59+0553\n"
+"PO-Revision-Date: 2026-11-29 07:59+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -380,9 +380,9 @@ msgstr ""
 
 #: passkeys/public/js/passkey_login.bundle.js:767
 #: passkeys/public/js/passkey_portal.bundle.js:123
-#: passkeys/public/js/passkey_portal.bundle.js:262
-#: passkeys/public/js/passkey_portal.bundle.js:284
-#: passkeys/public/js/passkey_portal.bundle.js:304
+#: passkeys/public/js/passkey_portal.bundle.js:265
+#: passkeys/public/js/passkey_portal.bundle.js:287
+#: passkeys/public/js/passkey_portal.bundle.js:307
 msgid "Cancel"
 msgstr ""
 
@@ -574,8 +574,8 @@ msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:129
 #: passkeys/public/js/passkey_desk.bundle.js:155
-#: passkeys/public/js/passkey_portal.bundle.js:254
-#: passkeys/public/js/passkey_portal.bundle.js:295
+#: passkeys/public/js/passkey_portal.bundle.js:257
+#: passkeys/public/js/passkey_portal.bundle.js:298
 msgid "Confirming it's you…"
 msgstr ""
 
@@ -601,7 +601,7 @@ msgid "Couldn't change passwordless login"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:160
-#: passkeys/public/js/passkey_portal.bundle.js:259
+#: passkeys/public/js/passkey_portal.bundle.js:262
 msgid "Couldn't change passwordless login."
 msgstr ""
 
@@ -612,7 +612,7 @@ msgstr ""
 #: passkeys/public/js/passkey_desk.bundle.js:79
 #: passkeys/public/js/passkey_headless.bundle.js:232
 #: passkeys/public/js/passkey_headless.bundle.js:233
-#: passkeys/public/js/passkey_portal.bundle.js:226
+#: passkeys/public/js/passkey_portal.bundle.js:227
 msgid "Couldn't load your passkeys."
 msgstr ""
 
@@ -637,7 +637,7 @@ msgid "Couldn't remove passkey"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:136
-#: passkeys/public/js/passkey_portal.bundle.js:301
+#: passkeys/public/js/passkey_portal.bundle.js:304
 msgid "Couldn't remove the passkey."
 msgstr ""
 
@@ -648,7 +648,7 @@ msgstr ""
 #: passkeys/public/js/passkey_desk.bundle.js:113
 #: passkeys/public/js/passkey_headless.bundle.js:239
 #: passkeys/public/js/passkey_headless.bundle.js:240
-#: passkeys/public/js/passkey_portal.bundle.js:281
+#: passkeys/public/js/passkey_portal.bundle.js:284
 msgid "Couldn't rename the passkey."
 msgstr ""
 
@@ -865,7 +865,7 @@ msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:169
 #: passkeys/public/js/passkey_desk.bundle.js:454
-#: passkeys/public/js/passkey_portal.bundle.js:318
+#: passkeys/public/js/passkey_portal.bundle.js:321
 msgid "Follow your device's prompt to add a passkey…"
 msgstr ""
 
@@ -1299,7 +1299,7 @@ msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:171
 #: passkeys/public/js/passkey_desk.bundle.js:456
-#: passkeys/public/js/passkey_portal.bundle.js:320
+#: passkeys/public/js/passkey_portal.bundle.js:323
 msgid "Passkey added."
 msgstr ""
 
@@ -1414,7 +1414,7 @@ msgid "Passkey registration could not be verified."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:132
-#: passkeys/public/js/passkey_portal.bundle.js:297
+#: passkeys/public/js/passkey_portal.bundle.js:300
 msgid "Passkey removed."
 msgstr ""
 
@@ -1424,7 +1424,7 @@ msgid "Passkey removed: {0}"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:111
-#: passkeys/public/js/passkey_portal.bundle.js:278
+#: passkeys/public/js/passkey_portal.bundle.js:281
 msgid "Passkey renamed."
 msgstr ""
 
@@ -1590,7 +1590,7 @@ msgid "Password login is disabled site-wide, so passkey second factor can never 
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:147
-#: passkeys/public/js/passkey_portal.bundle.js:251
+#: passkeys/public/js/passkey_portal.bundle.js:254
 msgid "Password login will be allowed for your account again."
 msgstr ""
 
@@ -1617,12 +1617,12 @@ msgid "Passwordless first-factor login with a passkey (and the login page UI)"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:157
-#: passkeys/public/js/passkey_portal.bundle.js:256
+#: passkeys/public/js/passkey_portal.bundle.js:259
 msgid "Passwordless login is off."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:157
-#: passkeys/public/js/passkey_portal.bundle.js:256
+#: passkeys/public/js/passkey_portal.bundle.js:259
 msgid "Passwordless login is on."
 msgstr ""
 
@@ -1694,7 +1694,7 @@ msgid "Reject logins on a signature-counter regression instead of logging and fl
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:293
-#: passkeys/public/js/passkey_portal.bundle.js:238
+#: passkeys/public/js/passkey_portal.bundle.js:241
 msgid "Reload"
 msgstr ""
 
@@ -1752,7 +1752,7 @@ msgid "Removing a passkey needs a confirmation engine. See docs/custom-ui.md."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:106
-#: passkeys/public/js/passkey_portal.bundle.js:267
+#: passkeys/public/js/passkey_portal.bundle.js:270
 msgid "Rename passkey"
 msgstr ""
 
@@ -1761,7 +1761,7 @@ msgstr ""
 msgid "Rename passkey {0}"
 msgstr ""
 
-#: passkeys/public/js/passkey_portal.bundle.js:276
+#: passkeys/public/js/passkey_portal.bundle.js:279
 msgid "Renaming passkey…"
 msgstr ""
 
@@ -1820,7 +1820,7 @@ msgid "SHA-256 signing-certificate fingerprint(s) for assetlinks.json, one per l
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:108
-#: passkeys/public/js/passkey_portal.bundle.js:274
+#: passkeys/public/js/passkey_portal.bundle.js:277
 msgid "Save"
 msgstr ""
 
@@ -2082,7 +2082,7 @@ msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:48
 #: passkeys/public/js/passkey_headless.bundle.js:221
-#: passkeys/public/js/passkey_portal.bundle.js:314
+#: passkeys/public/js/passkey_portal.bundle.js:317
 msgid "This browser can't create passkeys."
 msgstr ""
 
@@ -2225,12 +2225,12 @@ msgid "Turn off password sign-in for your account. Needs at least two passkeys s
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:152
-#: passkeys/public/js/passkey_portal.bundle.js:252
+#: passkeys/public/js/passkey_portal.bundle.js:255
 msgid "Turn off passwordless login"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:149
-#: passkeys/public/js/passkey_portal.bundle.js:248
+#: passkeys/public/js/passkey_portal.bundle.js:251
 msgid "Turn off passwordless login?"
 msgstr ""
 
@@ -2251,12 +2251,12 @@ msgid "Turn on 'Login with Passkey' or 'Passkey as Second Factor' above to start
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:152
-#: passkeys/public/js/passkey_portal.bundle.js:252
+#: passkeys/public/js/passkey_portal.bundle.js:255
 msgid "Turn on passwordless login"
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:149
-#: passkeys/public/js/passkey_portal.bundle.js:248
+#: passkeys/public/js/passkey_portal.bundle.js:251
 msgid "Turn on passwordless login?"
 msgstr ""
 
@@ -2265,7 +2265,7 @@ msgid "Turning off change notifications removes the main safeguard against a hij
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:146
-#: passkeys/public/js/passkey_portal.bundle.js:250
+#: passkeys/public/js/passkey_portal.bundle.js:253
 msgid "Turning on passwordless login means you will not be able to log in with a password — only a passkey. Keep at least two passkeys so a lost device never locks you out."
 msgstr ""
 
