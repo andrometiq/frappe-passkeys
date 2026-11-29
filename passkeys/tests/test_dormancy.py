@@ -11,14 +11,18 @@ advisory fires exactly once. Nativeness is faked exactly as the install battery
 does (``test_install.py``): patch ``passkeys.install.is_core_native`` — the single
 switch every guard reads through ``install.dormant``."""
 
+import importlib
+import inspect
+import json
+import pkgutil
+from pathlib import Path
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import cint
+from frappe.utils import cint, set_request
 
-import passkeys.confirm as confirm
-from passkeys import auth_hooks, boot, errors, install, passkey, session, state, well_known
-from passkeys.api import credentials, registration
+import passkeys
+from passkeys import auth_hooks, boot, install, passkey, session, state
 from passkeys.errors import PasskeyServedByCore
 from passkeys.shims import login_page, portal_nudge
 from passkeys.tests.compat import (
@@ -52,8 +56,25 @@ def _seed_advisory_flag():
 
 
 # ===========================================================================
-# (a) every whitelisted endpoint 417s — one representative from EACH module
+# (a) every whitelisted endpoint 417s — a walk over all of them
 # ===========================================================================
+
+SNAPSHOT = Path(passkeys.__file__).parent / "tests" / "public_api.json"
+
+
+def get_app_endpoints() -> list:
+	"""Every whitelisted function the app ships; the test helpers are excluded."""
+	for module in pkgutil.walk_packages(passkeys.__path__, "passkeys."):
+		if not module.name.startswith("passkeys.tests"):
+			importlib.import_module(module.name)
+	return sorted(
+		(
+			fn
+			for fn in frappe.whitelisted
+			if fn.__module__.startswith("passkeys.") and not fn.__module__.startswith("passkeys.tests")
+		),
+		key=lambda fn: f"{fn.__module__}.{fn.__qualname__}",
+	)
 
 
 class DormantEndpointsTest(IntegrationTestCase):
@@ -62,6 +83,7 @@ class DormantEndpointsTest(IntegrationTestCase):
 		_seed_advisory_flag()
 		self.addCleanup(frappe.cache.delete_value, install._DORMANT_ADVISORY_KEY)
 		self.addCleanup(frappe.set_user, "Administrator")
+		self.addCleanup(set_request, method="POST", path="/")
 
 	def _assert_417(self, fn, *args, **kwargs):
 		with _core_native():
@@ -69,73 +91,18 @@ class DormantEndpointsTest(IntegrationTestCase):
 				fn(*args, **kwargs)
 		self.assertEqual(ctx.exception.http_status_code, 417)
 
-	# passkey.py — login / 2FA / uv-setup / signal / nudge / translations legs
-	def test_login_leg_refused(self):
-		self._assert_417(passkey.begin_login)
-
-	def test_verify_login_leg_refused(self):
-		self._assert_417(passkey.verify_login, "state", {"id": "x"})
-
-	def test_second_factor_leg_refused(self):
-		self._assert_417(passkey.login_with_password, "user@example.com", "pw")
-
-	def test_verify_second_factor_refused(self):
-		self._assert_417(passkey.verify_second_factor, "state", {"id": "x"})
-
-	def test_fallback_to_otp_refused(self):
-		self._assert_417(passkey.fallback_to_otp, "state")
-
-	def test_uv_setup_refused(self):
-		self._assert_417(passkey.complete_uv_setup, "setup", "pw")
-
-	def test_signal_data_refused(self):
-		self._assert_417(passkey.get_signal_data)
-
-	def test_record_nudge_refused(self):
-		self._assert_417(passkey.record_nudge, "shown")
-
-	def test_translations_refused(self):
-		self._assert_417(passkey.get_app_translations)
-
-	# api/registration.py
-	def test_begin_registration_refused(self):
-		self._assert_417(registration.begin_registration)
-
-	def test_verify_registration_refused(self):
-		self._assert_417(registration.verify_registration, "state", {"id": "x"})
-
-	# api/credentials.py — list / rename / delete / passkey-only switch
-	def test_credentials_list_refused(self):
-		self._assert_417(credentials.list_credentials)
-
-	def test_credentials_rename_refused(self):
-		self._assert_417(credentials.rename_credential, "name", "label")
-
-	def test_credentials_delete_refused(self):
-		self._assert_417(credentials.delete_credential, "name")
-
-	def test_set_passkey_only_login_refused(self):
-		self._assert_417(credentials.set_passkey_only_login, 1)
-
-	# confirm.py — the action-signing surface (already guarded; pinned here)
-	def test_confirm_begin_refused(self):
-		self._assert_417(confirm.begin_confirmation, "act")
-
-	def test_confirm_verify_refused(self):
-		self._assert_417(confirm.verify_confirmation, "state", {"id": "x"})
-
-	def test_confirm_reauth_password_refused(self):
-		self._assert_417(confirm.reauth_password, "pw")
-
-	# well_known.py — the well-known documents
-	def test_assetlinks_refused(self):
-		self._assert_417(well_known.assetlinks)
-
-	def test_apple_app_site_association_refused(self):
-		self._assert_417(well_known.apple_app_site_association)
-
-	def test_passkey_endpoints_refused(self):
-		self._assert_417(well_known.passkey_endpoints)
+	def test_every_app_endpoint_refuses_with_417_when_core_serves_passkeys(self):
+		endpoints = get_app_endpoints()
+		paths = {f"{fn.__module__}.{fn.__qualname__}" for fn in endpoints}
+		# not vacuous: every public endpoint is in the walk
+		self.assertLessEqual(set(json.loads(SNAPSHOT.read_text())["endpoints"]), paths)
+		for fn in endpoints:
+			with self.subTest(endpoint=f"{fn.__module__}.{fn.__qualname__}"):
+				set_request(method="POST", path=f"/api/method/{fn.__module__}.{fn.__name__}")
+				frappe.local.request_ip = frappe.generate_hash(length=12)  # a fresh limiter identity per row
+				frappe.local.form_dict = frappe._dict()
+				required = [p for p in inspect.signature(fn).parameters.values() if p.default is p.empty]
+				self._assert_417(fn, *["x"] * len(required))
 
 
 # ===========================================================================

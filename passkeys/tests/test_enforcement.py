@@ -12,7 +12,7 @@ import frappe
 from frappe.utils import add_to_date, cint, get_datetime, now_datetime, nowdate
 
 from passkeys import boot, enforcement_admin, notifications, passkey, state
-from passkeys.errors import ImpersonatedSessionRefused, PasskeyServedByCore
+from passkeys.errors import ImpersonatedSessionRefused
 from passkeys.install import DEFAULTS_PARENT
 from passkeys.passkeys.doctype.passkey_settings import passkey_settings
 from passkeys.tests.committed_state import delete_fixture
@@ -695,16 +695,6 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		with patch.object(boot, "count_users_to_enroll", return_value=0) as count:
 			passkey_settings.count_enforcement_draft(json.dumps(largest))
 		count.assert_called_once()
-
-	def test_preview_endpoints_refuse_when_core_serves_passkeys(self):
-		sign_in("Administrator")
-		with patch("passkeys.install.is_core_native", return_value=True):
-			for endpoint, args in (
-				(passkey_settings.get_settings_context, ()),
-				(passkey_settings.count_enforcement_draft, (json.dumps(self._draft()),)),
-			):
-				with self.subTest(endpoint=endpoint.__name__), self.assertRaises(PasskeyServedByCore):
-					endpoint(*args)
 
 	# ---- the set query agrees with the per-user rule -----------------
 
