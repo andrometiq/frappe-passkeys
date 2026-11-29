@@ -116,6 +116,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   a new RP ID's scope), or written straight to the database (a wildcard, a path, plain `http://` on
   another host), is left out of the origins a ceremony accepts, instead of being trusted as typed.
   The site's own `host_name` origin is trusted as before. A save names a refused line as it was typed.
+  A Trusted App Origins line a save refuses (anything but `android:apk-key-hash:<hash>`, such as a web
+  address written straight to the database) is left out of that list too.
 - **Passkey RP ID** must be a host name, by the same rule as a Passkey Origins host. A value with
   markup characters (`& < > " '`), a wildcard, an empty label or an IP address other than
   `127.0.0.1` is refused when it is entered, also with both login modes off, and the refusal no

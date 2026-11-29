@@ -279,10 +279,10 @@ def app_origins(settings) -> list[str]:
 
 
 def resolve_expected_origins(settings, rp_id: str) -> list[str]:
-	"""The engine's ``expected_origin`` allowlist: the web origins plus the Trusted App
-	Origins."""
+	"""The engine's ``expected_origin`` allowlist: the web origins plus each Trusted App Origin
+	a save would accept."""
 	origins = resolve_origins(settings, rp_id)
-	for origin in app_origins(settings):
+	for origin in valid_app_origins(settings):
 		if origin not in origins:
 			origins.append(origin)
 	return origins

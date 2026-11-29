@@ -35,8 +35,9 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 
 	def test_the_ceremony_trusts_a_stored_origin_only_when_a_save_would_accept_it(self):
 		"""A line saved before a config change made it invalid, or written straight to the database,
-		never reaches the engine's allow-list."""
+		never reaches the engine's allow-list; nor does a Trusted App Origins line a save refuses."""
 		app = "android:apk-key-hash:" + "a" * 43
+		apps = f"{app}\nhttps://evil.example.com\nandroid:apk-key-hash:short"
 		refused = (
 			"https://evil.test\nhttps://*.example.com\nhttps://example.com/path\nhttp://login.example.com"
 		)
@@ -47,7 +48,7 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 			("localhost", local, 1, ["https://localhost", "http://localhost:8000"]),
 		):
 			with self.subTest(rp_id=rp_id, developer_mode=developer_mode):
-				settings = frappe._dict(passkey_origins=origins, passkey_app_origins=app)
+				settings = frappe._dict(passkey_origins=origins, passkey_app_origins=apps)
 				with patch.dict(frappe.conf, {"host_name": "", "developer_mode": developer_mode}):
 					self.assertEqual(policy.resolve_expected_origins(settings, rp_id), [*expected, app])
 
