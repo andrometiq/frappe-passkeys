@@ -57,8 +57,8 @@ def rp_id_change_impact(rp_id, passkey_origins=None, passkey_app_origins=None) -
 		if value is not None:
 			candidate[field] = value
 	resolved = policy.resolve_rp_id(candidate)
-	for line in (candidate.get("passkey_origins") or "").splitlines():
-		if line.strip() and (error := policy.origin_error(line.strip(), resolved)):
+	for line in policy.origin_lines(candidate):
+		if error := policy.origin_error(line, resolved):
 			frappe.throw(error, frappe.ValidationError)
 	policy.validate_app_origins(candidate)
 	current = policy.get_site_rp_id(settings)

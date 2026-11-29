@@ -41,7 +41,9 @@ node --test passkeys/tests/js/*.test.js            # dependency-free client-logi
 ```
 
 The Quickstart spec opens the site at `http://localhost:<port>`, so the bench must serve the test
-site for any host name: run `bench use <site>` before `bench start`.
+site for any host name: run `bench use <site>` before `bench start`. Set the test site's `host_name`
+to the address Cypress opens (CI uses `http://test_site:8000`): an `http://` origin is trusted only
+as the site's own `host_name` origin, or as `http://localhost` under `developer_mode`.
 
 The server wrapper compares committed settings and test fixtures with the site's baseline before
 the run and names any changes. It checks cleanup even when tests fail and preserves the suite's
@@ -84,8 +86,9 @@ invariants keep it safe:
 
 - **It adds no skip-verification path.** Nothing touches `engine.py`; the authenticator emits
   spec-valid payloads that pass the *unmodified* verifier, so a tampered assertion is still rejected.
-- **It relaxes only the enable-time HTTPS validator** (an `http://*.localhost` origin is accepted for
-  a local bench); the ceremony-time `expected_origin` check the verifier enforces is fully intact.
+- **It skips only the save checks.** A ceremony still trusts a stored origin only when a save would
+  accept it (HTTPS, or `http://localhost` under `developer_mode`), plus the site's own `host_name`
+  origin; the ceremony-time `expected_origin` check the verifier enforces is fully intact.
 
 **Only on a local or CI bench.** A passkey enrolled through `fake_webauthn.enroll` uses a key
 anyone can derive from this repo's seeds. The Cypress helpers are a separate module,

@@ -13,13 +13,12 @@ bodies that expose nothing (see their docstrings and
 
 These are the app's **test scaffolding only** — they fold away with the
 ``shims/`` on the core merge. They set Passkey Settings values **directly**
-(``set_single_value``) rather than through ``Passkey Settings.validate``: the
-enable-time validator refuses an ``http://`` origin unless developer mode is on,
-but the runtime login path (``resolve_origins`` + the library's
-``expected_origin`` check) accepts whatever origin list is stored — so a
-``*.localhost`` UI-test bench works without threading developer-mode through the
-DocType validator. ``webauthn`` is never imported here (hook-path
-discipline is not at stake, but the parity is cheap)."""
+(``set_single_value``) rather than through ``Passkey Settings.validate``, so a spec
+needs no form save. The runtime login path (``resolve_origins`` + the library's
+``expected_origin`` check) still trusts a stored origin only when a save would
+accept it; an ``http://`` UI-test site is trusted through its ``host_name``, which
+``bench run-ui-tests`` also uses as the base URL. ``webauthn`` is never imported here
+(hook-path discipline is not at stake, but the parity is cheap)."""
 
 import functools
 import hashlib
@@ -75,8 +74,8 @@ def configure_login(
 	passkey_as_second_factor: int = 0,
 ) -> dict:
 	"""Point Passkey Settings at the UI-test site's RP ID + origin and toggle the
-	login modes. Values are written directly so the ``http://*.localhost`` origin
-	is accepted regardless of the enable-time HTTPS validator (see module docstring).
+	login modes. Values are written directly, skipping the form's save checks (see
+	module docstring).
 	Enrollment starts neutral (nobody required, no nudge) so the default System
 	Manager gate does not cover Desk; the nudge specs opt in via :func:`configure_nudge`."""
 	_guard()

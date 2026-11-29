@@ -108,6 +108,11 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   counts as the address, so a new port per connection no longer starts a fresh guest limit.
 - The per-login-name counter's cache key is a fixed-length hash of the address and the name, so a long
   forwarded address can't make each sign-in try write a key kilobytes long.
+- A sign-in trusts a Passkey Origins line only when a save would accept it now. A line saved before
+  a config change made it invalid (`http://localhost` once `developer_mode` is off, an origin outside
+  a new RP ID's scope), or written straight to the database (a wildcard, a path, plain `http://` on
+  another host), is left out of the origins a ceremony accepts, instead of being trusted as typed.
+  The site's own `host_name` origin is trusted as before. A save names a refused line as it was typed.
 - **Passkey RP ID** accepts only letters, digits, hyphens and dots. A value with markup characters
   (`& < > " '`), an underscore, an empty label or a trailing dot is refused when it is entered, and
   the refusal no longer repeats the value. Write an international domain in its `xn--` form. The

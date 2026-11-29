@@ -20,7 +20,7 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 			for origins, apps, expected in (
 				("", "", None),
 				("https://example.com", "", "example.com"),
-				("http://example.com", "", "example.com"),
+				("http://example.com", "", None),
 				("https://outside.test", "", None),
 				("https://[broken", "", None),
 				("https://example.com/path", "", None),
@@ -32,6 +32,30 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 						passkey_rp_id=" Example.COM ", passkey_origins=origins, passkey_app_origins=apps
 					)
 					self.assertEqual(policy.get_site_rp_id(settings), expected)
+
+	def test_the_ceremony_trusts_a_stored_origin_only_when_a_save_would_accept_it(self):
+		"""A line saved before a config change made it invalid, or written straight to the database,
+		never reaches the engine's allow-list."""
+		app = "android:apk-key-hash:" + "a" * 43
+		refused = (
+			"https://evil.test\nhttps://*.example.com\nhttps://example.com/path\nhttp://login.example.com"
+		)
+		local = "https://localhost\nhttp://localhost:8000"
+		for rp_id, origins, developer_mode, expected in (
+			("example.com", f"https://login.example.com\n{refused}", 1, ["https://login.example.com"]),
+			("localhost", local, 0, ["https://localhost"]),
+			("localhost", local, 1, ["https://localhost", "http://localhost:8000"]),
+		):
+			with self.subTest(rp_id=rp_id, developer_mode=developer_mode):
+				settings = frappe._dict(passkey_origins=origins, passkey_app_origins=app)
+				with patch.dict(frappe.conf, {"host_name": "", "developer_mode": developer_mode}):
+					self.assertEqual(policy.resolve_expected_origins(settings, rp_id), [*expected, app])
+
+	def test_a_refused_origin_is_named_as_it_was_typed(self):
+		settings = frappe._dict(passkey_origins="https://login.example.com\nHTTPS://Evil.TEST:443")
+		with patch.dict(frappe.conf, {"host_name": ""}), self.assertRaises(frappe.ValidationError) as refused:
+			policy.validate_origins(settings, "example.com")
+		self.assertIn("HTTPS://Evil.TEST:443 cannot use RP ID", str(refused.exception))
 
 	def test_blank_rp_uses_exact_configured_host(self):
 		with patch.dict(frappe.conf, {"host_name": "https://erp.example.com"}):

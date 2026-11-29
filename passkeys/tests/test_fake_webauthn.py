@@ -6,7 +6,7 @@
 Proves the fake-service round-trip runs through the REAL verify paths (a full
 register → login → delete without a browser), that verification is genuinely on
 (a tampered assertion is rejected — there is no skip-verification door), and that
-the guard + the enable-time HTTPS relaxation behave exactly as the security musts
+the guard + the direct settings write behave exactly as the security musts
 require."""
 
 from contextlib import contextmanager
@@ -16,7 +16,7 @@ import frappe
 from frappe.auth import CookieManager
 from frappe.utils import set_request
 
-from passkeys import engine, passkey, state
+from passkeys import engine, passkey, policy, state
 from passkeys.tests import fake_webauthn, ui_test_helpers
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import IntegrationTestCase, bust_system_settings_cache, flush_settings_cache
@@ -145,12 +145,12 @@ class FakeWebAuthnTestModeTest(IntegrationTestCase):
 		# no session was minted — verification genuinely gated the login
 		self.assertEqual(frappe.session.user, "Guest")
 
-	# ---- must #4: only the ENABLE-TIME https validator is relaxed ------------
+	# ---- must #4: the direct write skips the save checks, not the ceremony's --
 
-	def test_enable_relaxes_only_the_enable_time_https_validator(self):
+	def test_a_direct_write_cannot_widen_the_origins_a_ceremony_trusts(self):
 		"""``enable`` stores an ``http://*.localhost`` origin a normal ``.save()`` would
-		refuse, and a full round-trip still verifies against it — proving the relaxation
-		is enable-time only, with the ceremony-time origin check fully intact."""
+		refuse. The ceremony trusts a stored origin only when a save would accept it, so
+		it is not trusted at sign-in either."""
 		rp_id = "passkeys.localhost"
 		origin = "http://passkeys.localhost:8000"
 
@@ -163,10 +163,13 @@ class FakeWebAuthnTestModeTest(IntegrationTestCase):
 			doc.save(ignore_permissions=True)
 		flush_settings_cache()
 
-		# the test-mode path writes it directly, and the ceremony verifies against it
-		report = fake_webauthn.round_trip(rp_id=rp_id, origin=origin)
-		self.assertTrue(report["session_matches"])
-		self.assertTrue(report["credential_gone"])
+		# the test-mode path writes it directly; the ceremony's allow-list leaves it out
+		with patch.dict(frappe.conf, {"host_name": "", "developer_mode": 1}):
+			fake_webauthn.enable(rp_id=rp_id, origin=origin)
+			settings = frappe.get_doc("Passkey Settings")
+			self.assertEqual(settings.passkey_origins, origin)
+			self.assertNotIn(origin, policy.resolve_expected_origins(settings, rp_id))
+			self.assertIsNone(policy.get_site_rp_id(settings))
 
 	# ---- explicit test-site guard --------------------------------------------
 

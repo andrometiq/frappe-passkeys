@@ -103,16 +103,20 @@ def is_in_rp_scope(host: str, rp_id: str) -> bool:
 
 def resolve_origins(settings, rp_id: str) -> list[str]:
 	"""The exact trusted web origins: ``host_name``'s origin when it is inside ``rp_id``,
-	plus the explicitly listed ones. An RP ID is a credential scope, never an origin."""
+	plus each listed one a save would accept, so a line a config change made invalid is
+	never trusted. An RP ID is a credential scope, never an origin."""
 	configured = resolve_site_origin(rp_id)
 	origins = [configured] if configured else []
-	for line in (settings.get("passkey_origins") or "").splitlines():
-		line = line.strip()
-		canonical = canonical_web_origin(line) if line else None
-		origin = canonical or line
-		if origin and origin not in origins:
+	for line in origin_lines(settings):
+		origin = canonical_web_origin(line)
+		if origin_error(line, rp_id) is None and origin not in origins:
 			origins.append(origin)
 	return origins
+
+
+def origin_lines(settings) -> list[str]:
+	"""The Passkey Origins lines as typed, trimmed, blank lines left out."""
+	return [line.strip() for line in (settings.get("passkey_origins") or "").splitlines() if line.strip()]
 
 
 def canonical_web_origin(raw: str) -> str | None:
@@ -171,9 +175,10 @@ def resolve_site_origin(rp_id: str) -> str | None:
 
 
 def validate_origins(settings, rp_id: str | None) -> None:
-	"""Save-time shape/HTTPS validation, plus RP scope when one resolves."""
-	configured = [line.strip() for line in (settings.get("passkey_origins") or "").splitlines()]
-	origins = resolve_origins(settings, rp_id) if rp_id else [origin for origin in configured if origin]
+	"""Save-time shape/HTTPS validation of ``host_name``'s origin and of each line as typed, plus
+	RP scope when one resolves."""
+	site_origin = resolve_site_origin(rp_id) if rp_id else None
+	origins = ([site_origin] if site_origin else []) + origin_lines(settings)
 	if rp_id and not origins:
 		frappe.throw(
 			_(

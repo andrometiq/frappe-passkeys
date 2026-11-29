@@ -42,10 +42,11 @@ that exact value. The request host is re-checked at both begin and complete.
 **Usable means enabled and made for the operational RP.** A different or blank credential RP ID
 is stale; a disabled current-RP row is not stale. The operational RP is null when no RP resolves
 or no canonical in-scope web origin or valid Trusted App Origin remains. This decision uses only
-settings and `host_name`, never request headers or form parameters. Runtime web-origin checks
-accept canonical HTTP or HTTPS origins in RP scope; HTTPS remains the settings-save rule (with
-the developer localhost exception). An HTTP path counting as operational does not make it a
-browser secure context.
+settings and `host_name`, never request headers or form parameters. A ceremony trusts a Passkey
+Origins line only when a save would accept it (canonical, in RP scope, HTTPS or the developer
+localhost exception), so a line a config change or a raw write left invalid is ignored. The
+`host_name` origin is trusted when it is canonical and in RP scope, over HTTP too; an HTTP path
+counting as operational does not make it a browser secure context.
 
 When no operational path exists, passkey login discovery is disabled without an Error Log,
 registration and passkey confirmation refuse, enrollment enforcement/nudges pause, and no

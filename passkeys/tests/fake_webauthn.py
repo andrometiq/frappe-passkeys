@@ -26,11 +26,12 @@ Security posture — the map's musts, each honoured here:
    :mod:`passkeys.engine`. The :class:`SoftAuthenticator` emits spec-valid L3 JSON
    that passes the *unmodified* verifier; a tampered payload is still rejected
    (``test_fake_webauthn`` proves it). There is no "test-only accept" door.
-4. **Only the enable-time HTTPS validator is relaxed.** :func:`enable` writes
+4. **The direct write skips only the save checks.** :func:`enable` writes
    settings directly (``set_single_value``), exactly like
-   ``ui_test_helpers.configure_login``, so an ``http://*.localhost`` origin is
-   accepted without threading developer mode through ``Passkey Settings.validate`` —
-   while the **ceremony-time** ``expected_origin`` check stays fully intact.
+   ``ui_test_helpers.configure_login``, without ``Passkey Settings.validate``. The
+   ceremony still trusts a stored origin only when a save would accept it (HTTPS, or
+   ``http://localhost`` under developer mode; ``host_name``'s own origin also counts),
+   and the **ceremony-time** ``expected_origin`` check stays fully intact.
 5. **Deterministic test keys require explicit test-site configuration.** The
    :class:`SoftAuthenticator` is seed-derived (labelled test keys) and is only ever
    invoked behind :func:`_guard`.
@@ -67,10 +68,9 @@ def _guard() -> None:
 def enable(rp_id: str = DEFAULT_RP_ID, origin: str = DEFAULT_ORIGIN, second_factor: int = 0) -> dict:
 	"""Point Passkey Settings at a browserless test RP + origin and turn login on.
 
-	Written **directly** (``set_single_value``) so a non-HTTPS ``*.localhost`` origin
-	is accepted regardless of the enable-time HTTPS validator (the test-mode
-	relaxation, must #4) — the runtime ``expected_origin`` check the ceremony engine
-	enforces is untouched."""
+	Written **directly** (``set_single_value``), skipping ``Passkey Settings.validate``
+	(must #4). The ceremony still trusts only an origin a save would accept, and the
+	runtime ``expected_origin`` check the ceremony engine enforces is untouched."""
 	_guard()
 	values = {
 		"passkey_rp_id": rp_id,
