@@ -37,7 +37,8 @@ the library checks the assertion's origin against that list. A compatible `host_
 its own exact origin and explicit Passkey Origins add to it; RP ID alone never authorizes
 `https://<rp_id>`. A settings save with a login mode on requires a non-empty resolved web-origin set. iOS must therefore have its
 asserted `https://<rp_id>` origin explicitly present when the site's `host_name` does not contribute
-that exact value. The request host is re-checked at both begin and complete.
+that exact value. When the browser sends an `Origin` header, the app also checks it against the
+allowlist as a ceremony begins and completes. The binding check is the origin inside the assertion.
 
 **Usable means enabled and made for the operational RP.** A different or blank credential RP ID
 is stale; a disabled current-RP row is not stale. The operational RP is null when no RP resolves
@@ -71,7 +72,8 @@ enforcement of the "no cross-origin iframe ceremonies" rule.
 
 **User-verification policy, per ceremony.** A passwordless first-factor login
 completes only when the authenticator actually verified the user (UV bit set)
-**and** that credential's UV was initialized with a second factor — a bare UV
+**and** that credential's UV is initialized: set at registration when the authenticator verified
+the user there, otherwise only by a later step that also checks the password. A bare UV
 assertion against an uninitialized credential is routed to a one-time
 password-backed setup step, never straight to a session. A passkey action
 confirmation always requires UV (a password confirmation, where the action allows
@@ -114,14 +116,16 @@ The only downgrade is an enabled OTP fallback initiated by this app: `fallback_t
 short-lived, one-time marker bound to core's `tmp_id`, and the hook consumes it only on core's login
 route after core accepts a non-empty OTP. Carrying that `tmp_id` on an email-link or OAuth request
 does not consume or satisfy it. Calling core's OTP path directly creates no marker and remains blocked.
+Two completions are not vetoed: core's Impersonate (it has its own permission check), and a login by
+a session already signed in as that same user.
 
 **Administrator exemption is narrow.** Administrator remains break-glass exempt from the per-user
-*Passkey-only sign-in* veto. Administrator is **not** exempt from the enrolled second-factor rule:
-once a usable credential is explicitly enrolled while Passkey as Second Factor is active, the
-same alternate-path veto applies. Core's site-wide `disable_user_pass_login` also has no
+*Passkey-only sign-in* veto. Administrator is **not** exempt from the second-factor rule: while
+Passkey as Second Factor is on and Administrator has a usable passkey (including one added before
+the mode was turned on), the same alternate-path veto applies. Core's site-wide `disable_user_pass_login` also has no
 Administrator exemption. Passkey enrollment enforcement likewise keeps `System Manager` users in
 scope by default. A System Manager handles enrollment recovery on the affected
-**User → Passkeys** section, using a grace reset or a per-user exemption (it lasts until a System
+**User → Passkeys** section, using **Reset skips** or a per-user exemption (it lasts until a System
 Manager removes it; each change is an Activity Log event).
 If no manager can sign in, restore one trusted manager before considering site-wide
 changes; see [recovery](recovery.md#no-system-manager-can-sign-in).
@@ -278,8 +282,9 @@ accepted as evidence of a complete or safe handover.
 
 **Password-oracle throttling** on the password-taking endpoints the app adds
 beyond core's login surface (the uv-setup step and the confirmation password
-fallback): a per-user failure counter locks after 5 failures for 15 minutes,
-independent of core's login tracker. The primary login leg keeps core's own
+fallback): a per-user counter, shared by both endpoints, allows 5 wrong passwords in a 15-minute
+window that starts at the first one; further attempts are refused until the window ends, and a
+correct password resets it. It is independent of core's login tracker. The primary login leg keeps core's own
 protections only, to avoid an account-lockout denial of service.
 
 **Rate limits, keyed two ways.** Pre-session (guest) endpoints are counted per **IP**, the
@@ -475,15 +480,14 @@ real sign-in gets a random session id.
   version before session minting and fail if it changed.
 - **A backup restored to a stale point resurrects revoked credentials** — review
   credential inventories after any restore ([`operations.md`](operations.md)).
-- **The guest binder cookie is not `__Host-` scoped.** It is `Secure; HttpOnly;
-  SameSite=Lax` but carries no `__Host-` prefix, so a sibling subdomain of the site's
-  registrable domain (a compromised or attacker-controlled `*.example.com`) could plant a
-  `passkey_binder` cookie the browser also sends here — cookie fixation. This does not defeat
-  the login-CSRF defence: the cookie is HttpOnly and the ceremony matches its stored SHA-256, so
-  an attacker who cannot read the victim's value cannot complete a ceremony bound to it, and
-  Frappe core's own session `sid` cookie shares the identical exposure. The `__Host-` prefix
-  would close it but requires an HTTPS scheme the app cannot assume — it is silently dropped on
-  `http://` origins (dev benches, CI), which would fail login closed.
+- **The guest binder cookie is not `__Host-` scoped.** It is `Secure; HttpOnly; SameSite=Lax`
+  with no `__Host-` prefix, so a sibling subdomain (a compromised or attacker-controlled
+  `*.example.com`) could plant a `passkey_binder` cookie the browser also sends here. The app
+  reuses a binder the browser already carries, so the planter knows that value and can start a
+  ceremony bound to it: the binder alone doesn't stop a login CSRF from there. What refuses a
+  completion forged from the sibling site is the `Origin` check, when its request carries the
+  sibling's `Origin` header; a request without an `Origin` header isn't checked. Keep untrusted
+  content off sibling subdomains.
 - **Cross-origin / multi-domain serving** (Related Origin Requests) and
   identifier-first login are not implemented in this version.
 - **A console-created settings desync** (e.g. passkey 2FA on while core 2FA off)
@@ -496,14 +500,16 @@ real sign-in gets a random session id.
   by it. The requirement drives adoption; it is the login modes (passkey first-factor /
   second-factor) that decide what actually authenticates a session.
 
-- **Frappe itself must be kept patched.** The app declares a minimum Frappe version but does not
-  check it at runtime; core's own login surface (for example email-link login) is only as safe as
+- **Frappe itself must be kept patched.** The app refuses to install below its Frappe floor
+  (15.108.0 on version-15, 16.18.3 on version-16) but doesn't check again after install, for
+  example after a Frappe downgrade; core's own login surface (for example email-link login) is only as safe as
   the deployed Frappe.
 - **Attacker-reachable transitive parsers float without a lockfile.** Client attestation is CBOR-
   decoded (`cbor2`) and attestation certificate chains are ASN.1-parsed (`pyasn1`). The app declares
-  `webauthn==2.8.0` and `cbor2>=5.9.0`; `pyasn1` arrives through `webauthn`, and a fresh resolve gives
-  `pyasn1>=0.6.4`. A stale bench may still carry an older, vulnerable `pyasn1` — run
-  `bench setup requirements` and confirm that minimum on the deployment bench. The app's own
+  `webauthn==2.8.0` and `cbor2>=5.9.0`; `pyasn1` arrives through `webauthn`, whose 2.8.0 accepts
+  `pyasn1>=0.6.2`. A fresh resolve gives `pyasn1>=0.6.4`, but `bench setup requirements` leaves an
+  installed 0.6.2 or 0.6.3 in place. Check with `bench pip show pyasn1`; below 0.6.4, run
+  `bench pip install --upgrade "pyasn1>=0.6.4"`. The app's own
   `cryptography` posture inherits Frappe's pin (currently `~=50`); re-check it when Frappe's moves.
 
 ## Reporting a vulnerability
