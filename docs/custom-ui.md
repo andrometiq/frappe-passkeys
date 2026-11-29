@@ -469,8 +469,8 @@ element the renderers emit carries a stable, semantic class hook and no opiniona
 styling beyond what already ships (all colours are Frappe CSS variables). Style these;
 do not depend on the DOM *nesting* staying identical.
 
-**Cards** (`renderCards` / the portal `/passkeys` list; `.passkey-cards-root` is on Desk's
-`renderCards` and the User form only, and the portal list mounts in `.passkey-portal-root`):
+**Cards** (`renderCards` / the portal `/passkeys` list; `.passkey-cards-root` is set on Desk's
+`renderCards` and the User form only, not on the portal list):
 
 | Hook | Element |
 | --- | --- |

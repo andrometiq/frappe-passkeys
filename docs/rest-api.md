@@ -3,8 +3,9 @@
 For integrators with **no JavaScript asset** — a native mobile app or a separate
 single-page app. Every operation performed by the shipped UI and the
 [headless JS API](custom-ui.md) goes through these whitelisted endpoints; this
-page is the raw contract. The System Manager endpoints behind the settings form and the User form
-are at the end.
+page is the raw contract. A few System Manager endpoints that only the Passkey Settings form and
+the User form's **Passkeys** section call are left out: they are not public API and can change in
+any release ([RELEASES.md](../RELEASES.md#public-api)).
 
 If you *can* load a script, prefer [`custom-ui.md`](custom-ui.md) — the headless API
 handles the base64url encoding, the L3 JSON shapes, CSRF, and the retry contracts for
@@ -469,10 +470,6 @@ no sudo required. Impersonated sessions receive `ImpersonatedSessionRefused` (40
 - `get_settings_context` (**30 / 60 s / user**) adds
   `stale_passkeys: {site_rp_id, passkeys, users, removable}`, or null when no operational RP exists.
   Counts include disabled stale rows; `removable` excludes flagged rows.
-- `get_security_posture` (**30 / 60 s / user**) returns the security-posture verdict the settings
-  page shows; its shape is in [Security](security.md#rate-limits-and-enumeration).
-- `count_enforcement_draft(draft)` (**20 / 60 s / user**) counts how many people an unsaved
-  enforcement choice (the form's values, as JSON) covers who have no passkey yet. Nothing is saved.
 
 ### Boot contract
 
@@ -483,23 +480,6 @@ both modes are off, otherwise `{reason, status, rp_id, site_host, suggested_rp_i
 Passkey RP ID that isn't a host name), `host_outside_rp`, `no_valid_origins` or null. A null reason
 needs no banner. Origins and the site host come from configuration, never a caller's headers. `site_rp_id` describes operational scope separately from
 the login mode switches.
-
----
-
-## System Manager — per-user passkey requirement
-
-Under `passkeys.enforcement_admin` (append the method name), POST, **System Manager** only. The
-User form's **Passkeys** section uses them; payloads are in
-[Security](security.md#rate-limits-and-enumeration).
-
-- `get_user_enforcement_admin(user)` (**60 / 60 s / user**) — one user's requirement state. A read.
-- `set_user_exemption(user, exempt)` (**30 / 3600 s / user**) — exempt the user, or remove the
-  exemption; `exempt` takes the same boolean forms as `set_passkey_only_login`. Returns the
-  refreshed state and writes an Activity Log event.
-- `reset_enforcement_grace(user)` (**30 / 3600 s / user**) — **Reset skips**: gives the user their
-  full **Skips allowed** budget again. Returns the refreshed state and writes an Activity Log event.
-
-The two writes refuse an impersonated session (`ImpersonatedSessionRefused`).
 
 ---
 
