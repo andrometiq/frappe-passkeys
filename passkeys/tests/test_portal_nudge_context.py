@@ -154,6 +154,16 @@ class PortalNudgeContextTest(PinnedSiteRp, IntegrationTestCase):
 		page = passkeys_page.get_context(frappe._dict(boot={}))
 		self.assertEqual(page.boot["versions"], {"passkeys": __version__})
 
+	# (i) /passkeys hands the bundle one boot payload, one way: core renders context.boot into
+	#     frappe.boot after the page content, which carries the CSRF token the first POSTs read.
+	def test_passkeys_page_carries_boot_and_csrf_only_in_context_boot(self):
+		frappe.set_user(self._user())
+		page = passkeys_page.get_context(frappe._dict(boot={}))
+		self.assertEqual(page.boot["passkeys"]["enabled"], True)
+		self.assertTrue(page.boot["csrf_token"])
+		self.assertNotIn("passkeys", page)
+		self.assertNotIn("csrf_token", page)
+
 	# (b) Guest render ⇒ zero passkey bytes (the nudge is authenticated-only).
 	def test_guest_render_ships_no_bundle(self):
 		frappe.set_user("Guest")
@@ -174,16 +184,18 @@ class PortalNudgeContextTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertFalse(any("passkey_portal" in a for a in ctx.get("web_include_js", [])))
 		self.assertNotIn("passkeys", ctx.boot)  # no boot build on a disabled site
 
-	# (e) /passkeys itself already carries the bundle (via get_context) + its own boot
-	#     bridge (via the template) ⇒ no duplicate append and no redundant boot rebuild.
+	# (e) Core runs /passkeys's controller before this hook, so the bundle and boot.passkeys are
+	#     already there ⇒ no duplicate append and no boot rebuild.
 	def test_no_double_inject_on_passkeys_page(self):
-		user = self._user()
-		frappe.set_user(user)
-		ctx = self._ctx(path="passkeys", web_include_js=list(PORTAL_JS), web_include_css=list(PORTAL_CSS))
-		portal_nudge.website_context(ctx)
-		self.assertEqual(ctx.web_include_js, list(PORTAL_JS))  # unchanged — no duplicates
-		self.assertEqual(ctx.web_include_css, list(PORTAL_CSS))
-		self.assertNotIn("passkeys", ctx.boot)  # short-circuited before the boot build
+		frappe.set_user(self._user())
+		page = passkeys_page.get_context(self._ctx(path="passkeys"))
+		payload = page.boot["passkeys"]
+		with patch.object(boot, "build_passkeys_boot") as build:
+			portal_nudge.website_context(page)
+		build.assert_not_called()
+		self.assertIs(page.boot["passkeys"], payload)
+		self.assertEqual(page.web_include_js, list(PORTAL_JS))  # unchanged — no duplicates
+		self.assertEqual(page.web_include_css, list(PORTAL_CSS))
 
 	# (f) Neither Desk nor portal boot computes the admin enrollment preview.
 	def test_portal_render_skips_the_settings_preview_for_system_manager(self):
@@ -195,6 +207,6 @@ class PortalNudgeContextTest(PinnedSiteRp, IntegrationTestCase):
 			desk = frappe._dict()
 			boot.extend_bootinfo(bootinfo=desk)
 		self.assertNotIn("settings_context", ctx.boot["passkeys"])
-		self.assertNotIn("settings_context", page.passkeys)
+		self.assertNotIn("settings_context", page.boot["passkeys"])
 		preview.assert_not_called()
 		self.assertNotIn("settings_context", desk.passkeys)

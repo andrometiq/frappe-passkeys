@@ -109,8 +109,8 @@ interstitial or nudge, including on custom `www` pages. You do not need a second
 removing `passkey_portal.bundle.js` removes that enrollment UX, not the server's login checks.
 
 On a custom authenticated `www` page that makes POSTs during startup, bridge CSRF before
-those scripts run; core's generic token injection follows colocated JavaScript. Use the
-same pattern as `/passkeys`, with an uncached page controller:
+those scripts run; core's generic token injection follows colocated JavaScript. Use an
+uncached page controller:
 
 ```python
 import frappe

@@ -47,7 +47,7 @@ PORTAL_CSS = ("passkey_manage.bundle.css",)
 
 def get_context(context):
 	"""Guest ⇒ redirect to login (``/login?redirect-to=/passkeys``). Otherwise
-	expose ``context.passkeys`` = the server-truth boot payload the card component
+	expose ``context.boot["passkeys"]`` = the server-truth boot payload the card component
 	consumes (enabled, modes, credential_count, passkey_only_login, nudge_state,
 	post_login_method, impersonated, conditional_create, upsell_eligible, enforcement,
 	rp_id) and append the
@@ -61,13 +61,10 @@ def get_context(context):
 		raise frappe.Redirect
 
 	context.no_cache = 1
-	context.csrf_token = get_csrf_token()
-	context.passkeys = boot.build_passkeys_boot(frappe.session.user)
-	if isinstance(context.get("boot"), dict):
-		context.boot["csrf_token"] = context.csrf_token
-		context.boot["passkeys"] = context.passkeys
-		# Desk's boot shape: the provider map is fetched per app version, not from a stale cache.
-		context.boot.setdefault("versions", {})["passkeys"] = __version__
+	context.boot["csrf_token"] = get_csrf_token()
+	context.boot["passkeys"] = boot.build_passkeys_boot(frappe.session.user)
+	# Desk's boot shape: the provider map is fetched per app version, not from a stale cache.
+	context.boot.setdefault("versions", {})["passkeys"] = __version__
 
 	add_page_assets(context, PORTAL_JS, PORTAL_CSS)
 	return context
