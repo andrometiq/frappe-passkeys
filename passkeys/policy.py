@@ -70,16 +70,25 @@ def _stderr_tail(stderr: bytes | None) -> str:
 
 
 def resolve_rp_id(settings) -> str | None:
-	"""Explicit ``passkey_rp_id``, else the exact host of the site's origin from ``host_name``
-	(:func:`configured_site_origin`) — never a derived parent domain; widening is an explicit
-	admin setting. Both go through :func:`canonical_host`, so a stored value that isn't a host
-	name, or a ``host_name`` that isn't a site origin, turns passkeys off (``None``) instead of
-	raising on a read path."""
+	"""Explicit ``passkey_rp_id``, else the exact host of ``host_name`` — never a derived parent
+	domain; widening is an explicit admin setting. That host is the site origin's
+	(:func:`configured_site_origin`), else, for a ``host_name`` with a path or a user name, the host
+	it names, as 15.0.10 and 16.0.10 read it (its origin stays untrusted). Both go through
+	:func:`canonical_host`, so a stored value that isn't a host name, or a ``host_name`` with a tab
+	inside, a bracketed host or a bad port, turns passkeys off (``None``) instead of raising on a
+	read path."""
 	explicit = normalize_rp_id(settings.get("passkey_rp_id"))
 	if explicit:
 		return canonical_host(explicit)
-	site_origin = configured_site_origin()
-	return urlsplit(site_origin).hostname if site_origin else None
+	origin = configured_site_origin()
+	raw = _host_name_config()
+	if not origin and raw and not any(char in "\t\r\n" for char in raw):  # urlsplit drops these
+		try:
+			netloc = urlsplit(raw if "//" in raw else "//" + raw).netloc
+		except ValueError:
+			return None
+		origin = canonical_web_origin("https://" + netloc.rpartition("@")[2])
+	return urlsplit(origin).hostname if origin else None
 
 
 def _host_name_config() -> str:

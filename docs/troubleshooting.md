@@ -127,10 +127,16 @@ bench --site <site> set-config host_name https://erp.example.com
 ```
 
 Or enter **Passkey RP ID** on the **Relying Party** tab. A `host_name` that is an IP address
-(`http://10.0.0.5`), or isn't a site address (`scheme://host[:port]`, with no path, user name or
-tab), gives no RP ID: set it to the site's domain, or enter the RP ID. So does a host with `ß`, `ς`
-or a zero-width joiner unless it is written in its `xn--` form. Spaces around the value and one
-trailing slash are tolerated: `example.com /` is `https://example.com`.
+(`http://10.0.0.5`), a bracketed address, or has a tab inside or a port that isn't a number gives
+no RP ID: set it to the site's domain, or enter the RP ID. So does a host with `ß`, `ς` or a
+zero-width joiner unless it is written in its `xn--` form. Spaces around the value and one trailing
+slash are tolerated: `example.com /` is `https://example.com`.
+
+A `host_name` with a path or a user name (`https://erp.example.com/desk`) still gives its host as the
+RP ID, but isn't a site address, so its origin isn't trusted: with no **Passkey Origins** line,
+saving with a login mode on is refused with **Configure at least one exact passkey origin…** and
+passkeys are off. Set `host_name` to the bare address (`https://erp.example.com`), or list that
+address under **Passkey Origins**.
 
 While passkeys are off, the passkey requirement is paused and **Passkey-only sign-in** and
 **Passkey as Second Factor** stop applying: those users sign in with their password (and core's

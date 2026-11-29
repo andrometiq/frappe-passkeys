@@ -74,17 +74,50 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 			("https://[example.com]", None, None),  # so does Python before 3.11.4
 			(8000, None, None),  # not text: as if unset
 			(["https://example.com"], None, None),
-			# Not a site origin, so no RP ID either: urlsplit alone would read example.com.
+			# A tab inside: urlsplit would drop it and read example.com.
 			("https://exa\tmple.com", None, None),
-			("https://user@example.com", None, None),
-			("https://example.com/path", None, None),
-			("ftp://example.com", None, None),
-			("//example.com", None, None),
-			("https:example.com", None, None),
+			# Not a site origin, but its host is a host name: the RP ID, as in 15.0.10 and 16.0.10.
+			("https://user@example.com", "example.com", None),
+			("https://example.com/path", "example.com", None),
+			("https://erp.example.com:8443/desk", "erp.example.com", None),
+			("ftp://example.com", "example.com", None),
+			("//example.com", "example.com", None),
+			("https://10.0.0.5/desk", None, None),
+			("https://[example.com]/desk", None, None),
+			("https:example.com", None, None),  # no "//": the netloc's port is not a number
 		):
 			with self.subTest(host_name=host_name), patch.dict(frappe.conf, {"host_name": host_name}):
 				self.assertEqual(policy.resolve_rp_id({}), rp_id)
 				self.assertEqual(policy.resolve_site_origin(rp_id or ""), site_origin)
+
+	def test_a_host_name_with_a_path_or_user_name_gives_the_rp_id_at_save_and_sign_in(self):
+		"""16.0.10 took the RP ID from such a host_name's host; it still does. Its origin isn't the
+		site's, so a listed Passkey Origins line is what keeps passkeys on, at save and at sign-in."""
+		enabled = frappe.db.get_single_value("Passkey Settings", "login_with_passkey")
+		self.addCleanup(flush_settings_cache)
+		self.addCleanup(frappe.db.set_single_value, "Passkey Settings", "login_with_passkey", enabled or 0)
+		for host_name in ("https://erp.example.com/desk", "https://admin@erp.example.com"):
+			with self.subTest(host_name=host_name), patch.dict(frappe.conf, {"host_name": host_name}):
+				settings = frappe.get_doc("Passkey Settings")
+				settings.update({"passkey_rp_id": "", "passkey_origins": "", "login_with_passkey": 1})
+				with self.assertRaises(frappe.ValidationError) as refused:
+					settings.save(ignore_permissions=True)
+				self.assertIn("Configure at least one exact passkey origin", str(refused.exception))
+				self.assertIsNone(policy.get_site_rp_id(settings))
+
+				settings = frappe.get_doc("Passkey Settings")
+				settings.update(
+					{
+						"passkey_rp_id": "",
+						"passkey_origins": "https://erp.example.com",
+						"login_with_passkey": 1,
+					}
+				)
+				settings.save(ignore_permissions=True)
+				self.assertEqual(policy.get_site_rp_id(settings), "erp.example.com")
+				self.assertEqual(
+					policy.resolve_expected_origins(settings, "erp.example.com"), ["https://erp.example.com"]
+				)
 
 	def test_blank_rp_uses_exact_configured_host(self):
 		with patch.dict(frappe.conf, {"host_name": "https://erp.example.com"}):

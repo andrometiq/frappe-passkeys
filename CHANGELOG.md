@@ -167,8 +167,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   `127.0.0.1` is refused when it is entered, also with both login modes off, and the refusal no
   longer repeats the value. Underscores (`test_site`), a trailing dot and `localhost` are accepted,
   and an international domain is used in its `xn--` form. With the RP ID blank it is the host of
-  `host_name`'s site origin, so a `host_name` that isn't one (bracketed, or with a path, a user name
-  or a tab) gives no RP ID; spaces around it and one trailing slash are tolerated. A name with `ß`, a final `ς` or a zero-width joiner is refused unless it is typed in
+  `host_name`. A `host_name` with a path or a user name still gives its host, as in 15.0.10 and
+  16.0.10, though its address isn't trusted as the site's origin (list that under **Passkey
+  Origins**); a bracketed host, a tab inside or a port that isn't a number gives no RP ID. Spaces
+  around it and one trailing slash are tolerated. A name with `ß`, a final `ς` or a zero-width joiner is refused unless it is typed in
   its `xn--` form: Python's encoding turns it into another domain than a browser's (`faß.de` into
   `fass.de`); a capital `Σ` is read as `σ`, as a browser reads it. A stored RP ID that isn't a host name turns passkeys off
   instead of raising an error wherever it is read. A Passkey Origins host that is an IP address other
