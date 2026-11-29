@@ -13,7 +13,7 @@ It powers two display surfaces and nothing else:
 
 **Display only, never policy.** An AAGUID is authenticator-asserted and — under
 `attestation="none"` — unverified. A zero, empty, or unmapped AAGUID is a
-normal state (Safari ships all zeros): cards show "Unknown provider", default
+normal state (Safari ships all zeros): cards leave out the provider name, default
 labels fall back to "Device passkey" / "Passkey", nothing errors. An empty or
 missing snapshot degrades the same way, so a failed refresh can never break
 login or management.
@@ -108,5 +108,5 @@ file's shape (lowercase-UUID keys, non-empty string names, every name within the
 rule above); the server tests assert known/unknown lookups still resolve correctly.
 
 Upstream regenerates monthly from the MDS, so refreshing once per app release
-is the intended cadence — a stale snapshot only means a new authenticator shows
-"Unknown provider" until the next release.
+is the intended cadence — a stale snapshot only means a new authenticator's card
+shows no provider name until the next release.

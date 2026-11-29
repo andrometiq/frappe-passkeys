@@ -26,8 +26,8 @@ If no System Manager can sign in, go to
   **Notify on Passkey Changes** is on. Desk confirms the save with "… is disabled and can't be
   used to sign in." If outgoing email is unconfigured, the email failure is recorded in Error Log as
   `passkeys: change-notification email failed`; the Activity Log is written independently. The
-  form refuses to disable the user's last usable credential while their **Passkey
-  Only Login** is on, or while System Settings → **Disable Username/Password Login**
+  form refuses to disable the user's last usable credential while their **Passkey-only
+  sign-in** is on, or while System Settings → **Disable Username/Password Login**
   is on. Clear the per-user flag first; the site-wide case is
   [its own scenario](#password-login-is-disabled-site-wide).
 - **Sign a user out everywhere.** Disabling or deleting another user's passkey already does
