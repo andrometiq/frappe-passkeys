@@ -76,11 +76,7 @@ chromium_only("passkey management — portal /passkeys", () => {
 		cy.call("passkeys.tests.fake_webauthn.enroll", {
 			user: USER, seed: "portal-flagged-phone", rp_id: site.hostname, origin: site.origin, label: "Work laptop",
 		}).then((r) =>
-			cy.call("frappe.client.set_value", {
-				doctype: "WebAuthn Credential",
-				name: (r.message || r).name,
-				fieldname: JSON.stringify({ flagged: 1, flagged_reason: "sign_count_regression" }),
-			}));
+			cy.call("passkeys.tests.ui_test_helpers.flag_credential", { name: (r.message || r).name }));
 		cy.viewport(390, 844);
 		cy.visit("/passkeys");
 		cy.get("#passkey-portal-root .passkey-card .alert-danger", { timeout: 20000 }).should("be.visible").then(($note) => {

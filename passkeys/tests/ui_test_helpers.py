@@ -279,6 +279,18 @@ def make_uv_uninitialized(user: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
+def flag_credential(name: str, reason: str = "sign_count_regression") -> dict:
+	"""Flag one credential as a sign-count regression would, by the app's own raw write: a
+	document save may change only its label and Enabled."""
+	_guard()
+	frappe.db.set_value(
+		"WebAuthn Credential", name, {"flagged": 1, "flagged_reason": reason}, update_modified=False
+	)
+	frappe.db.commit()
+	return {"flagged": name}
+
+
+@frappe.whitelist(methods=["POST"])
 def credential_count(user: str) -> int:
 	"""Server-side truth for a spec's post-condition assertions."""
 	_guard()
