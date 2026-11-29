@@ -77,6 +77,9 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 			("ftp://example.com", None, None),
 			("//example.com", None, None),
 			("https:example.com", None, None),
+			# A space before the one tolerated slash: the slash doesn't end the host.
+			("example.com /", None, None),
+			("https://example.com\u00a0/", None, None),
 		):
 			with self.subTest(host_name=host_name), patch.dict(frappe.conf, {"host_name": host_name}):
 				self.assertEqual(policy.resolve_rp_id({}), rp_id)

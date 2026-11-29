@@ -200,6 +200,8 @@ def configured_site_origin() -> str | None:
 		raw = "https://" + raw
 	if raw.endswith("/") and "?" not in raw and "#" not in raw:  # the slash ends the path
 		raw = raw[:-1]
+		if raw != raw.rstrip():  # "example.com /": the slash did not end the host
+			return None
 	return canonical_web_origin(raw)
 
 
