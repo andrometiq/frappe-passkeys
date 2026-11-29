@@ -129,6 +129,13 @@ test("second factor: a refused or cancelled automatic sheet keeps the dialog and
 	}
 });
 
+test("second factor: the two-step dialog offers its passkey first and 'Cancel sign-in' last", () => {
+	install({ credentialsGet: () => new Promise(() => {}), call: () => assert.fail("no call") });
+	mod.runSecondFactorCeremony("state-order", OPTIONS, true);
+	assert.deepStrictEqual(lastDialogButtons().map((b) => b.textContent), ["Use a passkey", "Use a verification code instead", "Cancel sign-in"]);
+	lastDialogButtons()[2].click(); // closes it
+});
+
 // The dialog's error line is its role=alert: the one channel that speaks a dialog error.
 function isSpokenByDialogAlert(root) {
 	return /class="passkey-dialog-error" role="alert"/.test(root.querySelector(".passkey-dialog-body").innerHTML);
@@ -169,7 +176,7 @@ test("second factor: a dialog's progress line is not painted as an error, and an
 	await tick(); await tick();
 	assert.strictEqual(line.textContent, VERIFY_FAILED);
 	assert.strictEqual(line.className, "passkey-dialog-error");
-	buttonLabelled("Cancel").click();
+	buttonLabelled("Cancel sign-in").click();
 });
 
 test("second factor: a cancelled passkey prompt after a click is shown, spoken once by the dialog's own alert", async () => {
@@ -253,7 +260,7 @@ test("second factor with passkey sign-in also on: the autofill request is aborte
 		assert.strictEqual(mod.state.login.stateId, "rebegun");
 		assert.strictEqual(gets.length, 1, "no autofill request while the dialog is open");
 
-		buttonLabelled("Cancel").click();
+		buttonLabelled("Cancel sign-in").click();
 		assert.strictEqual(gets[0].signal.aborted, true, "closing the dialog cancels its request");
 		assert.strictEqual(gets.length, 2, "closing the dialog re-arms the autofill request");
 		assert.strictEqual(gets[1].mediation, "conditional");
@@ -276,7 +283,7 @@ test("second factor: an assertion that arrives after the dialog closed is never 
 	});
 	mod.runSecondFactorCeremony("state-late", OPTIONS, false);
 	await tick();
-	buttonLabelled("Cancel").click();
+	buttonLabelled("Cancel sign-in").click();
 	assert.strictEqual(gets[0].signal.aborted, true);
 	credential.resolve({ toJSON: () => ({ id: "cred-late" }) });
 	await tick(); await tick();
@@ -352,7 +359,7 @@ test("second factor: while the passkey is verified the dialog says so, and Cance
 	assert.strictEqual(root.querySelector(".passkey-dialog-error").textContent, "Verifying…");
 	assert.ok(lastDialogButtons().every((b) => b.disabled === true), "every button is disabled");
 
-	buttonLabelled("Cancel").click();
+	buttonLabelled("Cancel sign-in").click();
 	keyHandlers[keyHandlers.length - 1]({ key: "Escape", preventDefault() {} });
 	buttonLabelled("Use a verification code instead").click();
 	assert.ok(overlay.parentNode, "the dialog stays open while the verify runs");
@@ -363,7 +370,7 @@ test("second factor: while the passkey is verified the dialog says so, and Cance
 	await tick(); await tick();
 	assert.strictEqual(root.querySelector(".passkey-dialog-error").textContent, "Too many attempts. Wait a moment, then try again.");
 	assert.ok(lastDialogButtons().every((b) => b.disabled === false), "the buttons come back once the verify settles");
-	buttonLabelled("Cancel").click();
+	buttonLabelled("Cancel sign-in").click();
 	assert.strictEqual(overlay.parentNode, null, "the dialog closes again");
 });
 
@@ -378,7 +385,7 @@ test("second factor: an assertion that can't be sent leaves the dialog unlocked"
 	await tick(); await tick();
 	assert.deepStrictEqual(methods, [], "nothing was posted");
 	assert.ok(lastDialogButtons().every((b) => b.disabled !== true), "no button is left disabled");
-	buttonLabelled("Cancel").click();
+	buttonLabelled("Cancel sign-in").click();
 	assert.strictEqual(overlay.parentNode, null, "Cancel still closes the dialog");
 });
 
@@ -414,7 +421,7 @@ test("second factor: keyboard focus stays in the dialog while the verify runs, a
 	await tick(); await tick();
 	assert.strictEqual(global.document.activeElement, primary, "focus returns to the button the user was on");
 	global.document.activeElement = null;
-	buttonLabelled("Cancel").click();
+	buttonLabelled("Cancel sign-in").click();
 });
 
 test("second factor: Use a passkey starts nothing while the verification-code hand-off is pending", async () => {
@@ -465,7 +472,7 @@ test("second factor with passkey sign-in also on: a second close re-arms nothing
 		mod.runSecondFactorCeremony("state-twice", OPTIONS, true);
 		await tick();
 		buttonLabelled("Use a verification code instead").click();
-		buttonLabelled("Cancel").click();
+		buttonLabelled("Cancel sign-in").click();
 		assert.strictEqual(conditional.length, 1, "closing the dialog re-arms autofill");
 		// The hand-off's 401 closes the dialog a second time.
 		handoff.statusCode[401]({ responseJSON: { exc_type: "CeremonyExpired" } });
@@ -580,7 +587,7 @@ test("second factor: a verify with no answer is aborted after 30 seconds, and th
 		assert.strictEqual(calls.length, 1, "verify_second_factor is in flight");
 		assert.strictEqual(root.querySelector(".passkey-dialog-error").textContent, "Verifying…");
 
-		buttonLabelled("Cancel").click();
+		buttonLabelled("Cancel sign-in").click();
 		pressEscape();
 		buttonLabelled("Use a passkey").click();
 		clock.advance(29999);

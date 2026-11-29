@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 09:07+0553\n"
-"PO-Revision-Date: 2026-11-29 09:07+0553\n"
+"POT-Creation-Date: 2026-11-29 09:15+0553\n"
+"PO-Revision-Date: 2026-11-29 09:15+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -403,12 +403,16 @@ msgstr ""
 #: passkeys/public/js/passkey_confirm.bundle.js:48
 #: passkeys/public/js/passkey_desk.bundle.js:99
 #: passkeys/public/js/passkey_desk.bundle.js:138
-#: passkeys/public/js/passkey_login.bundle.js:765
+#: passkeys/public/js/passkey_login.bundle.js:762
 #: passkeys/public/js/passkey_portal.bundle.js:122
 #: passkeys/public/js/passkey_portal.bundle.js:268
 #: passkeys/public/js/passkey_portal.bundle.js:291
 #: passkeys/public/js/passkey_portal.bundle.js:311
 msgid "Cancel"
+msgstr ""
+
+#: passkeys/public/js/passkey_login.bundle.js:520
+msgid "Cancel sign-in"
 msgstr ""
 
 #: passkeys/auth_hooks.py:218
@@ -1154,7 +1158,7 @@ msgstr ""
 msgid "No passkey was added — the prompt was closed."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:584
+#: passkeys/public/js/passkey_login.bundle.js:585
 msgid "No passkey was used. To try again, choose Use a passkey."
 msgstr ""
 
@@ -1997,7 +2001,7 @@ msgstr ""
 msgid "That didn't work — please try again."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:572
+#: passkeys/public/js/passkey_login.bundle.js:573
 msgid "That didn't work — try your passkey again."
 msgstr ""
 
@@ -2005,7 +2009,7 @@ msgstr ""
 msgid "That passkey can't be used here."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:558
+#: passkeys/public/js/passkey_login.bundle.js:559
 msgid "That passkey couldn't be verified — try again."
 msgstr ""
 
@@ -2258,7 +2262,7 @@ msgstr ""
 
 #: passkeys/public/js/passkey_common.bundle.js:991
 #: passkeys/public/js/passkey_login.bundle.js:392
-#: passkeys/public/js/passkey_login.bundle.js:574
+#: passkeys/public/js/passkey_login.bundle.js:575
 msgid "Too many attempts. Wait a moment, then try again."
 msgstr ""
 
@@ -2442,7 +2446,7 @@ msgstr ""
 msgid "Users outside the scope: a dismissible enrollment prompt (capped below), or nothing."
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:703
+#: passkeys/public/js/passkey_login.bundle.js:704
 msgid "Verifying took too long. Try again."
 msgstr ""
 
@@ -2451,7 +2455,7 @@ msgid "Verifying your signature…"
 msgstr ""
 
 #: passkeys/public/js/passkey_login.bundle.js:433
-#: passkeys/public/js/passkey_login.bundle.js:687
+#: passkeys/public/js/passkey_login.bundle.js:688
 msgid "Verifying…"
 msgstr ""
 
@@ -2467,8 +2471,8 @@ msgstr ""
 msgid "Waiting for your device…"
 msgstr ""
 
-#: passkeys/public/js/passkey_login.bundle.js:541
-#: passkeys/public/js/passkey_login.bundle.js:545
+#: passkeys/public/js/passkey_login.bundle.js:542
+#: passkeys/public/js/passkey_login.bundle.js:546
 msgid "Waiting for your passkey."
 msgstr ""
 

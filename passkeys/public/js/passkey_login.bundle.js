@@ -517,6 +517,7 @@
 				'<p class="passkey-dialog-error" role="alert"></p>',
 			primaryText: t("Use a passkey"),
 			secondaryText: fallbackOtp ? t("Use a verification code instead") : null,
+			cancelText: t("Cancel sign-in"),
 			onPrimary: usePasskey,
 			onSecondary: fallbackOtp ? function (root, close, ctxState) {
 				if (ctxState.request) ctxState.request.abort();
@@ -744,27 +745,21 @@
 			if (cfg.onClose) cfg.onClose();
 		}
 
-		if (cfg.secondaryText && cfg.onSecondary) {
-			var secBtn = document.createElement("button");
-			secBtn.type = "button";
-			secBtn.className = "btn btn-sm btn-default btn-block";
-			secBtn.textContent = cfg.secondaryText;
-			secBtn.addEventListener("click", function () { if (!ctxState.locked) cfg.onSecondary(root, close, ctxState); });
-			buttons.push(actions.appendChild(secBtn));
+		// The main action first, the way out last.
+		function addButton(className, text, onClick) {
+			var button = document.createElement("button");
+			button.type = "button";
+			button.className = "btn btn-sm btn-block " + className;
+			button.textContent = text;
+			button.addEventListener("click", onClick);
+			buttons.push(actions.appendChild(button));
+			return button;
 		}
-		var primary = document.createElement("button");
-		primary.type = "button";
-		primary.className = "btn btn-sm btn-primary btn-block";
-		primary.textContent = cfg.primaryText;
-		primary.addEventListener("click", function () { if (!ctxState.locked) cfg.onPrimary(root, close, ctxState); });
-		buttons.push(actions.appendChild(primary));
-
-		var cancel = document.createElement("button");
-		cancel.type = "button";
-		cancel.className = "btn btn-sm btn-default btn-block passkey-dialog-cancel";
-		cancel.textContent = t("Cancel");
-		cancel.addEventListener("click", dismiss);
-		buttons.push(actions.appendChild(cancel));
+		var primary = addButton("btn-primary", cfg.primaryText, function () { if (!ctxState.locked) cfg.onPrimary(root, close, ctxState); });
+		if (cfg.secondaryText && cfg.onSecondary) {
+			addButton("btn-default", cfg.secondaryText, function () { if (!ctxState.locked) cfg.onSecondary(root, close, ctxState); });
+		}
+		addButton("btn-default passkey-dialog-cancel", cfg.cancelText || t("Cancel"), dismiss);
 
 		// While locked, only the code (close()) can close the dialog.
 		function dismiss() { if (!ctxState.locked) close(); }
