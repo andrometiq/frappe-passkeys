@@ -64,6 +64,10 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 		for host_name, rp_id, site_origin in (
 			("https://Bücher.example", "xn--bcher-kva.example", "https://xn--bcher-kva.example"),
 			("http://test_site:8000", "test_site", "http://test_site:8000"),
+			# Spaces around the value and one trailing slash are tolerated, a space before it too:
+			# 15.0.10 and 16.0.10 trusted this origin, and it is the typed host.
+			("example.com /", "example.com", "https://example.com"),
+			("https://example.com\u00a0/", "example.com", "https://example.com"),
 			("https://10.0.0.5", None, None),
 			("https://[broken", None, None),
 			("https://[v1.example.com]", None, None),  # urlsplit drops the brackets
@@ -77,9 +81,6 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 			("ftp://example.com", None, None),
 			("//example.com", None, None),
 			("https:example.com", None, None),
-			# A space before the one tolerated slash: the slash doesn't end the host.
-			("example.com /", None, None),
-			("https://example.com\u00a0/", None, None),
 		):
 			with self.subTest(host_name=host_name), patch.dict(frappe.conf, {"host_name": host_name}):
 				self.assertEqual(policy.resolve_rp_id({}), rp_id)
@@ -103,6 +104,18 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 		):
 			with self.subTest(host_name=host_name), patch.dict(frappe.conf, {"host_name": host_name}):
 				self.assertEqual(policy.configured_site_origin(), expected)
+
+	def test_a_space_before_host_names_slash_keeps_the_site_origin_at_save_and_sign_in(self):
+		"""A 15.0.10 or 16.0.10 site with RP ID example.com, no Passkey Origins and this host_name kept
+		passkeys on; save and sign-in both still trust https://example.com."""
+		settings = frappe._dict(passkey_rp_id="example.com", passkey_origins="")
+		for host_name in ("example.com /", "https://example.com\u00a0/"):
+			with self.subTest(host_name=host_name), patch.dict(frappe.conf, {"host_name": host_name}):
+				policy.validate_origins(settings, "example.com")
+				self.assertEqual(
+					policy.resolve_expected_origins(settings, "example.com"), ["https://example.com"]
+				)
+				self.assertEqual(policy.get_site_rp_id(settings), "example.com")
 
 	def test_enabling_trusts_a_host_name_with_a_trailing_slash(self):
 		"""No Passkey Origins: the site's own origin comes from host_name alone."""

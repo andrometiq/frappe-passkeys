@@ -30,6 +30,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   the second-factor and passkey-only checks, so a user with **Passkey-only sign-in** or a passkey
   second factor signs in with the password alone (or with core's two-factor code where it
   applies). Desk tells System Managers which setting to fix.
+- A `host_name` with a tab or line break inside it (`https://erp.exa<TAB>mple.com`) no longer counts
+  as the site's address; 15.0.10 and 16.0.10 read it with the tab dropped. Fix `host_name`, or list
+  the site's origin under **Passkey Origins**: until then, a site whose only origin it was has
+  passkeys off.
 - A confirmation controller's `passwordError(message)` now also gets the lockout, an action that
   needs a passkey, password re-authentication turned off, and a 429, each with its own message. A
   custom controller that shows its own "wrong password" text should show `message` instead (see
@@ -147,7 +151,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   a config change made it invalid (`http://localhost` once `developer_mode` is off, an origin outside
   a new RP ID's scope), or written straight to the database (a wildcard, a path, plain `http://` on
   another host), is left out of the origins a ceremony accepts, instead of being trusted as typed.
-  The site's own `host_name` origin is trusted as before. A save names a refused line as it was typed.
+  The site's own `host_name` origin is trusted as before, unless it has a tab or line break inside
+  (see Upgrade notes). A save names a refused line as it was typed.
   A Trusted App Origins line a save refuses (anything but `android:apk-key-hash:<hash>`, such as a web
   address written straight to the database) is left out of that list too.
 - **Passkey RP ID** must be a host name, by the same rule as a Passkey Origins host. A value with
@@ -156,7 +161,7 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   longer repeats the value. Underscores (`test_site`), a trailing dot and `localhost` are accepted,
   and an international domain is used in its `xn--` form. With the RP ID blank it is the host of
   `host_name`'s site origin, so a `host_name` that isn't one (bracketed, or with a path, a user name
-  or a tab) gives no RP ID. A name with `ß`, a final `ς` or a zero-width joiner is refused unless it is typed in
+  or a tab) gives no RP ID; spaces around it and one trailing slash are tolerated. A name with `ß`, a final `ς` or a zero-width joiner is refused unless it is typed in
   its `xn--` form: Python's encoding turns it into another domain than a browser's (`faß.de` into
   `fass.de`); a capital `Σ` is read as `σ`, as a browser reads it. A stored RP ID that isn't a host name turns passkeys off
   instead of raising an error wherever it is read. A Passkey Origins host that is an IP address other

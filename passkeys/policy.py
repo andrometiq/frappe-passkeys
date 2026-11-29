@@ -191,8 +191,8 @@ def canonical_web_origin(raw: str) -> str | None:
 
 
 def configured_site_origin() -> str | None:
-	"""The origin of the trusted ``host_name`` setting. One trailing slash
-	(``https://erp.example.com/``) is tolerated; any other path is refused."""
+	"""The origin of the trusted ``host_name`` setting. Spaces around it and one trailing slash
+	(``https://erp.example.com/``, ``example.com /``) are tolerated; any other path is refused."""
 	raw = _host_name_config()
 	if not raw:
 		return None
@@ -200,8 +200,6 @@ def configured_site_origin() -> str | None:
 		raw = "https://" + raw
 	if raw.endswith("/") and "?" not in raw and "#" not in raw:  # the slash ends the path
 		raw = raw[:-1]
-		if raw != raw.rstrip():  # "example.com /": the slash did not end the host
-			return None
 	return canonical_web_origin(raw)
 
 
