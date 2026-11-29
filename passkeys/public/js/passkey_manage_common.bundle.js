@@ -452,12 +452,12 @@
 			var draft = ctx.enforcementDraft; // {status, count} while the form differs from the saved policy
 			// Nobody is required while passkeys are off, so there is nothing to count yet.
 			if (anyMode && draft) banners.push(draftPreviewBanner(draft));
+			else if (anyMode && !preview && ctx.enforcementCounting) banners.push({ level: "info", key: COPY.enforceDraftCounting, muted: true });
 			else if (anyMode && preview !== undefined) banners.push({
 				level: "info",
 				key: preview ? COPY.enforcePreview : COPY.enforcePreviewPending,
 				args: preview ? [preview.count, preview.computed_at] : [],
-				muted: !preview,
-				action: "recalculate",
+				muted: !preview, action: "recalculate",
 			});
 		}
 

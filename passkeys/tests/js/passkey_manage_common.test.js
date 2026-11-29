@@ -1143,11 +1143,53 @@ for (const change of ["document", "modified", "dirty"]) {
 		if (change === "document") h.frm.doc = { name: "another" };
 		if (change === "dirty") h.frm.is_dirty = () => true;
 		h.calls[0].callback({ message: { enforcement_preview: { count: 5, scan: 11, computed_at: "2026-10-20 10:00:00.000000" } } });
-		assert.strictEqual(h.paints.length, 0);
+		assert.strictEqual(h.frm._passkey_settings_context, undefined, "the response is not applied");
+		assert.ok(h.paints.every((painted) => painted === undefined), "no paint shows it");
 		assert.strictEqual(h.timers.size, 0);
 	});
 }
 
+
+test("a saved count that is being counted says so and offers no Recalculate", () => {
+	const doc = { login_with_passkey: 1, passkey_enforce_scope: "All users" };
+	const counts = (ctx) => M.settingsBanners(doc, ctx).filter((b) => [M.COPY.enforceDraftCounting,
+		M.COPY.enforcePreviewPending, M.COPY.enforcePreview].includes(b.key));
+	assert.deepStrictEqual(counts({ enforcementPreview: null, enforcementCounting: true }),
+		[{ level: "info", key: "Counting who will be affected…", muted: true }]);
+	assert.strictEqual(counts({ enforcementPreview: null })[0].action, "recalculate", "no count running: Recalculate");
+	const saved = { count: 2, computed_at: "2026-10-20 09:00" };
+	assert.strictEqual(counts({ enforcementPreview: saved, enforcementCounting: true })[0].key, M.COPY.enforcePreview,
+		"an earlier count stays on screen while the new one runs");
+});
+
+test("settings: Counting… lasts only while the after-save poll runs, however it stops", () => {
+	for (const end of ["landed", "ten tries", "dirtied", "dirtied mid-request"]) {
+		const h = previewPollingForm();
+		h.context.window = { location: { hostname: "site.test", origin: "https://site.test" } };
+		Object.assign(h.context.frappe, { boot: {}, datetime: { str_to_user: (value) => value } });
+		const counting = () => h.context.buildContext(h.frm).enforcementCounting;
+		h.handlers.after_save(h.frm);
+		assert.strictEqual(counting(), true, end);
+		assert.strictEqual(h.paints.length, 1, `${end}: painted as the poll starts`);
+		if (end === "landed") {
+			h.tick();
+			h.calls.shift().callback({ message: { enforcement_preview: { count: 1, scan: 11, computed_at: "2026-10-20 10:00" } } });
+		}
+		if (end === "ten tries") {
+			for (let i = 0; i < 10; i++) { h.tick(); h.calls.shift().callback({ message: { enforcement_preview: null } }); }
+		}
+		if (end === "dirtied") { h.frm.is_dirty = () => true; h.tick(); }
+		if (end === "dirtied mid-request") {
+			h.tick();
+			h.frm.is_dirty = () => true;
+			h.calls.shift().callback({ message: { enforcement_preview: null } });
+		}
+		assert.strictEqual(counting(), false, end);
+		assert.strictEqual(h.paints.at(-1), h.frm._passkey_settings_context, `${end}: repainted once stopped`);
+		assert.ok(h.paints.length >= 2, `${end}: repainted once stopped`);
+		assert.strictEqual(h.timers.size, 0, end);
+	}
+});
 
 test("settings preview polling stops when the first preview appears", () => {
 	const h = previewPollingForm();

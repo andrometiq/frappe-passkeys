@@ -91,8 +91,8 @@ unaffected: the prompt is a post-login interstitial, not the boundary.
 The enforcement preview counts the covered people who have no passkey yet, in the background, on
 save, daily, or when you select **Recalculate**; opening the page only reads the cached count. With
 no unsaved changes the saved policy's count is shown, with the time counting started; a policy
-without one shows **Not counted yet**. After a save or recount the open form checks every three
-seconds, up to ten times, for the new count. A recount that started earlier never replaces a newer
+without one shows **Not counted yet**. After a save or recount the open form shows **Counting who
+will be affected…** in its place and checks every three seconds, up to ten times, for the new count. A recount that started earlier never replaces a newer
 one, and if the cache is cleared the preview shows **Not counted yet** until the next count. A full
 job queue does not prevent saving the policy, but its preview may remain uncounted or keep the
 previous count for that policy. **Recalculate** reports when the recount cannot start; retry after

@@ -231,23 +231,30 @@ function pollEnforcementPreview(frm, threshold) {
 		return frm._passkey_preview_poll === poll && frm.doc === doc &&
 			doc.modified === modified && !(frm.is_dirty && frm.is_dirty());
 	}
+	// Every way the loop ends repaints: the banner then drops "Counting…" for Recalculate.
+	function stop() {
+		poll.done = true;
+		paintBanners(frm);
+	}
 	function schedule() {
 		poll.timer = setTimeout(function () {
-			if (!isCurrent()) return;
+			if (!isCurrent()) return stop();
 			attempts += 1;
 			fetchSettingsContext(frm, function (result) {
-				if (!isCurrent()) return;
+				if (!isCurrent()) return stop();
 				if (result) {
 					frm._passkey_settings_context = result;
-					paintBanners(frm);
 					var preview = result.enforcement_preview;
-					if (preview && typeof threshold === "number" && Number(preview.scan) > threshold) return;
+					if (preview && typeof threshold === "number" && Number(preview.scan) > threshold) return stop();
+					paintBanners(frm);
 				}
 				if (attempts < 10) schedule();
+				else stop();
 			});
 		}, 3000);
 	}
 	schedule();
+	paintBanners(frm);
 }
 
 // The inputs boot.get_draft_settings reads, as the JSON a draft count sends.
@@ -617,6 +624,7 @@ function buildContext(frm) {
 			computed_at: frappe.datetime.str_to_user(sc.enforcement_preview.computed_at),
 		},
 		enforcementDraft: enforcementDraftContext(frm),
+		enforcementCounting: !!(frm._passkey_preview_poll && !frm._passkey_preview_poll.done),
 	};
 }
 
