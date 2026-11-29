@@ -139,6 +139,9 @@ class CanonicalWebOriginExamplesTest(unittest.TestCase):
 			"https://[v1.example.com]:8443",
 			"https://10.0.0.5",  # a browser reads a host ending in a number as an IPv4 address
 			"https://example.123",
+			"https://1.2.3.0x4",  # a hex number
+			"https://example.0x",
+			"https://10.0.0.5.",  # the number test ignores a trailing dot
 		):
 			with self.subTest(origin=origin):
 				self.assertIsNone(policy.canonical_web_origin(origin))
