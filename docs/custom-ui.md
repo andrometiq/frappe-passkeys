@@ -34,7 +34,8 @@ building blocks it (and you, if you go lower-level) are built on.
 | `frappe.passkeys_manage_common` | Pure helpers: `MANAGE_METHODS`, `credentialViewModel`, `providerFor`, the nudge/enforcement decisions. |
 
 `frappe.ui.passkey.headless` / `.confirm` / `.call` are forward-compatible aliases
-(the intended core namespace).
+(the intended core namespace). Only the headless bundle sets `.headless`; the Desk confirm and
+portal bundles set `.confirm` and `.call` once, when they load.
 
 ### `frappe.passkeys.headless`
 
@@ -42,14 +43,14 @@ building blocks it (and you, if you go lower-level) are built on.
 | --- | --- | --- |
 | `detectCapabilities()` | `{supported, conditionalMediation, uvpaa, hybrid, immediateGet}` | `null` fields mean *unknown* — never coerce to `false`. `immediateGet` is Chrome's immediate UI mode (`uiMode: "immediate"`). |
 | `login(opts?)` | a structured result (below) | First-factor discoverable sign-in: begin → `get()` → verify. `opts.mediation` / `opts.signal` for autofill. |
-| `beginLogin()` | `{enabled, modes, stateId, options}` | Lower-level: fetch fresh options (also the config channel). |
+| `beginLogin()` | `{enabled, modes, stateId, options}` | Lower-level: fetch fresh options (also the config channel). A refused `begin_login` resolves `enabled: false`; it rejects only on a transport failure. |
 | `completeUvSetup(setupId, password)` | a structured login result | Finish `uv_setup_required` with the returned `setupId` and a password collected by your UI. |
 | `verifyLogin(stateId, assertion)` | a structured result (below) | Lower-level: verify an assertion you ran yourself. |
 | `register(opts?)` | `{name, label, signal}` | Add a passkey: begin (+ re-auth if needed) → `create()` → verify. `opts.label`, `opts.flow`. `opts.flow` is only passed to `begin_registration`: `register()` always runs a modal `create()`. For conditional create, call `begin_registration` with that flow yourself and pass `mediation: "conditional"`; outside a password sign-in's window it is refused, and a confirmation doesn't help. |
-| `listCredentials()` | `{credentials, passkey_only_login}` | The caller's own passkeys. Not sudo-gated. |
+| `listCredentials()` | `{credentials, passkey_only_login, site_rp_id}` | The caller's own passkeys. Not sudo-gated. |
 | `renameCredential(name, label)` | `{name, label}` | Display-only, no re-auth. |
 | `removeCredential(name)` | `{deleted}` | **Sudo-gated** — runs the confirmation engine. |
-| `setPasswordlessOnly(enabled)` | `{passkey_only_login}` | Turn password login off/on for the account. Passkey re-auth only. |
+| `setPasswordlessOnly(enabled)` | `{passkey_only_login}` | Turn password login off/on for the account. Passkey re-auth only. Rejects `confirmation_unavailable` without a confirmation engine, otherwise what `frappe.passkeys.call` rejects. |
 | `confirm(action, params)` / `call(method, args)` | grant / result | Proxies to `frappe.passkeys.confirm` / `.call`. |
 
 **Login result shape** — `login()` and `verifyLogin()` never reject on a server refusal or a
@@ -57,7 +58,7 @@ transport failure; they resolve one of:
 
 ```js
 { ok: true,  redirect }                                   // signed in — navigate to redirect (or reload)
-{ ok: false, reason: "disabled" }                         // no first-factor mode / unconfigured
+{ ok: false, reason: "disabled" }                         // no first-factor mode / unconfigured / begin_login refused (429, 417, origin)
 { ok: false, reason: "gesture", code, message, statusState }   // the browser get() failed/was cancelled
 { ok: false, reason: "server", kind, message, setupId?, statusState } // typed server refusal
 { ok: false, reason: "network" }                          // transport failure
@@ -279,7 +280,9 @@ this engine when its sudo window is absent; without it, registration rejects
 
 The guarded assignments below retain any installed engine. On an authenticated `www`
 page the portal bundle normally installs one first, so these keep its stock modal.
-To use your own modal, assign both methods without `||` after the portal bundle loads:
+To use your own modal, assign both methods without `||` after the portal bundle loads, and also
+set `frappe.ui.passkey.confirm = frappe.passkeys.confirm; frappe.ui.passkey.call = frappe.passkeys.call;`
+so the aliases follow:
 
 ```js
 const C = frappe.passkeys_common;
@@ -307,9 +310,9 @@ Implement the six required methods; `promptClosed` is optional:
 
 | Method | Called when |
 |---|---|
-| `chooseMethod({action, actionLabel, parameterSummary, canPasskey, canPassword, cancel})` | A passkey is available (password may also be available). Resolve `"passkey"` or `"password"`; reject to cancel. Call `cancel()` when the user closes your dialog, before or after the pick (below). With `promptWithDialog`, it may stay unsettled: the automatic prompt can finish first. |
-| `collectPassword({action, actionLabel, parameterSummary, cancel, usePasskey})` | The password leg starts, and again after each refused password. Resolve the password; reject to cancel. Call `cancel()` when the user closes your dialog, also while the password is checked (below). `usePasskey` is there while a passkey can still be used: call it once when the user picks their passkey instead (for example a **Use a passkey instead** button), and leave this promise unsettled; the engine opens the passkey prompt. |
-| `passwordError(message)` | The server refused the password step and the engine is about to call `collectPassword` again: a wrong password, the 5-failure lockout, an action that needs a passkey, password re-authentication turned off for a passkey holder, or a 429. Show `message`, the server's reason, on the retry prompt; don't replace it with your own "wrong password" text. |
+| `chooseMethod({action, actionLabel, parameterSummary, canPasskey, canPassword, cancel})` | A passkey is available (password may also be available). Resolve `"passkey"` or `"password"`; reject to cancel, with an error whose `.code` is `user_cancelled` (the engine passes your rejection through unchanged; for example `new frappe.passkeys_common.ConfirmError("user_cancelled", message)`). Call `cancel()` when the user closes your dialog, before or after the pick (below). With `promptWithDialog`, it may stay unsettled: the automatic prompt can finish first. |
+| `collectPassword({action, actionLabel, parameterSummary, cancel, usePasskey})` | The password leg starts, and again after each refused password. Resolve the password; reject to cancel (with `.code` `user_cancelled`, as above). Call `cancel()` when the user closes your dialog, also while the password is checked (below). `usePasskey` is there while a passkey can still be used: call it once when the user picks their passkey instead (for example a **Use a passkey instead** button), and leave this promise unsettled; the engine opens the passkey prompt. |
+| `passwordError(message)` | The server refused the password step and the engine is about to call `collectPassword` again: a wrong password, the 5-failure lockout, an action that needs a passkey, password re-authentication turned off for a passkey holder, or a 429. Show `message`, the server's reason, on the retry prompt; don't replace it with your own "wrong password" text. On a 429 `message` is the engine's own "Too many attempts. Wait a moment, then try again."; after the fifth refused password in one confirmation the engine rejects `confirmation_failed` without asking again. |
 | `announce(message)` | Status for screen readers (for example "Waiting for your passkey…"). |
 | `busy(isBusy)` | A passkey is being verified, or a prompt the user picked is open. |
 | `done(isOk)` | The confirmation finished or failed. Close your modal here. With `promptWithDialog`, it may come, with `true` or `false`, while `chooseMethod` is still pending; so may `done(false)` after `cancel()`, with `chooseMethod` or `collectPassword` still pending. |
@@ -325,7 +328,7 @@ assertion or password that arrives later is never sent, and the answer to a veri
 check already sent is dropped, so its grant is never used. For `passkeys.manage`, a verify or
 password check already sent still opens the manage-passkeys window on the server: the user did
 confirm. After `done`, `cancel()` does nothing. A controller that never calls it works as before:
-rejecting `chooseMethod` or `collectPassword` cancels while it is pending, but a close after the
+rejecting `chooseMethod` or `collectPassword` (with `.code` `user_cancelled`) cancels while it is pending, but a close after the
 pick or while a password is checked does not stop the confirmation.
 
 Without `promptWithDialog` (the default), the engine opens the passkey prompt only after
@@ -436,8 +439,10 @@ on every worker; an unknown action deliberately fails closed without a password 
 `confirmation_failed`, `fallback_unavailable`, or `network` (the confirmation engine's
 codes). `fallback_unavailable` means neither a passkey nor password confirmation is
 available. `confirmation_failed` also covers a protected method's refusal after successful
-confirmation and a server's refusal to start one (for example an impersonated session); show
-`.message`. Expired confirmations say "That took too long — please try again."
+confirmation and a server's refusal to start one that carries a message (for example an
+impersonated session); show `.message`. A start refused without a message rejects `network`: a
+rate-limited begin (30 / 300 s), a site with no working RP ID, a page origin that isn't
+configured, or a signed-out session. Expired confirmations say "That took too long — please try again."
 
 When the method succeeds, `call()` shows the messages it sent with `frappe.msgprint`: on Desk as
 `frappe.call` does, on the app's portal pages in a dialog. A custom engine shows them only through
@@ -464,7 +469,8 @@ element the renderers emit carries a stable, semantic class hook and no opiniona
 styling beyond what already ships (all colours are Frappe CSS variables). Style these;
 do not depend on the DOM *nesting* staying identical.
 
-**Cards** (`renderCards` / the portal `/passkeys` list):
+**Cards** (`renderCards` / the portal `/passkeys` list; `.passkey-cards-root` is on Desk's
+`renderCards` and the User form only, and the portal list mounts in `.passkey-portal-root`):
 
 | Hook | Element |
 | --- | --- |
