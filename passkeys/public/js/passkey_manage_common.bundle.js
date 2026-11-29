@@ -116,20 +116,6 @@
 		enforceRetry: N_("Try again"),
 		enforceSignOut: N_("Sign out"),
 		enforceContactAdmin: N_("Contact administrator"),
-		// admin enforcement-recovery (User-form Passkeys section, System-Manager-only)
-		enforceAdminHeading: N_("Passkey requirement"),
-		enforceAdminExempt: N_("Exempt from the passkey requirement"),
-		enforceAdminUnexempt: N_("Remove the exemption"),
-		enforceAdminReset: N_("Reset skips"),
-		enforceAdminGrace: N_("Skips used: {0} of {1} ({2} left)."),
-		enforceAdminStateExempt: N_("Exempt: no passkey needed"),
-		enforceAdminStateEnforced: N_("Passkey required, not added yet"),
-		enforceAdminStateSatisfied: N_("Passkey required, added"),
-		enforceAdminStateNotScope: N_("Passkey not required"),
-		enforceAdminExemptDone: N_("{0} no longer needs a passkey."),
-		enforceAdminUnexemptDone: N_("Exemption removed: {0} needs a passkey again."),
-		enforceAdminResetDone: N_("Skips reset: {0} left."),
-		enforceAdminFailed: N_("Couldn't update this user's passkey requirement — please try again."),
 		// passkey-only switch
 		passkeyOnlyLabel: N_("Passkey-only sign-in"),
 		passkeyOnlyHelp:
@@ -349,31 +335,6 @@
 	// The User-form recovery controls show only while the site requires a passkey from someone.
 	function shouldShowEnforcementAdmin(boot) {
 		return !!(boot && boot.enforcement && boot.enforcement.enforcing);
-	}
-
-	// View-model for get_user_enforcement_admin.
-	function enforcementAdminViewModel(state) {
-		state = state || {};
-		var exempt = state.exempt === true;
-		var inScope = state.in_scope === true;
-		var hasCred = cint(state.credential_count) > 0;
-		var graceUsed = cint(state.grace_used);
-		var indicator;
-		if (exempt) indicator = { color: "green", textKey: "enforceAdminStateExempt" };
-		else if (inScope && hasCred) indicator = { color: "green", textKey: "enforceAdminStateSatisfied" };
-		else if (inScope) indicator = { color: "orange", textKey: "enforceAdminStateEnforced" };
-		else indicator = { color: "gray", textKey: "enforceAdminStateNotScope" };
-		return {
-			exempt: exempt,
-			inScope: inScope,
-			graceUsed: graceUsed,
-			graceTotal: cint(state.grace_total),
-			graceRemaining: cint(state.grace_remaining),
-			exemptButtonKey: exempt ? "enforceAdminUnexempt" : "enforceAdminExempt",
-			nextExemptValue: !exempt,
-			resetDisabled: graceUsed <= 0,
-			indicator: indicator,
-		};
 	}
 
 	function cint(v) { var n = parseInt(v, 10); return isNaN(n) ? 0 : n; }
@@ -961,7 +922,6 @@
 		nudgeDecision: nudgeDecision,
 		enforcementDecision: enforcementDecision,
 		shouldShowEnforcementAdmin: shouldShowEnforcementAdmin,
-		enforcementAdminViewModel: enforcementAdminViewModel,
 		upsellDecision: upsellDecision,
 		settingsBanners: settingsBanners,
 		roleNames: roleNames,

@@ -34,6 +34,13 @@ test("every manage_common COPY string is in the template", () => {
 	assertInTemplate(Object.values(M.COPY));
 });
 
+test("every User form COPY string is in the template", () => {
+	global.frappe = { ui: { form: { on() {} } } };
+	try {
+		assertInTemplate(Object.values(require("../../public/js/user_passkeys.js").COPY));
+	} finally { delete global.frappe; }
+});
+
 test("every login status, ceremony error and confirmation label is in the template", () => {
 	const names = ["NotAllowedError", "AbortError", "InvalidStateError", "SecurityError",
 		"NotSupportedError", "ConstraintError", "UnknownError", "TypeError"];

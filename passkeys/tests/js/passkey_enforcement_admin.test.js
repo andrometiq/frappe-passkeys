@@ -1,9 +1,9 @@
 // passkey_enforcement_admin.test.js — pure view-model for the User-form Passkeys
 // section's admin enforcement-recovery controls (one-click exemption + grace reset).
 //
-// No bench / no DOM: these exercise the framework-light pure functions in
-// passkey_manage_common.bundle.js (shouldShowEnforcementAdmin, enforcementAdminViewModel)
-// exactly like the sibling nudge/enforcement view-model tests.
+// No bench / no DOM: these exercise the pure functions shouldShowEnforcementAdmin
+// (passkey_manage_common.bundle.js) and enforcementAdminViewModel (user_passkeys.js, the
+// User form's script), exactly like the sibling nudge/enforcement view-model tests.
 //
 //   node --test passkeys/tests/js
 
@@ -11,6 +11,9 @@ const test = require("node:test");
 const assert = require("node:assert");
 
 const M = require("../../public/js/passkey_manage_common.bundle.js");
+global.frappe = { ui: { form: { on() {} } } }; // the form script registers its handlers on load
+const U = require("../../public/js/user_passkeys.js");
+delete global.frappe;
 
 test("shouldShowEnforcementAdmin only while the site is enforcing", () => {
 	assert.equal(M.shouldShowEnforcementAdmin({ enforcement: { enforcing: true } }), true);
@@ -21,7 +24,7 @@ test("shouldShowEnforcementAdmin only while the site is enforcing", () => {
 });
 
 test("enforcementAdminViewModel: in-scope, no passkey, grace spent", () => {
-	const vm = M.enforcementAdminViewModel({
+	const vm = U.enforcementAdminViewModel({
 		exempt: false, in_scope: true,
 		credential_count: 0, grace_used: 2, grace_total: 3, grace_remaining: 1,
 	});
@@ -33,7 +36,7 @@ test("enforcementAdminViewModel: in-scope, no passkey, grace spent", () => {
 });
 
 test("enforcementAdminViewModel: exempt user flips the button + indicator", () => {
-	const vm = M.enforcementAdminViewModel({
+	const vm = U.enforcementAdminViewModel({
 		exempt: true, in_scope: false,
 		credential_count: 0, grace_used: 0, grace_total: 3, grace_remaining: 3,
 	});
@@ -45,7 +48,7 @@ test("enforcementAdminViewModel: exempt user flips the button + indicator", () =
 });
 
 test("enforcementAdminViewModel: in scope but already enrolled reads as satisfied", () => {
-	const vm = M.enforcementAdminViewModel({
+	const vm = U.enforcementAdminViewModel({
 		exempt: false, in_scope: true,
 		credential_count: 2, grace_used: 0, grace_total: 3, grace_remaining: 3,
 	});
@@ -53,7 +56,7 @@ test("enforcementAdminViewModel: in scope but already enrolled reads as satisfie
 });
 
 test("enforcementAdminViewModel: out-of-scope user reads as not-in-scope", () => {
-	const vm = M.enforcementAdminViewModel({
+	const vm = U.enforcementAdminViewModel({
 		exempt: false, in_scope: false,
 		credential_count: 0, grace_used: 0, grace_total: 3, grace_remaining: 3,
 	});
@@ -61,7 +64,7 @@ test("enforcementAdminViewModel: out-of-scope user reads as not-in-scope", () =>
 });
 
 test("enforcementAdminViewModel coerces string/absent numerics", () => {
-	const vm = M.enforcementAdminViewModel({ exempt: false, in_scope: true, grace_used: "2", grace_total: "3" });
+	const vm = U.enforcementAdminViewModel({ exempt: false, in_scope: true, grace_used: "2", grace_total: "3" });
 	assert.equal(vm.graceUsed, 2);
 	assert.equal(vm.graceTotal, 3);
 	assert.equal(vm.resetDisabled, false);

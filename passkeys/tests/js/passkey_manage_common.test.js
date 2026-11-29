@@ -513,7 +513,11 @@ test("the two-factor banner links to System Settings", () => {
 
 test("screen text keeps to the glossary (CONTRIBUTING.md, Words on screen)", () => {
 	const C = require("../../public/js/passkey_common.bundle.js");
-	const texts = Object.values(M.COPY).concat(Object.values(C.LOGIN_STATES).map((state) => state.text));
+	global.frappe = { ui: { form: { on() {} } } };
+	const userForm = require("../../public/js/user_passkeys.js");
+	delete global.frappe;
+	const texts = Object.values(M.COPY).concat(Object.values(userForm.COPY),
+		Object.values(C.LOGIN_STATES).map((state) => state.text));
 	const banned = [/\benrol/i, /\bgrace\b/i, /\bscope\b/i, /in-scope/i, /Create a passkey/, /privileged users/i,
 		/signature/i, /\benforc/i];
 	assert.deepStrictEqual(texts.filter((text) => banned.some((word) => word.test(text))), []);

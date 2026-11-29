@@ -34,9 +34,11 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
-- `frappe.passkeys.manage` no longer has `renderReadOnlyInventory` or `renderEnforcementAdmin`.
-  Neither was documented, and their only caller, the User form's script (`user_passkeys.js`), now
-  renders another user's Passkeys section itself; the form looks and works as before.
+- `frappe.passkeys.manage` no longer has `renderReadOnlyInventory` or `renderEnforcementAdmin`, and
+  `frappe.passkeys_manage_common` no longer has `enforcementAdminViewModel` or the `enforceAdmin*`
+  COPY strings. None was documented, and their only caller, the User form's script
+  (`user_passkeys.js`), now renders another user's Passkeys section itself; the form looks and works
+  as before.
 - A wrong password in the confirmation dialog, on Desk and the website, is shown in red and marks
   the field invalid (`aria-invalid`); progress text stays grey.
 - On a phone, the Desk passkey prompts stack full-width buttons with the main action on top. The
