@@ -27,8 +27,7 @@ merged with the FIDO Alliance Metadata Service (MDS) entries for security
 keys. Attribution and upstream provenance also ride in the file's own `_meta`
 key (the server loader skips underscore-prefixed keys; the client only reads string or `name` values, so `_meta` never resolves either).
 
-Current snapshot: upstream commit `cd4f847a6144acb2281e6b7bd98326e3bac3fdc7`
-(2026-11-15, "from MDS file version 301"), 417 entries.
+The file's `_meta` block records the upstream commit, its date and the entry count.
 
 ## The strip transform
 
@@ -51,58 +50,12 @@ branches are pushed, and their CI (`version-15`, `version-16`) runs it again. No
 releases. From the repo root:
 
 ```bash
-curl -sL -o /tmp/combined_aaguid.json \
-  https://raw.githubusercontent.com/passkeydeveloper/passkey-authenticator-aaguids/main/combined_aaguid.json
-
-python3 - <<'EOF'
-import json, re, urllib.request
-
-MAX_NAME = 120
-
-
-def display_name(raw):
-	name = raw.strip()
-	url = re.search(r"https?://", name)
-	if url:
-		name = name[: url.start()].rstrip(" .,;:-")
-	if len(name) > MAX_NAME:
-		name = name[: MAX_NAME - 1].rsplit(" ", 1)[0].rstrip(" .,;:-") + "…"
-	return name
-
-
-with open("/tmp/combined_aaguid.json") as f:
-	src = json.load(f)
-lean = {}
-for key, value in src.items():
-	name = display_name(value.get("name") or "")
-	if name:
-		lean[key.lower()] = name
-
-with urllib.request.urlopen(
-	"https://api.github.com/repos/passkeydeveloper/passkey-authenticator-aaguids/commits?path=combined_aaguid.json&per_page=1"
-) as resp:
-	head = json.load(resp)[0]
-
-out = {
-	"_meta": {
-		"source": "https://github.com/passkeydeveloper/passkey-authenticator-aaguids (combined_aaguid.json)",
-		"license": "MIT (upstream repository license)",
-		"upstream_ref": head["sha"],
-		"upstream_date": head["commit"]["committer"]["date"][:10],
-		"entries": len(lean),
-		"refresh": "see docs/aaguid-map.md",
-	}
-}
-out.update(dict(sorted(lean.items())))
-with open("passkeys/public/aaguid-map.json", "w") as f:
-	json.dump(out, f, indent=1, ensure_ascii=False)
-	f.write("\n")
-print(f"wrote {len(lean)} entries")
-EOF
+python3 scripts/refresh_aaguid_map.py
 ```
 
-Then update the "Current snapshot" line above with the new `upstream_ref` /
-date / entry count, eyeball the diff (names only — no icons, no URLs, nothing
+It reads the newest upstream commit that changed `combined_aaguid.json`, applies the transform
+above and rewrites the snapshot with its `_meta` block. Give it an upstream commit to rebuild that
+commit's snapshot instead. Then eyeball the diff (names only — no icons, no URLs, nothing
 that isn't a product name), and run the test suites. The node test asserts the
 file's shape (lowercase-UUID keys, non-empty string names, every name within the
 rule above); the server tests assert known/unknown lookups still resolve correctly.

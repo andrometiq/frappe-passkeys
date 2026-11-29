@@ -217,7 +217,8 @@ that's asked.
 Only maintainers publish releases. A green test run is necessary but not sufficient: release a
 clean, reviewed commit whose pinned CI (server, JavaScript, Cypress, lifecycle, secret scan) is
 green on each release branch, after a changelog review and a private-data scan. Refresh the
-provider-name snapshot first ([`docs/aaguid-map.md`](docs/aaguid-map.md)) and run
+provider-name snapshot first (`python3 scripts/refresh_aaguid_map.py`,
+[`docs/aaguid-map.md`](docs/aaguid-map.md)) and run
 `.github/helper/aaguid_freshness.sh` before pushing the release branches; their CI runs it again
 and fails when the snapshot misses an upstream change older than 30 days.
 

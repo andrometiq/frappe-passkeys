@@ -22,7 +22,7 @@ if [ -z "$oldest_missing" ]; then
 fi
 waiting_days=$(( ( $(date -u +%s) - $(date -u -d "$oldest_missing" +%s) ) / 86400 ))
 if [ "$waiting_days" -gt "$MAX_DAYS" ]; then
-	echo "::error::Provider names are stale: upstream changed on ${oldest_missing:0:10}, $waiting_days days ago, and $SNAPSHOT is from $snapshot_date. Refresh it (docs/aaguid-map.md) before releasing."
+	echo "::error::Provider names are stale: upstream changed on ${oldest_missing:0:10}, $waiting_days days ago, and $SNAPSHOT is from $snapshot_date. Run scripts/refresh_aaguid_map.py (docs/aaguid-map.md) before releasing."
 	exit 1
 fi
 echo "Upstream changed on ${oldest_missing:0:10} ($waiting_days days ago, within $MAX_DAYS); refresh at the next release."
