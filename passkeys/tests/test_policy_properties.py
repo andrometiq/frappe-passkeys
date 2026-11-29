@@ -12,7 +12,7 @@ from unittest.mock import patch
 from urllib.parse import urlsplit
 
 import frappe
-from hypothesis import example, given, settings
+from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
 from passkeys import policy
@@ -22,9 +22,15 @@ DEFAULT_PORTS = {"http": 80, "https": 443}
 BASE64URL = string.ascii_letters + string.digits + "-_"
 APP_ORIGIN = re.compile(r"android:apk-key-hash:[A-Za-z0-9_-]{43}")
 
-# ASCII host names: a non-ASCII host goes through IDNA, which these oracles do not model.
+# ASCII host names: a non-ASCII host goes through IDNA, which these oracles do not model. A
+# browser reads a host whose last label is a number as an IPv4 address, so none ends in one.
+NUMBER = re.compile(r"[0-9]+|0x[0-9a-f]*", re.IGNORECASE)
 LABEL = st.text(alphabet=string.ascii_letters + string.digits + "-", min_size=1, max_size=12)
-HOST = st.lists(LABEL, min_size=1, max_size=4).map(".".join)
+HOST = (
+	st.lists(LABEL, min_size=1, max_size=4)
+	.filter(lambda labels: not NUMBER.fullmatch(labels[-1]))
+	.map(".".join)
+)
 RP_ID = HOST.map(str.lower)
 PORT = st.none() | st.integers(min_value=1, max_value=65535)
 LOOSE_ORIGIN = st.tuples(
@@ -51,6 +57,7 @@ def with_port(host: str, port: int | None) -> str:
 def host_in_scope(draw):
 	"""A mixed-case host and the lower-case RP ID it equals or is a subdomain of."""
 	labels = draw(st.lists(LABEL, min_size=1, max_size=4))
+	assume(not NUMBER.fullmatch(labels[-1]))
 	cut = draw(st.integers(min_value=0, max_value=len(labels) - 1))
 	return ".".join(labels), ".".join(labels[cut:]).lower()
 
@@ -112,12 +119,42 @@ class CanonicalWebOriginExamplesTest(unittest.TestCase):
 			"https://\u33c2.example.com",
 			"https://[v1.example.com]",  # an IPvFuture literal: urlsplit drops the brackets
 			"https://[v1.example.com]:8443",
+			"https://10.0.0.5",  # a browser reads a host ending in a number as an IPv4 address
+			"https://example.123",
 		):
 			with self.subTest(origin=origin):
 				self.assertIsNone(policy.canonical_web_origin(origin))
 				self.assertTrue(
 					policy.origin_error(origin, "example.com").startswith("Invalid passkey origin")
 				)
+
+	def test_the_rp_id_and_an_origin_host_follow_one_rule(self):
+		"""An RP ID is accepted exactly when ``https://<it>`` is, and resolves to that origin's
+		host, so the site's own origin is in its scope."""
+		for host in (
+			"example.com",
+			"test_site",
+			"localhost",
+			"127.0.0.1",
+			"example.com.",
+			"bücher.example",
+			"\uff45xample.com",  # fullwidth e
+			"a\u3002b.com",  # ideographic full stop
+			"*.example.com",
+			"a%20b.com",
+			"a,b",
+			"a[b",
+			"a\u00a0b.com",
+			"a\x00b.com",
+			"a..b",
+			"10.0.0.5",
+			"::1",
+			"[::1]",
+		):
+			with self.subTest(host=host):
+				origin = policy.canonical_web_origin(f"https://{host}")
+				rp_id = policy.resolve_rp_id({"passkey_rp_id": host})
+				self.assertEqual(origin, rp_id and f"https://{rp_id}")
 
 
 class RpScopePropertiesTest(unittest.TestCase):

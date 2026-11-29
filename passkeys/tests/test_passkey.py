@@ -481,21 +481,61 @@ class TestPasskeySettingsValidation(PasskeyTestCase):
 		doc = self._settings(login_with_passkey=1, passkey_rp_id="https://example.com")
 		self.assertRaises(frappe.ValidationError, doc.save)
 
-	def test_an_rp_id_with_a_character_no_host_name_has_is_refused(self):
-		"""The RP ID is shown in dialogs and messages, and a host name holds only letters, digits,
-		hyphens and dots. The RP-change impact check refuses it before any dialog opens."""
+	def test_the_rp_id_must_be_a_host_name(self):
+		"""The RP ID is shown in dialogs and messages. The RP-change impact check refuses one that
+		isn't a host name before any dialog opens; a stored one turns passkeys off, never throws."""
 		from passkeys import policy, rp_admin
 
 		for char in "&<>\"'":
 			with self.subTest(char=char):
 				self.assertRaises(frappe.ValidationError, policy.validate_rp_id_shape, f"ex{char}ample.com")
 				self.assertRaises(frappe.ValidationError, rp_admin.rp_id_change_impact, f"ex{char}ample.com")
-		for rp_id in ("example.com", "login.my-site.example", "xn--bcher-kva.example", "localhost"):
+		for rp_id, resolved in (
+			("example.com", "example.com"),
+			("Login.My-Site.example", "login.my-site.example"),
+			("xn--bcher-kva.example", "xn--bcher-kva.example"),
+			("bücher.example", "xn--bcher-kva.example"),
+			("test_site", "test_site"),
+			("localhost", "localhost"),
+			("127.0.0.1", "127.0.0.1"),
+			("example.com.", "example.com."),
+		):
 			with self.subTest(rp_id=rp_id):
 				policy.validate_rp_id_shape(rp_id)
-		for rp_id in ("", ".example.com", "example..com", "example.com.", "ex_ample.com", "bücher.example"):
+				self.assertEqual(policy.resolve_rp_id({"passkey_rp_id": rp_id}), resolved)
+		policy.validate_rp_id_shape("")  # blank: host_name decides
+		for rp_id in (
+			".example.com",
+			"example..com",
+			"*.example.com",
+			"ex ample.com",
+			"a%20b.com",
+			"10.0.0.5",
+			"example.123",
+			"::1",
+			"[::1]",
+			"https://example.com",
+			"example.com:8443",
+			"example.com/path",
+			"ex<ample.com",
+		):
 			with self.subTest(rp_id=rp_id):
 				self.assertRaises(frappe.ValidationError, policy.validate_rp_id_shape, rp_id)
+				self.assertIsNone(policy.resolve_rp_id({"passkey_rp_id": rp_id}))
+
+	def test_an_rp_id_change_is_checked_with_both_modes_off(self):
+		"""Even with no origins to check. A stored one doesn't block a save that leaves it alone."""
+		frappe.local.conf["host_name"] = None
+		doc = self._settings(
+			login_with_passkey=0,
+			passkey_as_second_factor=0,
+			passkey_rp_id="ex<ample.com",
+			passkey_origins="",
+			passkey_app_origins="",
+		)
+		self.assertRaisesRegex(frappe.ValidationError, "Passkey RP ID must be", doc.save)
+		frappe.db.set_single_value("Passkey Settings", "passkey_rp_id", "ex<ample.com")
+		self._settings(login_with_passkey=0, passkey_as_second_factor=0, passkey_reauth_window=120).save()
 
 	def test_enable_refuses_without_webauthn(self):
 		doc = self._settings(

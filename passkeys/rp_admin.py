@@ -51,6 +51,7 @@ def stale_passkey_summary(settings=None) -> dict | None:
 
 
 def rp_id_change_impact(rp_id, passkey_origins=None, passkey_app_origins=None) -> dict:
+	policy.validate_rp_id_shape(rp_id)
 	settings = policy.read_rp_settings()
 	candidate = {**settings, "passkey_rp_id": rp_id}
 	for field, value in (("passkey_origins", passkey_origins), ("passkey_app_origins", passkey_app_origins)):

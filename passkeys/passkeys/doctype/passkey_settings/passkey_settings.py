@@ -54,6 +54,7 @@ class PasskeySettings(ReadOnlyWhileImpersonated, Document):
 			)
 		if self._is_enabling_mode():
 			policy.validate_webauthn_importable()
+		policy.validate_rp_id_shape(self.passkey_rp_id)
 		rp_id = policy.resolve_rp_id(self)
 		if not rp_id:
 			frappe.throw(
@@ -83,6 +84,7 @@ class PasskeySettings(ReadOnlyWhileImpersonated, Document):
 		stored origin a config change made invalid never blocks turning passkeys off."""
 		if not any(self.has_value_changed(fieldname) for fieldname in policy.RP_SETTINGS_FIELDS):
 			return
+		policy.validate_rp_id_shape(self.passkey_rp_id)
 		if self.passkey_origins:
 			policy.validate_origins(self, policy.resolve_rp_id(self))
 		if self.passkey_app_origins:

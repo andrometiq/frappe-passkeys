@@ -17,7 +17,6 @@ from frappe import _
 from frappe.utils import cint
 
 LOCALHOST_HOSTS = ("localhost", "127.0.0.1")
-HOST_LABEL = re.compile(r"[A-Za-z0-9-]+")
 RP_SETTINGS_FIELDS = ("passkey_rp_id", "passkey_origins", "passkey_app_origins")
 WEBAUTHN_IMPORT_TIMEOUT = 30
 WEBAUTHN_IMPORT_STDERR_LIMIT = 4096
@@ -70,29 +69,33 @@ def _stderr_tail(stderr: bytes | None) -> str:
 
 def resolve_rp_id(settings) -> str | None:
 	"""Explicit ``passkey_rp_id``, else the exact host of the site's ``host_name`` —
-	never a derived parent domain; widening is an explicit admin setting."""
+	never a derived parent domain; widening is an explicit admin setting. Either one goes
+	through :func:`canonical_host`, so a stored value that isn't a host name turns passkeys
+	off (``None``) instead of raising on a read path."""
 	explicit = normalize_rp_id(settings.get("passkey_rp_id"))
 	if explicit:
-		validate_rp_id_shape(explicit)
-		return explicit
+		return canonical_host(explicit)
 
 	host_name = (frappe.conf.get("host_name") or "").strip()
 	if not host_name:
 		return None
 	if "//" not in host_name:
 		host_name = "//" + host_name
-	host = urlsplit(host_name).hostname
-	return host.lower() if host else None
+	try:
+		host = urlsplit(host_name).hostname
+	except ValueError:
+		return None
+	return canonical_host(host) if host else None
 
 
-def validate_rp_id_shape(rp_id: str) -> None:
-	"""A bare host name: dot-separated labels of ASCII letters, digits and hyphens. Anything else
-	(a scheme, port or path, markup characters, an empty label) is refused, and the message doesn't
-	echo the value, which may be markup."""
-	if not rp_id or not all(HOST_LABEL.fullmatch(label) for label in rp_id.split(".")):
+def validate_rp_id_shape(rp_id) -> None:
+	"""Save-time check of ``passkey_rp_id``: blank (``host_name`` decides) or a host name. The
+	message doesn't echo the value, which may be markup."""
+	rp_id = normalize_rp_id(rp_id)
+	if rp_id and not canonical_host(rp_id):
 		frappe.throw(
 			_(
-				"Passkey RP ID must be a bare host name such as example.com: letters, digits, hyphens and dots only, with no scheme, port or path. Write an international domain in its xn-- form."
+				"Passkey RP ID must be a bare host name such as example.com, with no scheme, port or path, and not an IP address or a wildcard."
 			)
 		)
 
@@ -119,6 +122,25 @@ def origin_lines(settings) -> list[str]:
 	return [line.strip() for line in (settings.get("passkey_origins") or "").splitlines() if line.strip()]
 
 
+_HOST_RE = re.compile(r"[a-z0-9_-]{1,63}(?:\.[a-z0-9_-]{1,63})*\.?")
+# A browser's URL parser reads a host whose last label is a number as an IPv4 address.
+_NUMBER_RE = re.compile(r"[0-9]+|0x[0-9a-f]*")
+
+
+def canonical_host(raw: str) -> str | None:
+	"""``raw`` as a lower-case ASCII host name (an international one in its ``xn--`` form),
+	or ``None`` for an IP address other than 127.0.0.1, a character no host name has (markup
+	included) or an empty label. The RP ID and the origins share it, so they agree."""
+	try:
+		host = raw.encode("idna").decode("ascii").lower()
+	except UnicodeError:
+		return None
+	last_label = host.removesuffix(".").rpartition(".")[2]
+	if host != "127.0.0.1" and (not _HOST_RE.fullmatch(host) or _NUMBER_RE.fullmatch(last_label)):
+		return None
+	return host
+
+
 def canonical_web_origin(raw: str) -> str | None:
 	"""The browser-canonical ``scheme://host[:port]`` form (lower case, default port
 	dropped, as in ``clientDataJSON.origin``), or ``None``."""
@@ -142,11 +164,10 @@ def canonical_web_origin(raw: str) -> str | None:
 		return None
 	try:
 		port = parts.port
-		host = parts.hostname.encode("idna").decode("ascii").lower()
-	except (UnicodeError, ValueError):
+	except ValueError:
 		return None
-	# IDNA can yield "[", a space or an empty label; urlsplit drops an IP literal's brackets
-	if "[" in parts.netloc or not _HOST_RE.fullmatch(host):
+	host = canonical_host(parts.hostname)
+	if "[" in parts.netloc or not host:  # urlsplit drops an IP literal's brackets
 		return None
 	scheme = parts.scheme.lower()
 	if port == (443 if scheme == "https" else 80):
@@ -232,7 +253,6 @@ def lock_system_setting(fieldname: str) -> int:
 _APK_KEY_HASH_PREFIX = "android:apk-key-hash:"
 # SHA-256 is 32 bytes → 43 unpadded base64url characters.
 _APK_KEY_HASH_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
-_HOST_RE = re.compile(r"[a-z0-9_-]{1,63}(?:\.[a-z0-9_-]{1,63})*\.?")
 
 
 def app_origins(settings) -> list[str]:

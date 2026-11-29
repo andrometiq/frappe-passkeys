@@ -113,10 +113,15 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   a new RP ID's scope), or written straight to the database (a wildcard, a path, plain `http://` on
   another host), is left out of the origins a ceremony accepts, instead of being trusted as typed.
   The site's own `host_name` origin is trusted as before. A save names a refused line as it was typed.
-- **Passkey RP ID** accepts only letters, digits, hyphens and dots. A value with markup characters
-  (`& < > " '`), an underscore, an empty label or a trailing dot is refused when it is entered, and
-  the refusal no longer repeats the value. Write an international domain in its `xn--` form. The
-  RP-change dialog's "Use … anyway" button shows the RP ID as typed on Frappe v15 and v16.
+- **Passkey RP ID** must be a host name, by the same rule as a Passkey Origins host. A value with
+  markup characters (`& < > " '`), a wildcard, an empty label or an IP address other than
+  `127.0.0.1` is refused when it is entered, also with both login modes off, and the refusal no
+  longer repeats the value. Underscores (`test_site`), a trailing dot and `localhost` are accepted,
+  and an international domain is used in its `xn--` form however it is typed; so is the host of
+  `host_name` when the RP ID is blank. A stored RP ID that isn't a host name turns passkeys off
+  instead of raising an error wherever it is read. A Passkey Origins host that is an IP address other
+  than `127.0.0.1` is refused: browsers don't offer passkeys there. The RP-change dialog's "Use …
+  anyway" button shows the RP ID as typed on Frappe v15 and v16.
 - Exempting a user from passkey enforcement, removing the exemption, and resetting a user's grace
   sign-ins now write Activity Log events (`passkeys:enforcement_exemption_granted` / `_removed`,
   `passkeys:enforcement_grace_reset`).

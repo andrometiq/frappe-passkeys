@@ -57,6 +57,19 @@ class RpScopeTest(PinnedSiteRp, IntegrationTestCase):
 			policy.validate_origins(settings, "example.com")
 		self.assertIn("HTTPS://Evil.TEST:443 cannot use RP ID", str(refused.exception))
 
+	def test_the_host_name_fallback_is_a_host_name(self):
+		"""Through the origins' IDNA path, so a Unicode host_name's own origin is in scope; never an
+		error on read."""
+		for host_name, rp_id, site_origin in (
+			("https://Bücher.example", "xn--bcher-kva.example", "https://xn--bcher-kva.example"),
+			("http://test_site:8000", "test_site", "http://test_site:8000"),
+			("https://10.0.0.5", None, None),
+			("https://[broken", None, None),
+		):
+			with self.subTest(host_name=host_name), patch.dict(frappe.conf, {"host_name": host_name}):
+				self.assertEqual(policy.resolve_rp_id({}), rp_id)
+				self.assertEqual(policy.resolve_site_origin(rp_id or ""), site_origin)
+
 	def test_blank_rp_uses_exact_configured_host(self):
 		with patch.dict(frappe.conf, {"host_name": "https://erp.example.com"}):
 			self.assertEqual(policy.get_site_rp_id({}), "erp.example.com")

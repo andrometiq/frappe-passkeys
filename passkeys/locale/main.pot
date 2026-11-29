@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-29 15:57+0553\n"
-"PO-Revision-Date: 2026-11-29 15:57+0553\n"
+"POT-Creation-Date: 2026-11-29 16:01+0553\n"
+"PO-Revision-Date: 2026-11-29 16:01+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -20,11 +20,11 @@ msgstr ""
 msgid "'Device cannot create a passkey' is 'Block + Notify Admin': people whose device can't make a passkey, and who can't use a phone, can't get past the request on that device. System Managers are emailed, at most once a day per person."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:203
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:205
 msgid "'Device cannot create a passkey' is 'Block + Notify Admin': users on devices that cannot create a passkey (and cannot use a phone) will be blocked rather than nudged. Prefer 'Degrade to Nudge' if any users may be on older devices."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:125
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:127
 msgid "'Passkey as Second Factor' needs 'Enable Two Factor Auth' ticked in System Settings. Tick it there, or untick 'Passkey as Second Factor' and save again."
 msgstr ""
 
@@ -32,11 +32,11 @@ msgstr ""
 msgid "'Require a passkey from' is 'Selected roles' but no roles are listed, so it applies to nobody. Add the roles to require, or switch to 'All users'."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:195
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:197
 msgid "'Require a passkey from' is 'Selected roles' but no roles are listed, so it applies to nobody. Add the roles you want to require, or switch to 'All users'."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:101
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:103
 #, python-brace-format
 msgid "'{0}' must be between {1} and {2}."
 msgstr ""
@@ -427,12 +427,12 @@ msgstr ""
 msgid "Cannot disable username/password login while Passkey as Second Factor is the only passkey mode: enrolled users would have no way to sign in. Enable Login with Passkey or turn off Passkey as Second Factor in Passkey Settings first."
 msgstr ""
 
-#: passkeys/policy.py:60
+#: passkeys/policy.py:59
 #, python-brace-format
 msgid "Cannot enable passkeys because the WebAuthn dependencies could not be imported: {0}."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:61
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:62
 msgid "Cannot enable passkeys: no Relying Party ID resolves. Fix it one of two ways: set host_name in the site config (site_config.json) to this site's domain, or enter an explicit Passkey RP ID (a bare host name) in Passkey RP ID on the Relying Party tab. If you just set host_name, wait a minute and save again."
 msgstr ""
 
@@ -440,7 +440,7 @@ msgstr ""
 msgid "Cannot enable passkeys: the 'webauthn' python package is not installed in this bench. Run bench setup requirements for the passkeys app first."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:70
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:71
 msgid "Cannot enable passkeys: the encryption_key in this site's site_config.json is empty. Remove the empty entry so Frappe can create a new key, or restore the original key."
 msgstr ""
 
@@ -449,7 +449,7 @@ msgstr ""
 msgid "Cannot merge {0} into {1}: both users have passkeys. Delete the passkeys and the WebAuthn User Handle of {0} first."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:153
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:155
 #, python-brace-format
 msgid "Cannot save: this would leave no passkey-capable login mode enabled while these users have passkey-only sign-in: {0}. Keep a passkey login mode enabled, or turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 msgstr ""
@@ -529,7 +529,7 @@ msgstr ""
 msgid "Conditional Create is off on this site."
 msgstr ""
 
-#: passkeys/policy.py:186
+#: passkeys/policy.py:207
 msgid "Configure at least one exact passkey origin or set this site's host_name within the RP ID scope."
 msgstr ""
 
@@ -837,7 +837,7 @@ msgstr ""
 msgid "Enter your password to confirm this."
 msgstr ""
 
-#: passkeys/policy.py:63
+#: passkeys/policy.py:62
 #, python-brace-format
 msgid "Error output: {0}"
 msgstr ""
@@ -944,17 +944,17 @@ msgstr ""
 msgid "Impossible passkey backup state."
 msgstr ""
 
-#: passkeys/policy.py:272
+#: passkeys/policy.py:292
 #, python-brace-format
 msgid "Invalid Trusted App Origin {0}: only android:apk-key-hash:<hash> entries are supported. iOS needs no entry here; configure the exact HTTPS origin asserted by the iOS app under Passkey Origins."
 msgstr ""
 
-#: passkeys/policy.py:277
+#: passkeys/policy.py:297
 #, python-brace-format
 msgid "Invalid Trusted App Origin {0}: the hash must be an unpadded base64url SHA-256 of the app-signing certificate (43 characters from A-Z a-z 0-9 - _). Use Google's Play app-signing certificate, not the upload key."
 msgstr ""
 
-#: passkeys/policy.py:197
+#: passkeys/policy.py:218
 #, python-brace-format
 msgid "Invalid passkey origin {0}: expected scheme://host[:port], one per line"
 msgstr ""
@@ -1177,7 +1177,7 @@ msgstr ""
 msgid "No passkey was used. Try again, or use one of the other ways to sign in on this page."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:131
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:133
 msgid "No role has Two Factor Authentication enabled, so the two-factor backstop covers nobody. Consider enabling it for role 'All' in the Role list."
 msgstr ""
 
@@ -1290,7 +1290,7 @@ msgstr ""
 msgid "Opening verification-code sign-in..."
 msgstr ""
 
-#: passkeys/policy.py:207
+#: passkeys/policy.py:228
 #, python-brace-format
 msgid "Origin {0} cannot use RP ID {1}: its host must equal the RP ID or be a subdomain of it. Serving multiple unrelated domains requires Related Origin Requests, which is deferred."
 msgstr ""
@@ -1326,8 +1326,8 @@ msgstr ""
 msgid "Passkey RP ID"
 msgstr ""
 
-#: passkeys/policy.py:95
-msgid "Passkey RP ID must be a bare host name such as example.com: letters, digits, hyphens and dots only, with no scheme, port or path. Write an international domain in its xn-- form."
+#: passkeys/policy.py:98
+msgid "Passkey RP ID must be a bare host name such as example.com, with no scheme, port or path, and not an IP address or a wildcard."
 msgstr ""
 
 #. Name of a DocType
@@ -1352,11 +1352,11 @@ msgstr ""
 msgid "Passkey as Second Factor"
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:118
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:120
 msgid "Passkey as Second Factor cannot be the only passkey mode while username/password login is disabled. Enable Login with Passkey or re-enable username/password login."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:164
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:166
 msgid "Passkey as Second Factor is unusable for enrolled users while username/password login is disabled: the app's password leg cannot start, and alternate login completions are final-vetoed. Keep Login with Passkey enabled as their usable route."
 msgstr ""
 
@@ -1368,7 +1368,7 @@ msgstr ""
 msgid "Passkey backup eligibility changed — the credential is refused."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:171
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:173
 msgid "Passkey change notifications are off. They are the compensating control for credential registration hijack — leave them on outside mail-less development sites."
 msgstr ""
 
@@ -1432,7 +1432,7 @@ msgstr ""
 msgid "Passkey not required"
 msgstr ""
 
-#: passkeys/policy.py:203
+#: passkeys/policy.py:224
 #, python-brace-format
 msgid "Passkey origin {0} must use HTTPS (http is allowed only for localhost while developer mode is on)"
 msgstr ""
@@ -1554,7 +1554,7 @@ msgstr ""
 msgid "Passkeys are not enabled."
 msgstr ""
 
-#: passkeys/rp_admin.py:94
+#: passkeys/rp_admin.py:95
 msgid "Passkeys are off on this site, so every passkey would look stale. Fix the RP ID first."
 msgstr ""
 
@@ -2007,7 +2007,7 @@ msgstr ""
 msgid "System Manager"
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:187
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:189
 #: passkeys/public/js/passkey_manage_common.bundle.js:154
 msgid "System Managers aren't covered unless they hold one of the selected roles, and theirs are the accounts attackers try first. Tick 'Always require a passkey from System Managers' to include them."
 msgstr ""
@@ -2073,7 +2073,7 @@ msgstr ""
 msgid "The Passkeys app's files didn't load in this browser, so passkeys can't be turned on here (you can still turn them off). Reload the page. If this stays, the server isn't serving the app's files: run bench build --app passkeys and bench restart, or on Frappe Cloud, deploy the bench again."
 msgstr ""
 
-#: passkeys/rp_admin.py:97
+#: passkeys/rp_admin.py:98
 msgid "The RP ID changed since this page loaded. Reload and try again."
 msgstr ""
 
@@ -2090,11 +2090,11 @@ msgstr ""
 msgid "The action couldn't be confirmed — please try again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:270
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:272
 msgid "The count could not start because the job queue is full. Try again later."
 msgstr ""
 
-#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:253
+#: passkeys/passkeys/doctype/passkey_settings/passkey_settings.py:255
 msgid "The enforcement preview recount could not start because the job queue is full. Try again later."
 msgstr ""
 
@@ -2729,17 +2729,17 @@ msgstr ""
 msgid "the Administrator password"
 msgstr ""
 
-#: passkeys/policy.py:50
+#: passkeys/policy.py:49
 #, python-brace-format
 msgid "the Python child process could not start: {0}"
 msgstr ""
 
-#: passkeys/policy.py:53
+#: passkeys/policy.py:52
 #, python-brace-format
 msgid "the dependency check exited with status {0}"
 msgstr ""
 
-#: passkeys/policy.py:46
+#: passkeys/policy.py:45
 #, python-brace-format
 msgid "the dependency check timed out after {0} seconds"
 msgstr ""
