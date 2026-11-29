@@ -99,7 +99,7 @@ def classify_posture(ctx: dict) -> dict:
 				_("Any user can sign in with a username and password instead of a passkey."),
 				_(
 					"Turn on 'Disable Username/Password Login' in System Settings to remove it "
-					"site-wide, or set 'Passwordless login only' on a user who is not Administrator "
+					"site-wide, or turn on 'Passkey-only sign-in' for a user who is not Administrator "
 					"(needs 2+ passkeys). That per-user flag does not cover Administrator."
 				),
 				bypass_label=_("password sign-in"),
@@ -246,7 +246,7 @@ def classify_posture(ctx: dict) -> dict:
 				_row(
 					"adoption",
 					"info",
-					_("{0} of {1} users use passwordless-only login.").format(
+					_("{0} of {1} users use passkey-only sign-in.").format(
 						passkey_only_count, login_user_count
 					),
 					_("Everyone else can still fall back to a password, so passkeys are optional for them."),
@@ -280,7 +280,7 @@ def classify_posture(ctx: dict) -> dict:
 				_("Administrator can still sign in with only a password."),
 				_(
 					"Password login is allowed, Passkey as Second Factor is on, and Administrator "
-					"has no enabled passkey. The per-user passwordless flag does not apply to Administrator."
+					"has no enabled passkey. Per-user passkey-only sign-in does not apply to Administrator."
 				),
 				_(
 					"Use named System Manager accounts day to day. Enrol a passkey for Administrator "
@@ -340,11 +340,11 @@ def _undetermined_verdict() -> dict:
 def _enforcement_recommendation(enforcing: bool) -> str:
 	if enforcing:
 		return _(
-			"Enrollment is enforcing — once users enroll, set 'Passwordless login only' for the "
+			"Enrollment is enforcing — once users enroll, turn on 'Passkey-only sign-in' for the "
 			"users you want to fully cover."
 		)
 	return _(
-		"Require a passkey from the users you want covered, then set 'Passwordless login only' for them."
+		"Require a passkey from the users you want covered, then turn on 'Passkey-only sign-in' for them."
 	)
 
 

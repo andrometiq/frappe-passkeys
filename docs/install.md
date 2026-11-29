@@ -197,7 +197,7 @@ lockout cases, so you cannot strand your users by accident:
   Email Link is enabled, removing passkeys would leave no way in. Enable one of
   those in System Settings first.
 
-- **Passkey-only users exist.** If any user has *Passkey Only Login* set on
+- **Passkey-only users exist.** If any user has *Passkey-only sign-in* set on
   their WebAuthn User Handle, they would be locked out. Clear that flag on the
   listed users through their **WebAuthn User Handle** forms in Desk and verify
   their replacement sign-in methods before removal. If a user is locked out,
@@ -232,7 +232,7 @@ passkeys:   from passkeys.install import import_credentials; import_credentials(
 `site_config.json` before enrolling production users.
 - **What it contains.** Public-key material and metadata — the credential
   public keys, signature counters, backup flags, labels, transports, AAGUID, and
-  the opaque user handles with each user's *Passkey Only Login* flag. **No server
+  the opaque user handles with each user's *Passkey-only sign-in* flag. **No server
   secret exists in either table**, but labels, user references, and authenticator metadata may still
   be sensitive. Protect and retain the file like the matching site backup; the matching
   `encryption_key` is required to verify it.
@@ -260,7 +260,7 @@ bench --site <site> console
 {'credentials_created': 4, 'credentials_skipped': 0, 'credentials_rejected': 0, 'handles_created': 3, 'handles_skipped': 0, 'handles_rejected': 0, 'rejected': []}
 ```
 
-The enable-a-mode step is only required when the export carries *Passkey Only Login* users; for a
+The enable-a-mode step is only required when the export carries *Passkey-only sign-in* users; for a
 plain restore it is harmless (re-enabling the mode you were already running). The RP ID and origins
 are not optional: rows restored under a different RP ID are stale and cannot authenticate there.
 A passkey-only handle cannot be restored unless it has a usable credential under the destination

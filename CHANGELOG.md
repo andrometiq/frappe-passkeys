@@ -29,6 +29,11 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ### Changed
 
+- One name, **Passkey-only sign-in**, on My Passkeys, its dialogs, the confirmation, the admin's
+  WebAuthn User Handle field and the server's messages (it was Passwordless login only, Passkey Only
+  Login and passkey-only login). Turning it on asks "Stop using your password?". A confirmation's
+  lead is now a sentence whatever the action is called ("Use your passkey to confirm this."). Field,
+  endpoint and JavaScript names are unchanged.
 - Passkey dialogs on Desk now have Cancel, the confirmation's password step included. Removing a
   passkey and turning on passkey-only sign-in use the red confirm, and on the portal they start on
   Cancel.

@@ -34,10 +34,10 @@ users can add or remove passkeys without seeing **Confirm it's you**. Also calle
 Its signature counter went backwards, which can mean it was copied. By default it still signs in and
 its owner gets an email. Turn on **Hard-fail on Sign Count Regression** to refuse such sign-ins.
 
-### Passkey Only Login
-A per-user switch that turns off password, email-link and social sign-in for one account. Users see
-it on **My Passkeys** as **Passwordless login only** and need at least two passkeys to turn it on. A
-System Manager can turn it off on the user's **WebAuthn User Handle**.
+### Passkey-only sign-in
+A per-user switch that turns off password, email-link and social sign-in for one account. Users turn
+it on in **My Passkeys** and need at least two passkeys to do so. A System Manager can turn it off
+from the user's **User** record (**Passkeys** section) or their **WebAuthn User Handle**.
 
 ### Finish setting up this passkey
 Shown when someone signs in without a password using a passkey added without a fingerprint, face,

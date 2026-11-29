@@ -36,7 +36,7 @@ Any native proposal must preserve or deliberately supersede these app guarantees
 - RP ID is credential scope, not origin authorization. Exact web origins come from a compatible
   `host_name` plus explicit Passkey Origins; the set cannot be empty. iOS `https://<rp_id>` must be
   explicitly present when used.
-- Administrator is break-glass exempt only from the per-user passkey-only login veto. An
+- Administrator is break-glass exempt only from the per-user passkey-only sign-in veto. An
   Administrator enrolled for passkey second factor is protected like any enrolled user.
 - Enrolled second-factor users cannot complete password, email-link, social/OAuth, LDAP, or other
   core login paths unless the passkey completed or the app issued the one-time OTP marker.

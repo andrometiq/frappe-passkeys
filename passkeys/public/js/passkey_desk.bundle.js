@@ -123,17 +123,17 @@
 		var proceed = function () {
 			announce(t("Confirming it's you…"));
 			guardedCall(METHODS.setPasskeyOnly, { enabled: desired }).then(function () {
-				toast(desired ? t("Passwordless login is on.") : t("Passwordless login is off."));
+				toast(desired ? t("Passkey-only sign-in is on.") : t("Passkey-only sign-in is off."));
 			}).catch(function (err) {
 				if (err && err.code === "user_cancelled") return announce("");
-				showFailure(t("Couldn't change passwordless login"), err, t("Couldn't change passwordless login."));
+				showFailure(t("Couldn't change passkey-only sign-in"), err, t("Couldn't change passkey-only sign-in."));
 			}).then(function () { refresh(opts); });
 		};
-		if (desired) return frappe.warn(t("Turn on passwordless login?"), "<p>" + escapeHtml(t("Turning on passwordless login means you will not be able to log in with a password — only a passkey. Keep at least two passkeys so a lost device never locks you out.")) + "</p>", proceed, t("Turn on passwordless login"));
+		if (desired) return frappe.warn(t("Stop using your password?"), "<p>" + escapeHtml(t("After this, only a passkey signs you in to this account; your password and email links won't. Keep at least two passkeys. If you lose all of them, ask your administrator to turn your password back on.")) + "</p>", proceed, t("Use passkeys only"));
 		var d = new frappe.ui.Dialog({
-			title: t("Turn off passwordless login?"), indicator: "blue",
-			fields: [{ fieldtype: "HTML", options: "<p>" + escapeHtml(t("Password login will be allowed for your account again.")) + "</p>" }],
-			primary_action_label: t("Turn off passwordless login"),
+			title: t("Turn off passkey-only sign-in?"), indicator: "blue",
+			fields: [{ fieldtype: "HTML", options: "<p>" + escapeHtml(t("Your password and other sign-in methods will work for your account again.")) + "</p>" }],
+			primary_action_label: t("Turn off passkey-only sign-in"),
 			primary_action: function () { d.hide(); proceed(); },
 			secondary_action_label: t("Cancel"), secondary_action: function () { d.hide(); },
 		});

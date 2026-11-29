@@ -683,7 +683,7 @@
 
 	var CONFIRM_ACTION_LABELS = {
 		"passkeys.manage": N_("Manage passkeys"),
-		"passkeys.set_passkey_only_login": N_("Change passkey-only login"),
+		"passkeys.set_passkey_only_login": N_("Change passkey-only sign-in"),
 	};
 
 	function confirmationActionContext(action, serverLabel, serverSummary) {

@@ -150,7 +150,7 @@ class PasskeySettings(ReadOnlyWhileImpersonated, Document):
 		if flagged:
 			frappe.throw(
 				_(
-					"Cannot save: this would leave no passkey-capable login mode enabled while these users allow passkey login only: {0}. Keep a passkey login mode enabled, or clear 'Passkey Only Login' on their WebAuthn User Handle records first."
+					"Cannot save: this would leave no passkey-capable login mode enabled while these users have passkey-only sign-in: {0}. Keep a passkey login mode enabled, or turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 				).format(", ".join(flagged))
 			)
 

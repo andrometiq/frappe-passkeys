@@ -114,7 +114,7 @@ route after core accepts a non-empty OTP. Carrying that `tmp_id` on an email-lin
 does not consume or satisfy it. Calling core's OTP path directly creates no marker and remains blocked.
 
 **Administrator exemption is narrow.** Administrator remains break-glass exempt from the per-user
-*Passkey Only Login* veto. Administrator is **not** exempt from the enrolled second-factor rule:
+*Passkey-only sign-in* veto. Administrator is **not** exempt from the enrolled second-factor rule:
 once a usable credential is explicitly enrolled while Passkey as Second Factor is active, the
 same alternate-path veto applies. Core's site-wide `disable_user_pass_login` also has no
 Administrator exemption. Passkey enrollment enforcement likewise keeps `System Manager` users in
@@ -126,7 +126,7 @@ changes; see [recovery](recovery.md#no-system-manager-can-sign-in).
 
 ## Hardening Administrator
 
-Frappe core has no switch that disables Administrator's password. Administrator is break-glass: the per-user "Passkey Only Login" flag does not apply, and a password still works while site-wide password login is on and Administrator has no usable passkey under Passkey as Second Factor.
+Frappe core has no switch that disables Administrator's password. Administrator is break-glass: the per-user "Passkey-only sign-in" flag does not apply, and a password still works while site-wide password login is on and Administrator has no usable passkey under Passkey as Second Factor.
 
 Use named System Manager accounts day to day. Enrol a passkey for Administrator with Passkey as Second Factor on. Restrict Administrator by IP (User → Restrict IP). Set `notify_admin_access_to_system_manager` in site config so System Managers are emailed when Administrator logs in. Keep a strong, vaulted password. Recovery is in [`recovery.md`](recovery.md#no-system-manager-can-sign-in).
 
@@ -362,7 +362,7 @@ so one user cannot probe another's credentials.
 
 OAuth password-grant token creation is guarded before insertion, including on older supported
 Frappe releases whose password-grant validator skips `post_login`. The guard shares the login
-veto's account policy: users with a usable passkey and either passkey-only login or passkey
+veto's account policy: users with a usable passkey and either passkey-only sign-in or passkey
 second-factor requirements cannot mint a token using only a password. Site-wide password-login
 disablement also refuses this grant.
 The grant type comes from the request form consumed by core's OAuth token endpoint;

@@ -164,7 +164,7 @@ def _block_uninstall_lockout():
 	if flagged:
 		frappe.throw(
 			_(
-				"Cannot uninstall passkeys: these users allow passkey login only and would be locked out: {0}. Clear 'Passkey Only Login' on their WebAuthn User Handle records first (WebAuthn User Handle list in Desk, or bench console)."
+				"Cannot uninstall passkeys: these users have passkey-only sign-in and would be locked out: {0}. Turn off 'Passkey-only sign-in' on their WebAuthn User Handle records first (WebAuthn User Handle list in Desk, or bench console)."
 			).format(", ".join(flagged))
 		)
 

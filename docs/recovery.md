@@ -45,9 +45,9 @@ If no System Manager can sign in, go to
   `frappe.db.count("Sessions", {"user": "user@example.com"})` returns 0. If someone
   may be using the account right now, follow
   [Someone may be using the account right now](#someone-may-be-using-the-account-right-now).
-- **Clear Passkey Only Login.** Open the user's **User** record → **Passkeys** section, click
+- **Turn off Passkey-only sign-in.** Open the user's **User** record → **Passkeys** section, click
   **Allow password sign-in again** and confirm. Or open **WebAuthn User Handle**, open the user's
-  row, untick **Passkey Only Login**, and save. Clearing is always allowed and is recorded in the
+  row, untick **Passkey-only sign-in**, and save. Clearing is always allowed and is recorded in the
   Activity Log (`passkeys:passkey_only_cleared`). The user's own
   switch at `/passkeys` needs a fresh passkey confirmation, so a user who has lost
   every passkey cannot clear it themselves. Clearing it does not create a password;
@@ -59,14 +59,14 @@ If no System Manager can sign in, go to
   a passkey is required from someone.
 
 Once the user is back in, they enroll a replacement from **User → Passkeys** or
-`/passkeys` and test a fresh sign-in. Turn **Passkey Only Login** back on only after
+`/passkeys` and test a fresh sign-in. Turn **Passkey-only sign-in** back on only after
 they hold at least two working passkeys.
 
 ---
 
 ## A user lost their passkey
 
-This covers passwordless sign-in, **Passkey Only Login**, and a lost passkey second
+This covers passwordless sign-in, **Passkey-only sign-in**, and a lost passkey second
 factor. It applies with **Allow OTP Fallback for Passkey Second Factor** off: leave it
 off. Do not turn it on to get one user in.
 
@@ -78,7 +78,7 @@ themselves. If someone may be using the device right now, also follow
 
 1. If the user still has another working passkey, they sign in with it. Then disable
    the lost one: that signs them out everywhere, and they sign in again with the working one.
-2. Otherwise, if **Passkey Only Login** is on for them, clear it.
+2. Otherwise, if **Passkey-only sign-in** is on for them, turn it off.
 3. Disable each lost passkey.
 4. The user signs in again:
 
@@ -220,7 +220,7 @@ re-enabling does not restore your previous role selection.
 Try these in order. As soon as one System Manager can reach Desk, fix everyone else
 with the procedures above.
 
-**1. Sign in as Administrator.** Administrator is exempt from **Passkey Only Login**.
+**1. Sign in as Administrator.** Administrator is exempt from **Passkey-only sign-in**.
 Its password works when both are true:
 
 - System Settings → **Disable Username/Password Login** is off;
@@ -248,7 +248,7 @@ does not grant the role to an existing one. For an existing email, use the `add_
 block above.)
 
 **3. Restore one System Manager's own account.** Use this only when nobody who can sign
-in should receive the role. It clears that one account's **Passkey Only Login** and
+in should receive the role. It clears that one account's **Passkey-only sign-in** and
 disables its passkeys, so its password sign-in works again. It does nothing while
 **Disable Username/Password Login** is on.
 
@@ -312,7 +312,7 @@ frappe.db.commit()
 frappe.clear_cache()
 ```
 
-This does not clear anyone's **Passkey Only Login** or passkey second factor; restore
+This does not clear anyone's **Passkey-only sign-in** or passkey second factor; restore
 one manager with [step 3](#no-system-manager-can-sign-in), then fix the rest in Desk.
 Turn it back on (tick **Disable Username/Password Login** in System Settings) only
 after everyone who must keep access, Administrator included, has a working passkey.
@@ -350,7 +350,7 @@ System Manager first, then follow [Uninstall](install.md#uninstall): it lists th
 lockout guards and the credential export it writes.
 
 When removal or disabling of the last usable passkey is refused, follow the setting named in
-the error. A per-user **Passkey Only Login** refusal requires changing that user's flag or adding
+the error. A per-user **Passkey-only sign-in** refusal requires changing that user's flag or adding
 another usable passkey. A site-wide **Disable Username/Password Login** refusal requires adding
 another usable passkey or turning off **Disable Username/Password Login** in **System Settings**. Clearing the per-user
 flag alone does not remove the site-wide restriction.

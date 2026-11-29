@@ -94,11 +94,11 @@ Nothing is wrong: this device or password manager already holds one for you.
 To add a second, use another device or a security key
 ([how](using-passkeys.md#add-a-second-passkey)).
 
-### This is your only passkey and passwordless login is on for your account…
+### This is your only passkey and passkey-only sign-in is on for your account…
 
 Removing it would lock you out.
 
-Add another passkey first, or turn off **Passwordless login only**. If the message names
+Add another passkey first, or turn off **Passkey-only sign-in**. If the message names
 **Disable Username/Password Login** instead, password sign-in is off for the whole site: add another
 passkey first.
 

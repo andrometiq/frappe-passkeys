@@ -1,5 +1,5 @@
 // The documented, markup-free JS API for custom UIs (docs/custom-ui.md): login,
-// registration, list, rename, remove, the passwordless-only switch and capability
+// registration, list, rename, remove, the passkey-only sign-in switch and capability
 // detection. The shipped desk and portal UIs register through it too. Publishes
 // `frappe.passkeys.headless` (and `frappe.ui.passkey.headless`); node tests use the pure
 // `createHeadless` factory. Loads after passkey_common and passkey_manage_common.
@@ -265,7 +265,7 @@
 			var call = getCall();
 			if (typeof call !== "function") {
 				return Promise.reject(err("confirmation_unavailable",
-					N_("Changing passwordless login needs a confirmation engine. See docs/custom-ui.md.")));
+					N_("Changing passkey-only sign-in needs a confirmation engine. See docs/custom-ui.md.")));
 			}
 			return call(MM.setPasskeyOnly, { enabled: !!enabled });
 		}

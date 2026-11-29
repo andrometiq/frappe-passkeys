@@ -8,7 +8,7 @@ first time? Follow the [Quickstart](quickstart.md). Words such as *RP ID* and *s
 
 | Field | Default | What it does / consequence of changing it |
 |---|---|---|
-| **Login with Passkey** (`login_with_passkey`) | Off | Master switch for passwordless first-factor login and all of its login-page UI. Turning it **on** puts the passkey button and conditional-UI autofill on the login page and activates `begin_login` / `verify_login`. Turning it **off** removes the UI and refuses those ceremonies (existing credential rows are kept). It cannot be turned off if that would leave no passkey-capable mode enabled while any user is *Passkey Only Login* (see the matrix below). |
+| **Login with Passkey** (`login_with_passkey`) | Off | Master switch for passwordless first-factor login and all of its login-page UI. Turning it **on** puts the passkey button and conditional-UI autofill on the login page and activates `begin_login` / `verify_login`. Turning it **off** removes the UI and refuses those ceremonies (existing credential rows are kept). It cannot be turned off if that would leave no passkey-capable mode enabled while any user is *Passkey-only sign-in* (see the matrix below). |
 | **Passkey as Second Factor** (`passkey_as_second_factor`) | Off | Adds a passkey step-up after a correct password. **Requires core Two Factor Authentication to stay on** — enabling this is refused if System Settings → *Enable Two Factor Auth* is off (see "Two-factor floor" below). Off by default. |
 | **Allow OTP Fallback for Passkey Second Factor** (`passkey_2fa_allow_otp_fallback`) | On | When on, a user doing the passkey second factor can choose "use a one-time code instead" and complete with core's OTP. Turning it **off** removes the downgrade path for passkey holders — a lost authenticator then needs admin recovery. This is enforced server-side, not just in the UI: `fallback_to_otp` re-checks the live setting, and final session minting re-checks that core 2FA still covers the user before consuming the one-time marker. Shown only while **Passkey as Second Factor** is on. |
 
@@ -148,7 +148,7 @@ levers below go from least to most drastic. Pick the narrowest one that fits.
 There are no standing role-wide exemptions. Administrators are enforced first by
 default; recovery is an explicit per-user exemption.
 
-Enforcement, Passkey Only Login and disabled password login govern interactive sign-in only;
+Enforcement, Passkey-only sign-in and disabled password login govern interactive sign-in only;
 API-key and OAuth-token requests are not subject to them (see
 [API keys and OAuth tokens](security.md#api-keys-and-oauth-tokens)).
 
@@ -220,7 +220,7 @@ authentication on.
 | Enable passkey 2FA while core 2FA is off | Refused at save. Turn on Two Factor Authentication first. |
 | Turn core Two Factor Authentication off while passkey 2FA is on | Refused at save. Turn off "Passkey as Second Factor" first. |
 | Turn both modes off after a config change made a stored origin invalid (for example `http://localhost` once `developer_mode` is off) | Allowed, and later saves with both modes off are too. Editing the RP settings or enabling a mode is refused until the origin is fixed. |
-| Turn off the last passkey-capable mode while a Passkey-Only user exists | Refused at save, with the flagged users listed. Keep a passkey login mode on, or clear "Passkey Only Login" on those users first. This holds whether the last mode is "Login with Passkey" or "Passkey as Second Factor". |
+| Turn off the last passkey-capable mode while a Passkey-Only user exists | Refused at save, with the flagged users listed. Keep a passkey login mode on, or clear "Passkey-only sign-in" on those users first. This holds whether the last mode is "Login with Passkey" or "Passkey as Second Factor". |
 | A Passkey-Only user does the password→passkey second-factor flow | Allowed — that path is a passkey login, so it satisfies the account's passkey-only rule. |
 | An enrolled second-factor user uses password, email link, social/OAuth, LDAP, or another core login path | The final login is vetoed unless this app completed passkey verification or issued and then consumed the one-time OTP fallback marker. This includes an enrolled Administrator. |
 | A Passkey-Only user with Login With Email Link on | The email-link path is closed for that user; only their passkey gets them in. |
@@ -231,10 +231,10 @@ authentication on.
 Login-veto rows above apply to users with usable credentials. Stale-only users are not subject
 to those per-user vetoes; the stored flags and settings-save guards remain in place.
 
-## Per-user "Passkey Only Login"
+## Per-user "Passkey-only sign-in"
 
-On `/passkeys`, the switch is labelled **Passwordless login only**; it is the same
-setting as **Passkey Only Login** on the WebAuthn User Handle.
+The switch on `/passkeys` and the **Passkey-only sign-in** box on the WebAuthn User Handle
+are the same setting (`passkey_only_login`).
 
 This is a **per-user** switch (on the user's WebAuthn User Handle row), not a
 site setting. It disables password / email-link / social first-factor login for
@@ -252,7 +252,7 @@ self-hoster override in [`operations.md`](operations.md).
   how a user who lost every passkey is recovered
   ([A user lost their passkey](recovery.md#a-user-lost-their-passkey)). Turning it on from
   that form requires at least one usable credential and a passkey login mode.
-- **Administrator is exempt only from this per-user passkey-only login veto.** That preserves the
+- **Administrator is exempt only from this per-user passkey-only sign-in veto.** That preserves the
   password break-glass path for an Administrator who has not opted into the passkey second factor.
   Once Administrator explicitly enrolls a usable credential while *Passkey as Second Factor* is
   active, alternate/core login paths are protected exactly like any other enrolled user's. The

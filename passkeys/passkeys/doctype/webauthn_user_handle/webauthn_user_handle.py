@@ -103,7 +103,7 @@ class WebAuthnUserHandle(ReadOnlyWhileImpersonated, Document):
 			frappe.throw(_("A WebAuthn user handle is immutable."))
 
 	def _enforce_credential_floor(self):
-		"""Enabling passkey-only login requires ≥1 enabled credential.
+		"""Turning on passkey-only sign-in requires ≥1 enabled credential.
 		This binds every writer (endpoint, Desk form, System Manager) — without
 		it, a toggle on a credential-less user is an instant total lockout. The
 		census is read under the invariant lock: a snapshot ``exists`` could miss
@@ -114,10 +114,12 @@ class WebAuthnUserHandle(ReadOnlyWhileImpersonated, Document):
 		if not self.is_new() and cint(self._previous_values().passkey_only_login):
 			return
 		if not lock_passkey_mode_floor():
-			frappe.throw(_("Passkey-only login requires at least one passkey login mode to be enabled."))
+			frappe.throw(_("Passkey-only sign-in requires at least one passkey login mode to be enabled."))
 		if not lock_login_floor(self.user)[1]:
 			frappe.throw(
-				_("Passkey-only login requires at least one enabled passkey for user {0}.").format(self.user)
+				_("Passkey-only sign-in requires at least one enabled passkey for user {0}.").format(
+					self.user
+				)
 			)
 
 	def _previous_values(self):

@@ -132,9 +132,9 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 		if passkey_only or frappe.get_system_settings("disable_user_pass_login"):
 			frappe.throw(
 				_(
-					"Cannot {0} the only enabled passkey of {1}: passwordless login is on for that"
-					" account, so this would lock them out. Clear 'Passkey Only Login' on their"
-					" WebAuthn User Handle first (or ensure another login method), then retry."
+					"Cannot {0} the only enabled passkey of {1}: passkey-only sign-in is on for that"
+					" account, so this would lock them out. Turn off Passkey-only sign-in on their User"
+					" record (Passkeys section), or on their WebAuthn User Handle, then retry."
 				).format(action, self.user)
 				if passkey_only
 				else _(

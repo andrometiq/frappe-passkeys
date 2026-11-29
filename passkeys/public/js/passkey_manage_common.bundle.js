@@ -120,12 +120,9 @@
 		enforceAdminResetDone: N_("Grace reset — {0} sign-ins to enroll before it blocks."),
 		enforceAdminFailed: N_("Couldn't update enforcement for this user — please try again."),
 		// passkey-only switch
-		passkeyOnlyLabel: N_("Passwordless login only"),
-		passkeyOnlyHelp:
-			N_("Turn off password sign-in for your account. Needs at least two passkeys so a " +
-			"lost device never locks you out."),
-		passkeyOnlyNeedsTwo:
-			N_("Add at least two passkeys that work on this site before turning off password sign-in."),
+		passkeyOnlyLabel: N_("Passkey-only sign-in"),
+		passkeyOnlyHelp: N_("Only a passkey signs you in. Your password, email links and other sign-in methods stop working for this account."),
+		passkeyOnlyNeedsTwo: N_("To turn on passkey-only sign-in, first add a passkey on a second device: another phone, a computer or a security key."),
 		// settings banners — keyed; args filled by the matrix
 		rpIdOneWayDoor:
 			N_("Changing the RP ID invalidates every existing passkey made for the current RP ID: they stop working on this site until it is changed back."),
@@ -147,8 +144,8 @@
 			N_("Password login is disabled site-wide, so passkey second factor can never run for " +
 			"password logins."),
 		strandsPasskeyOnlyUsers:
-			N_("This change would leave {0} passwordless-only user(s) with no way to sign in. " +
-			"Clear their passwordless-only flag first."),
+			N_("This change would leave {0} user(s) with passkey-only sign-in and no way to sign in. " +
+			"Turn off their passkey-only sign-in first."),
 		allModesOff: N_("Passkeys are off. To turn them on, follow the {0}."),
 		quickstartLink: N_("Quickstart"),
 		enforcePrivilegedOutside:
@@ -826,7 +823,7 @@
 		return wrap;
 	}
 
-	// The cards without add, rename, remove or the passwordless switch, for an impersonated
+	// The cards without add, rename, remove or the passkey-only switch, for an impersonated
 	// session. Cosmetic: the server refuses every change from such a session.
 	function impersonatedView(creds, aaguidMap) {
 		var t = common().t;
@@ -838,7 +835,7 @@
 		return wrap;
 	}
 
-	// The passwordless-login switch, from a list_credentials payload. It never flips on its
+	// The passkey-only sign-in switch, from a list_credentials payload. It never flips on its
 	// own: it snaps back and asks onRequest(desired); the change shows once the sudo-gated
 	// call succeeds and the list is re-rendered.
 	function passkeyOnlyRow(payload, onRequest) {

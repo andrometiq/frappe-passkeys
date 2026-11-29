@@ -211,7 +211,7 @@ class TestDocTypeSchemas(PasskeyTestCase):
 		for doctype in ("Passkey Settings", "System Settings", "WebAuthn User Handle"):
 			fields = frappe.get_meta(doctype).fields
 			labels.update(field.label for field in fields if field.fieldtype not in display_fieldtypes)
-		names = labels | {"All", "Passwordless login only"}  # the role; the switch on /passkeys
+		names = labels | {"All"}  # the role
 		for field in frappe.get_meta("Passkey Settings").fields:
 			if field.fieldtype == "Select":
 				names.update(field.options.split("\n"))

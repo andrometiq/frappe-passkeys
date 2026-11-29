@@ -82,9 +82,7 @@
 		body.appendChild(action);
 		body.appendChild(el("p", "passkey-confirm-lead", opts.action === "passkeys.manage"
 			? t("This sign-in hasn't been strongly verified recently. To manage your passkeys, confirm it's you below.")
-			: passwordOnly
-				? t("Confirm {0} to continue.", [label])
-				: t("Confirm {0} with your passkey.", [label])));
+			: passwordOnly ? t("Enter your password to confirm this.") : t("Use your passkey to confirm this.")));
 		if (!context.summary.length) return;
 		var summary = el("div", "passkey-confirm-summary");
 		summary.setAttribute("aria-label", t("Action details"));
@@ -249,18 +247,18 @@
 
 	// Needs a single-use PASSKEY grant bound to {"enabled": <bool>}.
 	function confirmPasskeyOnly(desired) {
-		var modal = buildModal({ title: desired ? t("Turn on passwordless login?") : t("Turn off passwordless login?"), focusLast: desired });
+		var modal = buildModal({ title: desired ? t("Stop using your password?") : t("Turn off passkey-only sign-in?"), focusLast: desired });
 		modal.body.appendChild(el("p", "", desired
-			? t("Turning on passwordless login means you will not be able to log in with a password — only a passkey. Keep at least two passkeys so a lost device never locks you out.")
-			: t("Password login will be allowed for your account again.")));
-		modal.actions.appendChild(M.button(desired ? "danger" : "primary", desired ? t("Turn on passwordless login") : t("Turn off passwordless login"), function () {
+			? t("After this, only a passkey signs you in to this account; your password and email links won't. Keep at least two passkeys. If you lose all of them, ask your administrator to turn your password back on.")
+			: t("Your password and other sign-in methods will work for your account again.")));
+		modal.actions.appendChild(M.button(desired ? "danger" : "primary", desired ? t("Use passkeys only") : t("Turn off passkey-only sign-in"), function () {
 			modal.close();
 			setPortalStatus(t("Confirming it's you…"), "pending");
 			engine.call(METHODS.setPasskeyOnly, { enabled: desired }).then(function () {
-				setPortalStatus(desired ? t("Passwordless login is on.") : t("Passwordless login is off."), "success");
+				setPortalStatus(desired ? t("Passkey-only sign-in is on.") : t("Passkey-only sign-in is off."), "success");
 			}, function (err) {
 				if (err && err.code === "user_cancelled") setPortalStatus("");
-				else setPortalStatus((err && err.message) || t("Couldn't change passwordless login."), "error");
+				else setPortalStatus((err && err.message) || t("Couldn't change passkey-only sign-in."), "error");
 			}).then(render);
 		}));
 		modal.actions.appendChild(M.button("default", t("Cancel"), modal.close));

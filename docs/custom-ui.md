@@ -202,7 +202,7 @@ offered OTP flow; see [the REST contract](rest-api.md#guest--passkey-as-a-second
 ```html
 <ul id="cards"></ul>
 <button id="add">Add a passkey</button>
-<label><input type="checkbox" id="passwordless"> Passwordless login only</label>
+<label><input type="checkbox" id="passwordless"> Passkey-only sign-in</label>
 <p id="msg" role="status" aria-live="polite"></p>
 
 <script src="/assets/passkeys/js/passkey_common.bundle.js"></script>
@@ -261,14 +261,14 @@ need `backup_state` and `backup_eligible` for it), `enabled`, `rpId`, `stale`,
 `usable`, `flagged`,
 `flaggedReason`, `discoverable`, `created`, `lastUsed`, and `a11y: {rename, del}`.
 
-Enabling **Passwordless login only** needs at least two usable passkeys and an active
+Turning on **Passkey-only sign-in** needs at least two usable passkeys and an active
 passkey login mode. Use those checks to explain a disabled switch; the server enforces both.
 Removal is limited to 10 requests/hour/user. Its 429, like an action validation refusal,
 currently rejects with `confirmation_failed`; show the error message without retrying in a loop.
 
 ### Removing a passkey needs a confirmation engine
 
-Removing a passkey is sudo-gated. Turning passkey-only login on or off needs a
+Removing a passkey is sudo-gated. Turning passkey-only sign-in on or off needs a
 passkey grant, never a password or a sudo window. Either call may return
 `HTTP 401 PasskeyConfirmationRequired`. Both route
 through `frappe.passkeys.call`, which runs that confirmation and retries. On Desk and

@@ -874,7 +874,7 @@ test("serverMessages: parses Frappe's double-encoded _server_messages, else null
 });
 
 test("call(): a reached refusal with a server message surfaces it verbatim (last-passkey guard)", async () => {
-	const GUARD = "This is your only passkey and passwordless login is on for your account — add another passkey (or turn off passkey-only login) before removing it.";
+	const GUARD = "This is your only passkey and passkey-only sign-in is on for your account — add another passkey (or turn off passkey-only sign-in) before removing it.";
 	const post = makePost({ "passkeys.api.credentials.delete_credential": [{ ok: false, status: 417, body: serverMsgBody(GUARD) }] });
 	const engine = C.createConfirmEngine({ post, runGesture: () => Promise.resolve(ASSERTION), ui: makeUI() });
 	await assert.rejects(
@@ -884,7 +884,7 @@ test("call(): a reached refusal with a server message surfaces it verbatim (last
 });
 
 test("call(): retry after a confirmed grant surfaces the server message when the retry is refused", async () => {
-	const GUARD = "This is your only passkey and passwordless login is on for your account.";
+	const GUARD = "This is your only passkey and passkey-only sign-in is on for your account.";
 	const post = makePost({
 		"passkeys.api.credentials.delete_credential": [
 			{ ok: false, status: 401, body: { exc_type: "PasskeyConfirmationRequired", action: "passkeys.manage", payload_fingerprint: "fp", methods: ["passkey"] } },

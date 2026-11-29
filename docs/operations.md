@@ -14,7 +14,7 @@ This matters for every backup, restore, and deploy.
   flags, labels, and metadata. These are the authoritative record. No server
   secret is stored; a public key is useless to an attacker who steals a backup.
 - `WebAuthn User Handle` rows — the opaque 64-byte user handles and the per-user
-  *Passkey Only Login* flag. Deleting a handle requires removing all of that user's
+  *Passkey-only sign-in* flag. Deleting a handle requires removing all of that user's
   credentials first, including disabled ones: a credential without its handle can no
   longer sign in without a password.
 - `Passkey Settings` — every knob.
@@ -143,7 +143,7 @@ credential revoked after the backup was taken returns with the backup and may wo
   Credential DocType — **prefer disabling (set `enabled=0`) over deleting** so the
   row survives for forensics. With **Notify on Passkey Changes** on, the owner is
   emailed. The app refuses to remove or disable the last usable credential while
-  **Passkey Only Login** or site-wide password disable is set. Follow
+  **Passkey-only sign-in** or site-wide password disable is set. Follow
   [account recovery](recovery.md#a-user-lost-their-passkey) for the correct order; the
   site-wide case requires its own recovery path.
 

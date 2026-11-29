@@ -214,6 +214,20 @@ test("portal add: a closed device prompt is not reported as a failure; other fai
 	} finally { delete frappeObj.passkeys.headless; }
 });
 
+test("portal confirm: the lead is a sentence whatever the action's label", async () => {
+	global.document = makeDoc();
+	const lead = () => findNode(global.document.body, (n) => n.className === "passkey-confirm-lead").textContent;
+	const ui = mod.makeConfirmUI();
+	const choice = ui.chooseMethod({ action: "myapp.release_payment", actionLabel: "Release payment", canPassword: true });
+	assert.strictEqual(lead(), "Use your passkey to confirm this.");
+	choice.catch(() => {});
+	pressEscape();
+	const password = ui.collectPassword({ action: "myapp.release_payment", actionLabel: "Release payment" });
+	assert.strictEqual(lead(), "Enter your password to confirm this.");
+	pressEscape();
+	await assert.rejects(password, (err) => err.code === C.CONFIRM_CODES.USER_CANCELLED);
+});
+
 test("portal confirm: direct password route opens and Esc rejects instead of hanging", async () => {
 	global.document = makeDoc();
 	const ui = mod.makeConfirmUI();

@@ -682,7 +682,7 @@ test("desk rename, remove and passkey-only dialogs each offer Cancel; remove and
 		byClassName(root, "passkey-delete").click();
 		flip(root); // turn passkey-only sign-in on
 		assert.strictEqual(Dialog.instances.length, 1, "remove and turning passkey-only on use frappe.warn, not a plain dialog");
-		assert.deepStrictEqual(warns.map((w) => w.cta), [M.COPY.deleteConfirmCta, "Turn on passwordless login"]);
+		assert.deepStrictEqual(warns.map((w) => w.cta), [M.COPY.deleteConfirmCta, "Use passkeys only"]);
 		root = await render(1);
 		flip(root); // turn it off
 		const off = Dialog.instances.at(-1);

@@ -36,7 +36,7 @@ app or that an installed app can yield to core. It is not evidence that the chec
 - [ ] Password+passkey ceremonies reject password rotation through a keyed non-reversible version.
 - [ ] Enrolled second-factor users are vetoed on password, email-link, social/OAuth, LDAP, direct OTP,
       and other core completion paths unless native passkey or the one-time fallback marker succeeded.
-- [ ] Administrator is exempt only from passkey-only login; an enrolled second-factor Administrator
+- [ ] Administrator is exempt only from passkey-only sign-in; an enrolled second-factor Administrator
       is covered by the same veto.
 - [ ] Registration, credential/UV writes, credential floor, and settings transitions are tested with
       real concurrent transactions.

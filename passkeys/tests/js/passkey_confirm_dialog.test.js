@@ -312,3 +312,16 @@ test("the desk confirm offers Cancel on the password step too", async () => {
 	cancels[0].fn();
 	await assert.rejects(pending, (err) => err.code === C.CONFIRM_CODES.USER_CANCELLED);
 });
+
+test("a confirm's lead is a sentence whatever the action's label", () => {
+	global.document = makeDoc();
+	const Dialog = makeDialogClass();
+	Object.defineProperty(globalThis, "navigator", { configurable: true, value: {}, writable: true });
+	global.window = { frappe: { passkeys_common: C, ui: { Dialog: Dialog } } };
+	delete require.cache[require.resolve("../../public/js/passkey_confirm.bundle.js")];
+	const ui = require("../../public/js/passkey_confirm.bundle.js").makeDialogUI();
+	ui.chooseMethod({ action: "myapp.release_payment", actionLabel: "Release payment", canPassword: true });
+	const html = Dialog.instances[0].fields_dict.summary.$wrapper.html();
+	assert.match(html, /<p class="passkey-confirm-lead">Use your passkey to confirm this\.<\/p>/);
+	assert.doesNotMatch(html, /Confirm Release payment/, "the label is the heading above, not spliced into the lead");
+});

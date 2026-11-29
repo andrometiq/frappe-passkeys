@@ -137,8 +137,8 @@ register_action(
 		bind_params=("enabled",),
 		allow_password_fallback=False,  # a password must never disable "password-not-sufficient"
 		allow_sudo_window=False,
-		display_label="Change passkey-only login",
-		display_params=(("enabled", "Passkey-only login"),),
+		display_label="Change passkey-only sign-in",
+		display_params=(("enabled", "Passkey-only sign-in"),),
 	)
 )
 

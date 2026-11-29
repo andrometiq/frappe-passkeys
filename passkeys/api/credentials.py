@@ -142,8 +142,8 @@ def _guard_last_credential(user: str, doc) -> None:
 	if passkey_only or frappe.get_system_settings("disable_user_pass_login"):
 		frappe.throw(
 			_(
-				"This is your only passkey and passwordless login is on for your account — "
-				"add another passkey (or turn off passkey-only login) before removing it."
+				"This is your only passkey and passkey-only sign-in is on for your account — "
+				"add another passkey (or turn off passkey-only sign-in) before removing it."
 			)
 			if passkey_only
 			else _(
@@ -171,7 +171,7 @@ def set_passkey_only_login(enabled: object):
 	user = session.require_authed_user()
 	session.refuse_impersonated_session()
 	state.rate_limit_user("set_passkey_only_login", 20, 3600)  # 20/hr/user
-	is_enabled = request_security.parse_boolean(enabled, _("Passkey-only login"))
+	is_enabled = request_security.parse_boolean(enabled, passkey_only_label())
 	payload = {"enabled": is_enabled}
 	if not session.consume_passkey_grant(user, session.SET_PASSKEY_ONLY_ACTION, payload):
 		# Passkey-grade re-auth only — no sudo/password fallback offered. The 401 must
@@ -181,10 +181,10 @@ def set_passkey_only_login(enabled: object):
 			session.SET_PASSKEY_ONLY_ACTION,
 			methods=["passkey"],
 			payload_fingerprint=session.payload_hash(payload),
-			action_label=_("Change passkey-only login"),
-			parameter_summary=[
-				{"label": _("Passkey-only login"), "value": _("On") if is_enabled else _("Off")}
-			],
+			action_label=_("Turn on passkey-only sign-in")
+			if is_enabled
+			else _("Turn off passkey-only sign-in"),
+			parameter_summary=[{"label": passkey_only_label(), "value": _("On") if is_enabled else _("Off")}],
 		)
 
 	# The site-mode lock always comes before the per-user handle/credential lock.
@@ -193,7 +193,7 @@ def set_passkey_only_login(enabled: object):
 	mode_enabled = lock_passkey_mode_floor()
 	if is_enabled and not mode_enabled:
 		frappe.throw(
-			_("Enable a passkey login mode before turning on passkey-only login."),
+			_("Enable a passkey login mode before turning on passkey-only sign-in."),
 			frappe.ValidationError,
 		)
 
@@ -205,7 +205,7 @@ def set_passkey_only_login(enabled: object):
 	if is_enabled and len(enabled_credentials) < 2:
 		frappe.throw(
 			_(
-				"Enabling passkey-only login needs at least two passkeys that work on this site, so a lost device never locks you out."
+				"Turning on passkey-only sign-in needs at least two passkeys that work on this site, so a lost device never locks you out."
 			),
 			frappe.ValidationError,
 		)
@@ -219,6 +219,11 @@ def set_passkey_only_login(enabled: object):
 # ---------------------------------------------------------------------------
 # helpers
 # ---------------------------------------------------------------------------
+
+
+def passkey_only_label() -> str:
+	"""The switch's name on screen: the WebAuthn User Handle field's label."""
+	return _(frappe.get_meta("WebAuthn User Handle").get_label("passkey_only_login"))
 
 
 def _own_credential(user: str, name: str):
@@ -235,7 +240,7 @@ def _get_handle(user: str):
 	name = frappe.db.get_value("WebAuthn User Handle", {"user": user})
 	if not name:
 		frappe.throw(
-			_("Add a passkey before turning on passkey-only login."),
+			_("Add a passkey before turning on passkey-only sign-in."),
 			frappe.ValidationError,
 		)
 	return frappe.get_doc("WebAuthn User Handle", name)

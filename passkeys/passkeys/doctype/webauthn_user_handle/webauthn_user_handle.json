@@ -32,15 +32,15 @@
   },
   {
    "default": "0",
-   "description": "Disable password login for this user; requires at least one enabled passkey",
+   "description": "When on, this user can sign in only with a passkey: not with a password, email link or social login. It needs at least one enabled passkey. Untick it to let them use their other sign-in methods again, for example after they lose a device.",
    "fieldname": "passkey_only_login",
    "fieldtype": "Check",
    "in_list_view": 1,
-   "label": "Passkey Only Login"
+   "label": "Passkey-only sign-in"
   }
  ],
  "links": [],
- "modified": "2026-11-29 09:00:00.000000",
+ "modified": "2026-11-29 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Passkeys",
  "name": "WebAuthn User Handle",

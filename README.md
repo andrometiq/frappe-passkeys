@@ -83,7 +83,7 @@ Frappe v15, v16, and develop.
 <summary>Screenshots</summary>
 
 **Self-service management.** Users add, rename, and remove their own passkeys at `/passkeys`, and
-can switch their account to passwordless-only.
+can turn on passkey-only sign-in for their account.
 
 <img src=".github/screenshots/portal.png" alt="The My Passkeys page listing two passkeys, MacBook Pro and Pixel 9" width="728" />
 

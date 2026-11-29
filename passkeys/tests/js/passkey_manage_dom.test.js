@@ -117,7 +117,10 @@ test("impersonatedView: the cards read-only, with no add, rename, remove or swit
 test("passkeyOnlyRow: snaps back and asks; needs two usable passkeys to turn on", () => {
 	const requests = [];
 	const two = { credentials: [{ enabled: 1, usable: true }, { enabled: 1, usable: true }], passkey_only_login: 0 };
-	const toggle = byClass(M.passkeyOnlyRow(two, (d) => requests.push(d)), "passkey-only-toggle");
+	const row = M.passkeyOnlyRow(two, (d) => requests.push(d));
+	const toggle = byClass(row, "passkey-only-toggle");
+	assert.strictEqual(byClass(row, "passkey-only-label").textContent, "Passkey-only sign-in");
+	assert.strictEqual(toggle.getAttribute("aria-label"), "Passkey-only sign-in");
 	assert.strictEqual(toggle.getAttribute("role"), "switch");
 	assert.strictEqual(toggle.disabled, undefined);
 	toggle.checked = true;

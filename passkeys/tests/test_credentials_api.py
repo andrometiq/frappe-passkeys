@@ -269,9 +269,9 @@ class CredentialManagementTest(PinnedSiteRp, IntegrationTestCase):
 								only._guard_last_login_method(path)
 						message = str(raised.exception)
 						if passkey_only:
-							self.assertIn(
-								"passkey-only login" if path == "api" else "Passkey Only Login", message
-							)
+							self.assertIn("passkey-only sign-in is on", message)
+							if path != "api":  # an admin's form: where to turn it off
+								self.assertIn("on their User record (Passkeys section)", message)
 						else:
 							self.assertIn("Disable Username/Password Login", message)
 							self.assertIn("System Settings", message)
@@ -279,8 +279,7 @@ class CredentialManagementTest(PinnedSiteRp, IntegrationTestCase):
 								"another enabled passkey or turn off Disable Username/Password Login", message
 							)
 							self.assertNotIn("another login method", message)
-							self.assertNotIn("passkey-only login", message)
-							self.assertNotIn("Passkey Only Login", message)
+							self.assertNotIn("passkey-only sign-in", message.lower())
 		self.assertTrue(frappe.db.exists("WebAuthn Credential", only.name))
 
 	def test_delete_non_last_credential_of_passkey_only_user_allowed(self):
@@ -413,7 +412,7 @@ class CredentialManagementTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(frappe.local.response["parameter_summary"][0]["value"], "On")
 
 		self._seed_grant(user, session.SET_PASSKEY_ONLY_ACTION, {"enabled": True})
-		with self.assertRaisesRegex(frappe.ValidationError, "Passkey-only login must be true or false."):
+		with self.assertRaisesRegex(frappe.ValidationError, "Passkey-only sign-in must be true or false."):
 			credentials.set_passkey_only_login("maybe")
 		self.assertEqual(credentials.set_passkey_only_login("true")["passkey_only_login"], 1)
 
