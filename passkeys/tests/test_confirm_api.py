@@ -645,6 +645,19 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		)
 		self.assertNotIn("never expose this", json.dumps(frappe.local.response))
 
+	def test_a_failed_policy_publication_is_logged_to_the_file_not_the_error_log(self):
+		# The 401 that follows rolls the request back, and an Error Log row with it.
+		policy_ = confirm.ActionPolicy(action=f"myapp.cache-down.{frappe.generate_hash(length=8)}")
+		with (
+			patch.object(frappe.cache, "set", side_effect=redis.exceptions.ConnectionError("down")),
+			patch("frappe.log_error") as log_error,
+			patch("frappe.logger") as logger,
+		):
+			confirm._publish_action_policy(policy_)
+		log_error.assert_not_called()
+		logger.assert_called_once_with("passkeys")
+		self.assertIs(logger.return_value.error.call_args.kwargs.get("exc_info"), True)
+
 	def test_action_policy_survives_a_cross_worker_round_trip(self):
 		user = self._user(with_password=True)
 		sign_in(user)

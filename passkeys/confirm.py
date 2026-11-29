@@ -81,7 +81,7 @@ def _publish_action_policy(policy_: ActionPolicy) -> None:
 			ex=_ACTION_POLICY_TTL,
 		)
 	except Exception:
-		frappe.log_error(title="passkeys: action policy cache publication failed")
+		frappe.logger("passkeys").error(f"action policy publication failed: {policy_.action}", exc_info=True)
 
 
 def _read_shared_action_policy(action: str) -> ActionPolicy | None:
