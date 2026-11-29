@@ -17,7 +17,7 @@ from passkeys.tests.compat import (
 	activity_log_count,
 	flush_settings_cache,
 )
-from passkeys.tests.factories import make_credential, make_user, sign_in
+from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 
 RP_ID = "example.com"
 
@@ -205,6 +205,22 @@ class EnforcementAdminTest(PinnedSiteRp, IntegrationTestCase):
 				before = activity_log_count(filters)
 				call()
 				self.assertEqual(activity_log_count(filters), before + 1)
+
+	def test_turning_passkey_only_sign_in_off_is_audited_and_owned_by_the_actor(self):
+		"""Turning passkey-only sign-in off, as the User record's button does, records
+		passkeys:passkey_only_cleared about the user, owned by whoever turned it off; turning it on
+		records nothing."""
+		from frappe.client import set_value
+
+		user = self._user()
+		make_credential(user, rp_id=RP_ID)
+		handle = make_handle(user, passkey_only_login=1)
+		filters = {"content": "passkeys:passkey_only_cleared", "user": user, "owner": frappe.session.user}
+		before = activity_log_count(filters)
+		set_value("WebAuthn User Handle", handle.name, "passkey_only_login", 0)
+		self.assertEqual(activity_log_count(filters), before + 1)
+		set_value("WebAuthn User Handle", handle.name, "passkey_only_login", 1)
+		self.assertEqual(activity_log_count(filters), before + 1)
 
 	# ---- grace reset ----------------------------------------------------
 

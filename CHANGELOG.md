@@ -20,6 +20,13 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   custom controller that shows its own "wrong password" text should show `message` instead (see
   `docs/custom-ui.md`).
 
+### Added
+
+- The Passkeys section of another user's User record now offers **Allow password sign-in again**
+  (for a passkey-only user) and **Disable** on each enabled passkey, so a lost device can be handled
+  from one page. Turning passkey-only sign-in off is recorded in the Activity Log
+  (`passkeys:passkey_only_cleared`).
+
 ### Changed
 
 - A closed or timed-out passkey prompt on the sign-in page is shown in neutral grey, not red

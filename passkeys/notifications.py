@@ -27,6 +27,7 @@ RISK_SIGN_OUT_INCOMPLETE = "sign_out_incomplete"
 RISK_ENFORCEMENT_EXEMPTION_GRANTED = "enforcement_exemption_granted"
 RISK_ENFORCEMENT_EXEMPTION_REMOVED = "enforcement_exemption_removed"
 RISK_ENFORCEMENT_GRACE_RESET = "enforcement_grace_reset"
+RISK_PASSKEY_ONLY_CLEARED = "passkey_only_cleared"
 
 SIGN_OUT_RECOVERY_URL = (
 	"https://andrometiq.github.io/frappe-passkeys/recovery.html#someone-may-be-using-the-account-right-now"

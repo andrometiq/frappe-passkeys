@@ -45,6 +45,7 @@ function fakeEl(tag) {
 		removeEventListener(type, fn) { const a = node._listeners[type]; if (a) { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); } },
 		dispatch(type, ev) { (node._listeners[type] || []).slice().forEach((fn) => fn(ev || {})); },
 		click() { node.dispatch("click", {}); },
+		classList: { contains(c) { return node.className.split(" ").includes(c); }, add(c) { node.className += " " + c; } },
 		focus() {},
 		querySelector() { return null; },
 		querySelectorAll() { return []; },
@@ -551,7 +552,10 @@ test("desk impersonation: another user's inventory and enforcement recovery offe
 		if (!String(url).includes("get_user_enforcement_admin")) return normalFetch(url, opts);
 		return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ message: view }) });
 	};
-	frappeObj.db = { get_list: () => Promise.resolve([{ name: "WC-1", label: "Phone", enabled: 1 }]) };
+	frappeObj.db = {
+		get_list: () => Promise.resolve([{ name: "WC-1", label: "Phone", enabled: 1 }]),
+		get_value: () => Promise.resolve({ message: { name: "H1", passkey_only_login: 1 } }),
+	};
 	try {
 		for (const impersonated of [false, true]) {
 			frappeObj.boot = { passkeys: { enabled: true, impersonated, enforcement: { enforcing: true } } };
@@ -561,22 +565,85 @@ test("desk impersonation: another user's inventory and enforcement recovery offe
 			await frappeObj.passkeys.manage.renderEnforcementAdmin(admin, "user@example.com");
 			assert.strictEqual(byClassName(inventory, "passkey-card").getAttribute("data-name"), "WC-1");
 			assert.ok(byClassName(admin, "passkey-enforcement-admin-status"), "the read view stays");
-			const controls = [byClassName(inventory, "passkey-admin-link"), findButton(admin, () => true)];
+			const controls = [byClassName(inventory, "passkey-admin-link"), findButton(admin, () => true),
+				byClassName(inventory, "passkey-disable"), byClassName(inventory, "passkey-admin-passkey-only")];
 			if (!impersonated) {
 				assert.ok(controls.every(Boolean), "control: a System Manager can open the list and recover the user");
 				continue;
 			}
-			assert.deepStrictEqual(controls, [null, null]);
+			assert.deepStrictEqual(controls, [null, null, null, null]);
 		}
 	} finally { global.fetch = normalFetch; delete frappeObj.db; delete frappeObj.boot; }
 });
 
+// Another user's record, for a System Manager: the cards from get_list, the handle from get_value.
+function adminInventory(creds, handle) {
+	const seen = { warns: [], sets: [], alerts: [] };
+	frappeObj.warn = (title, body, proceed, cta) => { seen.warns.push({ title, body, proceed, cta }); };
+	frappeObj.show_alert = (alert) => seen.alerts.push(alert);
+	frappeObj.db = {
+		get_list: () => Promise.resolve(creds),
+		get_value: () => Promise.resolve({ message: handle }),
+		set_value: (...args) => { seen.sets.push(args); return Promise.resolve({}); },
+	};
+	frappeObj.boot = { passkeys: { enabled: true } };
+	seen.inventory = fakeEl("div");
+	seen.render = () => frappeObj.passkeys.manage.renderReadOnlyInventory(seen.inventory, "user@example.com");
+	return seen;
+}
+function dropAdminStubs() { delete frappeObj.warn; delete frappeObj.show_alert; delete frappeObj.db; delete frappeObj.boot; }
+
+test("admin inventory: a passkey-only user gets 'Allow password sign-in again', which confirms and then clears the flag", async () => {
+	const seen = adminInventory([{ name: "WC-1", label: "Phone", enabled: 1 }], { name: "H1", passkey_only_login: 1 });
+	try {
+		await seen.render();
+		const row = byClassName(seen.inventory, "passkey-admin-passkey-only");
+		assert.ok(findNode(row, (n) => n.textContent === "Passkey-only sign-in: On"));
+		assert.ok(findNode(row, (n) => n.textContent === "user@example.com can sign in only with a passkey."));
+		findButton(row, (b) => b.textContent === "Allow password sign-in again").click();
+		assert.strictEqual(seen.sets.length, 0, "nothing changes before the confirm");
+		assert.strictEqual(seen.warns[0].title, "Allow password sign-in again?");
+		assert.match(seen.warns[0].body, /a lost-device story is also how attackers get an administrator to weaken an account/);
+		assert.strictEqual(seen.warns[0].cta, "Allow password sign-in");
+		seen.warns[0].proceed();
+		assert.deepStrictEqual(seen.sets, [["WebAuthn User Handle", "H1", "passkey_only_login", 0]]);
+		await tick();
+		assert.deepStrictEqual(seen.alerts.map((a) => [a.message, a.indicator]), [["user@example.com can sign in with their password again.", "green"]]);
+		await tick(); // the re-render after the save
+	} finally { dropAdminStubs(); }
+});
+
+test("admin inventory: an enabled card offers Disable, which confirms and unticks Enabled; a disabled card offers nothing", async () => {
+	const seen = adminInventory([{ name: "WC-1", label: "Old <tablet>", enabled: 1 }, { name: "WC-2", label: "Key", enabled: 0 }], {});
+	try {
+		await seen.render();
+		const cards = seen.inventory.children[0].children;
+		assert.strictEqual(byClassName(cards[1], "passkey-disable"), null, "a disabled passkey has nothing to disable");
+		assert.strictEqual(byClassName(seen.inventory, "passkey-admin-passkey-only"), null, "no row while passkey-only sign-in is off");
+		assert.strictEqual(byClassName(cards[0], "passkey-rename"), null, "the admin card has no rename or remove");
+		const disable = byClassName(cards[0], "passkey-disable");
+		assert.strictEqual(disable.textContent, "Disable");
+		disable.click();
+		assert.strictEqual(seen.sets.length, 0, "nothing changes before the confirm");
+		assert.strictEqual(seen.warns[0].title, "Disable Old &lt;tablet&gt;?");
+		assert.strictEqual(seen.warns[0].body, C.escapeHtml("It stops working for sign-in right away, and user@example.com is signed out everywhere. You can turn it back on later from the passkey's record."));
+		assert.strictEqual(seen.warns[0].cta, "Disable passkey");
+		seen.warns[0].proceed();
+		assert.deepStrictEqual(seen.sets, [["WebAuthn Credential", "WC-1", "enabled", 0]]);
+		assert.strictEqual(byClassName(seen.inventory, "passkey-admin-link").textContent, "Open all of this user's passkeys →");
+		await tick(); // the re-render after the save
+	} finally { dropAdminStubs(); }
+});
+
 test("desk inventory of another user asks for the backup flags its card labels need", async () => {
 	const calls = [];
-	frappeObj.db = { get_list: (doctype, args) => {
-		calls.push({ doctype, fields: args.fields });
-		return Promise.resolve([{ name: "WC-1", label: "Key", enabled: 1, backup_eligible: 0, backup_state: 0 }]);
-	} };
+	frappeObj.db = {
+		get_list: (doctype, args) => {
+			calls.push({ doctype, fields: args.fields });
+			return Promise.resolve([{ name: "WC-1", label: "Key", enabled: 1, backup_eligible: 0, backup_state: 0 }]);
+		},
+		get_value: () => Promise.resolve({ message: {} }),
+	};
 	frappeObj.boot = { passkeys: { enabled: true } };
 	try {
 		const inventory = fakeEl("div");

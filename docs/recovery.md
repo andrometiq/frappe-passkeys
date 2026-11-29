@@ -11,8 +11,9 @@ If no System Manager can sign in, go to
 
 ## The Desk actions used below
 
-- **Disable a lost passkey.** Open **WebAuthn Credential**, filter **User** to the
-  account, open the lost credential, untick **Enabled**, and save. A disabled
+- **Disable a lost passkey.** Open the user's **User** record → **Passkeys** section, click
+  **Disable** on the lost passkey and confirm. Or open **WebAuthn Credential**, filter **User** to
+  the account, open the lost credential, untick **Enabled**, and save. A disabled
   credential can no longer sign in and no longer counts for the passkey second
   factor or for enforcement. Disabling a passkey also signs its owner out: everywhere when
   it's another user's, everywhere but the session you're using when it's your own. A stolen
@@ -44,8 +45,10 @@ If no System Manager can sign in, go to
   `frappe.db.count("Sessions", {"user": "user@example.com"})` returns 0. If someone
   may be using the account right now, follow
   [Someone may be using the account right now](#someone-may-be-using-the-account-right-now).
-- **Clear Passkey Only Login.** Open **WebAuthn User Handle**, open the user's row,
-  untick **Passkey Only Login**, and save. Clearing is always allowed. The user's own
+- **Clear Passkey Only Login.** Open the user's **User** record → **Passkeys** section, click
+  **Allow password sign-in again** and confirm. Or open **WebAuthn User Handle**, open the user's
+  row, untick **Passkey Only Login**, and save. Clearing is always allowed and is recorded in the
+  Activity Log (`passkeys:passkey_only_cleared`). The user's own
   switch at `/passkeys` needs a fresh passkey confirmation, so a user who has lost
   every passkey cannot clear it themselves. Clearing it does not create a password;
   the user signs in with whatever other method their account already has.

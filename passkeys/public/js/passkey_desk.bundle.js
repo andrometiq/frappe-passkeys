@@ -1,13 +1,8 @@
-// Desk credential management and enrollment prompts. Publishes `frappe.passkeys.manage`:
-//   renderCards(container, opts)        the caller's own cards
-//   renderReadOnlyInventory(el, user)   a System Manager's view of another user
-//   renderEnforcementAdmin(el, user)    enforcement recovery for another user
-//   openManagerDialog()                 the "My Passkeys" dialog
-//   addPasskey(opts)                    registration (frappe.passkeys.headless.register)
-//   refresh()                           re-render any live surface
-// At Desk boot it runs the enforcement gate / nudge / conditional create / upsell from
-// frappe.boot.passkeys. Loads after passkey_common, passkey_manage_common,
-// passkey_headless and passkey_confirm.
+// Desk credential management and enrollment prompts, published as `frappe.passkeys.manage`: the
+// caller's own cards (renderCards), a System Manager's view and recovery of another user
+// (renderReadOnlyInventory, renderEnforcementAdmin), the "My Passkeys" dialog, addPasskey and refresh.
+// At Desk boot it runs the enforcement gate, nudge, conditional create and upsell from
+// frappe.boot.passkeys. Loads after passkey_common, passkey_manage_common, passkey_headless and passkey_confirm.
 // eslint-env browser
 (function () {
 	"use strict";
@@ -29,10 +24,8 @@
 	// ceremony aborts it first ("A request is already pending" otherwise).
 	var conditionalCreateAbort = null;
 	function abortConditionalCreate() {
-		if (conditionalCreateAbort) {
-			conditionalCreateAbort.abort();
-			conditionalCreateAbort = null;
-		}
+		if (conditionalCreateAbort) conditionalCreateAbort.abort();
+		conditionalCreateAbort = null;
 	}
 
 	// ---------------------------------------------------------- mutations
@@ -44,21 +37,14 @@
 
 	function addPasskey(opts) {
 		abortConditionalCreate();
-		if (!navigator.credentials || typeof navigator.credentials.create !== "function") {
-			var unsupported = new Error(t("This browser can't create passkeys."));
-			unsupported.code = "not_supported";
-			return Promise.reject(unsupported);
-		}
+		var unsupported = !navigator.credentials || typeof navigator.credentials.create !== "function";
+		if (unsupported) return Promise.reject(Object.assign(new Error(t("This browser can't create passkeys.")), { code: "not_supported" }));
 		return frappe.passkeys.headless.register({ label: opts && opts.label });
 	}
 
-	function fireSignal(data) {
-		M.signalCredentialState(window.PublicKeyCredential, data, boot().site_rp_id);
-	}
+	function fireSignal(data) { M.signalCredentialState(window.PublicKeyCredential, data, boot().site_rp_id); }
 	function refreshSignalsInSession() {
-		post(METHODS.getSignalData, {}).then(function (res) {
-			if (res.ok) fireSignal(unwrap(res.body));
-		}).catch(function () {});
+		post(METHODS.getSignalData, {}).then(function (res) { if (res.ok) fireSignal(unwrap(res.body)); }).catch(function () {});
 	}
 
 	// ============================================================ card component
@@ -90,10 +76,7 @@
 				return;
 			}
 			container.appendChild(M.cardList(payload.credentials, r[1], function (vm) {
-				return {
-					onRename: function () { renameCard(vm, opts); },
-					onDelete: function () { deleteCard(vm, opts); },
-				};
+				return { onRename: function () { renameCard(vm, opts); }, onDelete: function () { deleteCard(vm, opts); } };
 			}));
 			container.appendChild(M.enrollmentPrompt(payload, add));
 			container.appendChild(M.passkeyOnlyRow(payload, function (desired) { confirmPasskeyOnly(desired, opts); }));
@@ -177,15 +160,22 @@
 	}
 
 	function showFailure(title, err, fallback) {
-		var message = (err && err.message) || fallback;
-		frappe.msgprint({ title: title, message: escapeHtml(message), indicator: "orange" });
+		frappe.msgprint({ title: title, message: escapeHtml((err && err.message) || fallback), indicator: "orange" });
+	}
+	function toast(message, indicator) {
+		frappe.show_alert({ message: message, indicator: indicator || "green" });
+		announce(message);
 	}
 
-	// A System Manager's read-only view of ANOTHER user, read from the DocType directly
-	// (list_credentials returns only the session user's rows).
+	// A System Manager's view of ANOTHER user, read from the DocTypes directly (list_credentials
+	// returns only the session user's rows), with the lost-device steps: Disable on each enabled
+	// passkey, and Allow password sign-in again for a passkey-only user. The DocTypes refuse an
+	// impersonated session's writes, so it gets neither.
 	function renderReadOnlyInventory(container, user) {
 		if (!container) return;
 		container.innerHTML = "";
+		var canWrite = !M.isImpersonated(boot());
+		var rerender = function () { renderReadOnlyInventory(container, user); };
 		return Promise.all([
 			frappe.db.get_list("WebAuthn Credential", {
 				filters: { user: user },
@@ -194,19 +184,43 @@
 				limit: 200,
 			}),
 			M.loadAaguidMap(),
+			canWrite && frappe.db.get_value("WebAuthn User Handle", { user: user }, ["name", "passkey_only_login"]),
 		]).then(function (r) {
 			var creds = r[0] || [];
-			if (!creds.length) {
-				container.appendChild(el("div", "passkey-cards-empty-admin", t("This user has no passkeys.")));
-				return;
-			}
-			container.appendChild(M.cardList(creds, r[1], function () { return null; }, boot().site_rp_id));
-			// The DocType refuses an impersonated session's writes too.
-			if (M.isImpersonated(boot())) return;
-			var link = el("a", "passkey-admin-link", t("Manage in the WebAuthn Credential list"));
+			var handle = (r[2] && r[2].message) || {};
+			container.appendChild(creds.length ? M.cardList(creds, r[1], function (vm) {
+				return canWrite && vm.enabled ? { onDisable: function () { disableCredential(vm, user, rerender); } } : null;
+			}, boot().site_rp_id) : el("div", "passkey-cards-empty-admin", t("This user has no passkeys.")));
+			if (handle.passkey_only_login) container.appendChild(passkeyOnlyAdminRow(user, handle.name, rerender));
+			if (!canWrite || !creds.length) return;
+			var link = el("a", "passkey-admin-link", t("Open all of this user's passkeys →"));
 			link.href = "/app/webauthn-credential?user=" + encodeURIComponent(user);
 			container.appendChild(link);
 		});
+	}
+
+	// frappe.client.set_value runs the controller: the sign-out, the owner's email, the green toast,
+	// and the refusal for the last passkey of a passkey-only user.
+	function disableCredential(vm, user, rerender) {
+		frappe.warn(escapeHtml(M.format(t("Disable {0}?"), [vm.label])), escapeHtml(M.format(t("It stops working for sign-in right away, and {0} is signed out everywhere. You can turn it back on later from the passkey's record."), [user])), function () {
+			frappe.db.set_value("WebAuthn Credential", vm.name, "enabled", 0).then(rerender, rerender);
+		}, t("Disable passkey"));
+	}
+
+	// A passkey-only user who lost every passkey can't sign in until this is off.
+	function passkeyOnlyAdminRow(user, handleName, rerender) {
+		var row = el("div", "passkey-admin-passkey-only");
+		row.appendChild(el("div", "", t("Passkey-only sign-in: On")));
+		row.appendChild(el("div", "small text-muted", M.format(t("{0} can sign in only with a passkey."), [user])));
+		row.appendChild(M.button("default", t("Allow password sign-in again"), function () {
+			frappe.warn(t("Allow password sign-in again?"), escapeHtml(M.format(t("{0} will be able to sign in with their password, an email link or their other sign-in methods again. Make sure it's really them first: a lost-device story is also how attackers get an administrator to weaken an account."), [user])), function () {
+				frappe.db.set_value("WebAuthn User Handle", handleName, "passkey_only_login", 0).then(function () {
+					toast(M.format(t("{0} can sign in with their password again."), [user]));
+					rerender();
+				}, rerender);
+			}, t("Allow password sign-in"));
+		}));
+		return row;
 	}
 
 	// ------------------------------------------------ admin enforcement recovery
@@ -225,9 +239,7 @@
 		if (!M.shouldShowEnforcementAdmin(bootObj || boot())) return;
 		return adminCall(METHODS.getUserEnforcementAdmin, { user: user }).then(function (view) {
 			paintEnforcementAdmin(container, user, view);
-		}).catch(function () {
-			container.innerHTML = ""; // no permission or no network: render nothing
-		});
+		}).catch(function () { container.innerHTML = ""; }); // no permission or no network: render nothing
 	}
 
 	function paintEnforcementAdmin(container, user, view) {
@@ -236,17 +248,11 @@
 		var wrap = el("div", "passkey-enforcement-admin");
 		wrap.appendChild(el("div", "passkey-enforcement-admin-title text-muted", t(M.COPY.enforceAdminHeading)));
 
-		var status = el("div", "passkey-enforcement-admin-status");
-		status.appendChild(el("span", "indicator-pill " + vm.indicator.color, t(M.COPY[vm.indicator.textKey])));
-		wrap.appendChild(status);
-
-		var graceText = M.format(t(M.COPY.enforceAdminGrace), [vm.graceUsed, vm.graceTotal, vm.graceRemaining]);
-		wrap.appendChild(el("div", "passkey-enforcement-admin-grace small text-muted", graceText));
+		wrap.appendChild(el("div", "passkey-enforcement-admin-status")).appendChild(el("span", "indicator-pill " + vm.indicator.color, t(M.COPY[vm.indicator.textKey])));
+		wrap.appendChild(el("div", "passkey-enforcement-admin-grace small text-muted", M.format(t(M.COPY.enforceAdminGrace), [vm.graceUsed, vm.graceTotal, vm.graceRemaining])));
 
 		var actions = el("div", "passkey-enforcement-admin-actions");
-		function setBusy(isBusy) {
-			actions.querySelectorAll("button").forEach(function (b) { b.disabled = isBusy; });
-		}
+		function setBusy(isBusy) { actions.querySelectorAll("button").forEach(function (b) { b.disabled = isBusy; }); }
 		function act(method, args, doneMessage) {
 			setBusy(true);
 			adminCall(method, args).then(function (next) {
@@ -317,12 +323,7 @@
 		if (!b) return;
 		return Promise.all([C.detectCapabilities({ window: window }), probeConditionalCreate()]).then(function (r) {
 			var caps = r[0];
-			var clientCaps = {
-				supported: caps.supported,
-				uvpaa: caps.uvpaa,
-				hybrid: caps.hybrid,
-				conditionalCreate: r[1] === true,
-			};
+			var clientCaps = { supported: caps.supported, uvpaa: caps.uvpaa, hybrid: caps.hybrid, conditionalCreate: r[1] === true };
 			// The enforcement gate outranks the nudge and the upsell.
 			var enf = M.enforcementDecision(b, clientCaps);
 			if (enf.show) {
@@ -359,8 +360,7 @@
 		var d = new frappe.ui.Dialog({ title: t(isUpsell ? M.COPY.upsellTitle : M.COPY.nudgeTitle), size: "small" });
 		var body = d.$body.get(0);
 		var act = function (event) { if (d._acted) return; d._acted = true; recordNudge(event); d.hide(); };
-		var optingOut = false;
-		var error = null;
+		var optingOut = false, error = null;
 		// Opt-out is permanent, so the dialog stays until the server has saved it; a failure
 		// is shown in place and the buttons stay usable for a retry.
 		var optOut = function () {

@@ -81,6 +81,18 @@ class WebAuthnUserHandle(ReadOnlyWhileImpersonated, Document):
 		self._enforce_immutable_identity()
 		self._enforce_credential_floor()
 
+	def on_update(self):
+		# Turning it off weakens the account (the User record offers it in one click), so it is audited.
+		before = self.get_doc_before_save()
+		if before and cint(before.passkey_only_login) and not cint(self.passkey_only_login):
+			from passkeys import notifications
+
+			notifications.record_risk_event(
+				notifications.RISK_PASSKEY_ONLY_CLEARED,
+				self.user,
+				f"Passkey-only sign-in turned off by {frappe.session.user}",
+			)
+
 	def _enforce_immutable_identity(self):
 		if self.is_new():
 			return

@@ -86,9 +86,7 @@
 		addCancelled: N_("No passkey was added — the prompt was closed."),
 		// nudge
 		nudgeTitle: N_("Sign in faster next time"),
-		nudgeBody:
-			N_("Add a passkey and skip the password next time — sign in with your fingerprint, " +
-			"face, or screen lock instead."),
+		nudgeBody: N_("Add a passkey and skip the password next time — sign in with your fingerprint, face, or screen lock instead."),
 		nudgeCta: N_("Create a passkey"),
 		nudgeLater: N_("Not now"),
 		nudgeNever: N_("Don't ask again"),
@@ -747,7 +745,7 @@
 		}
 	}
 
-	// The <ul> of cards. actionsFor(vm) returns {onRename, onDelete}, or null for read-only.
+	// The <ul> of cards. actionsFor(vm) returns any of {onRename, onDelete, onDisable}, or null for read-only.
 	function cardList(creds, aaguidMap, actionsFor, siteRpId) {
 		var t = common().t;
 		var list = el("ul", "passkey-card-list");
@@ -788,9 +786,9 @@
 		main.appendChild(meta);
 		if (vm.stale) main.appendChild(el("div", "passkey-stale-note", format(t(COPY.staleNote), [vm.rpId])));
 		if (vm.flagged) {
-			// A read-only card has no remove action, so it doesn't ask for one.
+			// A card without a remove action doesn't ask for one.
 			var flagged = el("div", "alert alert-danger",
-				t(COPY.flaggedNote) + (actions ? " " + t(COPY.flaggedRemoveHint) : ""));
+				t(COPY.flaggedNote) + (actions && actions.onDelete ? " " + t(COPY.flaggedRemoveHint) : ""));
 			flagged.setAttribute("role", "alert");
 			main.appendChild(flagged);
 		}
@@ -798,8 +796,9 @@
 
 		if (actions) {
 			var row = el("div", "passkey-card-actions");
-			row.appendChild(iconButton("passkey-rename", "pencil", vm.a11y.rename, actions.onRename));
-			row.appendChild(iconButton("passkey-delete", "trash", vm.a11y.del, actions.onDelete));
+			if (actions.onDisable) row.appendChild(button("default", t("Disable"), actions.onDisable)).classList.add("passkey-disable");
+			if (actions.onRename) row.appendChild(iconButton("passkey-rename", "pencil", vm.a11y.rename, actions.onRename));
+			if (actions.onDelete) row.appendChild(iconButton("passkey-delete", "trash", vm.a11y.del, actions.onDelete));
 			card.appendChild(row);
 		}
 		return card;
