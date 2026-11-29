@@ -45,6 +45,10 @@ APP_ORIGIN_LIKE = st.tuples(
 	st.text(alphabet=BASE64URL, min_size=42, max_size=44)
 	| st.text(alphabet=BASE64URL + "=+/. ", min_size=43, max_size=43),
 ).map("".join)
+# A host from any Unicode text, which reaches the IDNA path.
+NON_ASCII_ORIGIN = st.text(min_size=1, max_size=8).map("https://{}.example.com".format)
+# The host a browser can send: labels of 1-63 [a-z0-9_-], one optional trailing dot.
+PLAIN_HOST = re.compile(r"[a-z0-9_-]{1,63}(?:\.[a-z0-9_-]{1,63})*\.?")
 COUNTER = st.integers(min_value=0, max_value=2**32 - 1)
 FLAG = st.booleans() | st.sampled_from([0, 1])
 
@@ -72,13 +76,20 @@ def counter_pair(draw):
 
 class CanonicalWebOriginPropertiesTest(unittest.TestCase):
 	@PROPERTY
-	@given(st.text() | LOOSE_ORIGIN)
+	@given(st.text() | LOOSE_ORIGIN | NON_ASCII_ORIGIN)
+	# Each gives a host that isn't a plain host name unless the check refuses it.
+	@example("https://a\uff3bb.com")
+	@example("https://\u00a8.example.com")
+	@example("https://[::1]")
+	@example("https://\u2488.example.com")
+	@example("https://*.example.com")  # a fixed point either way: only the host check refuses it
 	def test_a_canonical_origin_is_a_bare_lower_case_fixed_point(self, raw):
 		canonical = policy.canonical_web_origin(raw)
 		if canonical is None:
 			return
 		parts = urlsplit(canonical)
 		self.assertEqual(policy.canonical_web_origin(canonical), canonical)
+		self.assertIsNotNone(PLAIN_HOST.fullmatch(parts.hostname), parts.hostname)
 		self.assertEqual(canonical, canonical.lower())
 		self.assertEqual(
 			(parts.username, parts.password, parts.path, parts.query, parts.fragment),
@@ -112,6 +123,13 @@ class CanonicalWebOriginPropertiesTest(unittest.TestCase):
 class CanonicalWebOriginExamplesTest(unittest.TestCase):
 	def test_a_host_that_is_not_a_plain_host_name_is_refused(self):
 		for origin in (
+			"https://a\uff3bb.com",  # a fullwidth bracket: IDNA gives "["
+			"https://\u00a8.example.com",  # IDNA gives a space
+			"https://[::1]",
+			"https://[::1]:8443",
+			"https://*.example.com",
+			"https://a%20b.example.com",
+			"https://a\\b.example.com",
 			"https://\u2488.example.com",  # IDNA gives 1..example.com: an empty label
 			"https://a\u2025b.example.com",
 			"https://a\u2026b.example.com",
@@ -127,6 +145,19 @@ class CanonicalWebOriginExamplesTest(unittest.TestCase):
 				self.assertTrue(
 					policy.origin_error(origin, "example.com").startswith("Invalid passkey origin")
 				)
+
+	def test_a_plain_host_name_is_kept(self):
+		"""Underscores (Frappe's dev and CI sites) and international domains included."""
+		for origin, canonical in (
+			("http://test_site:8000", "http://test_site:8000"),
+			("http://localhost:8000", "http://localhost:8000"),
+			("http://127.0.0.1:8000", "http://127.0.0.1:8000"),
+			("https://xn--bcher-kva.example", "https://xn--bcher-kva.example"),
+			("https://b\u00fccher.example", "https://xn--bcher-kva.example"),
+			("https://example.com.", "https://example.com."),
+		):
+			with self.subTest(origin=origin):
+				self.assertEqual(policy.canonical_web_origin(origin), canonical)
 
 	def test_the_rp_id_and_an_origin_host_follow_one_rule(self):
 		"""An RP ID is accepted exactly when ``https://<it>`` is, and resolves to that origin's
@@ -212,7 +243,11 @@ class OriginErrorPropertiesTest(unittest.TestCase):
 		self.assertEqual(error is None, exempt and in_scope)
 
 	@PROPERTY
-	@given(origin=st.text() | LOOSE_ORIGIN, rp_id=st.none() | RP_ID, developer_mode=st.booleans())
+	@given(
+		origin=st.text() | LOOSE_ORIGIN | NON_ASCII_ORIGIN,
+		rp_id=st.none() | RP_ID,
+		developer_mode=st.booleans(),
+	)
 	@example(origin="https://a\uff3bb.com", rp_id="example.com", developer_mode=False)
 	@example(origin="https://\u00a8.example.com", rp_id="example.com", developer_mode=False)
 	@example(origin="https://[::1]", rp_id=None, developer_mode=True)
