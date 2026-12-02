@@ -92,6 +92,13 @@ def lock_login_floor(user: str, *, wait: bool = True) -> tuple[int, list[str]]:
 
 
 class WebAuthnUserHandle(ReadOnlyWhileImpersonated, Document):
+	def save(self, *args, **kwargs):
+		# Passkey-only sign-in on: the mode lock comes before this row, as for every writer. The flag
+		# is read off the document, not the stored row, which an unlocked read may see stale.
+		if not self.is_new() and cint(self.passkey_only_login):
+			lock_passkey_modes()
+		return super().save(*args, **kwargs)
+
 	def on_trash(self):
 		super().on_trash()
 		user = frappe.db.get_value("WebAuthn User Handle", self.name, "user", for_update=True)

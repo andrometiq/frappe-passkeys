@@ -328,6 +328,17 @@ class HandleLockSerializationTest(_SweptBase):
 				frappe.delete_doc("WebAuthn Credential", credential.name)
 		self.assertTrue(frappe.db.exists("WebAuthn Credential", credential.name))
 
+	def test_a_handle_save_waiting_for_the_mode_lock_holds_no_handle_lock(self):
+		user = make_user()
+		make_credential(user)
+		handle = make_handle(user)
+		frappe.db.commit()  # durable + visible to the foreign transaction
+		modes = "select `field` from `tabSingles` where `doctype` = %s for update"
+		with self._holding(modes, "Passkey Settings") as foreign:
+			with self.assertRaises(frappe.QueryTimeoutError):
+				set_value("WebAuthn User Handle", handle.name, "passkey_only_login", 1)
+			self.assertTrue(self._is_free(foreign, "tabWebAuthn User Handle", handle.name))
+
 	def test_mode_floor_lock_returns_the_foreign_connections_committed_values(self):
 		"""After waiting on a foreign writer, return that writer's committed values."""
 		frappe.db.commit()
@@ -492,6 +503,14 @@ class LockingReadTest(_SweptBase):
 		self._assert_locking_read("tabSingles")
 		self._assert_locking_read("tabWebAuthn User Handle")
 		self._assert_locking_read("tabWebAuthn Credential")
+
+	def test_a_handle_save_turning_passkey_only_on_takes_the_mode_lock_first(self):
+		user = self._user()
+		make_credential(user)
+		handle = make_handle(user)
+		self.captured.clear()
+		set_value("WebAuthn User Handle", handle.name, "passkey_only_login", 1)
+		self._assert_first(self._locking_reads(), "tabSingles", "tabWebAuthn User Handle")
 
 	def test_settings_mode_off_guard_uses_shared_lock(self):
 		user = self._user()
