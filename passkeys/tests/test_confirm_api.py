@@ -913,14 +913,39 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		above = 2**53 + 1
 		self.assertEqual(session.payload_hash({"a": Decimal(above)}), session.payload_hash({"a": above}))
 		self.assertNotEqual(session.payload_hash({"a": Decimal(above)}), session.payload_hash({"a": 2**53}))
-		for raw, typed in ((0.1, "0.1"), (19.99, "19.990")):
+		self.assertEqual(session.payload_hash({"a": Decimal("1e23")}), session.payload_hash({"a": 10**23}))
+		fifteen_digits = (1234567890.12345, "1234567890.12345")
+		for raw, typed in ((0.1, "0.1"), (19.99, "19.990"), fifteen_digits):
 			with self.subTest(typed=typed):
 				self.assertEqual(
 					session.payload_hash({"a": Decimal(typed)}), session.payload_hash({"a": raw})
 				)
-		for unheld in ("1e-400", "0.1000000000000000000001", "Infinity", "NaN", "1e400", "1e999999999"):
+		unheld_values = (
+			"1e-400",
+			"0.1000000000000000000001",
+			"123456789.123456789",
+			"0.1000000000000000055511151231257827021181583404541015625",  # 0.1's exact value
+			"Infinity",
+			"NaN",
+			"1e400",
+			"1e999999999",
+		)
+		for unheld in unheld_values:
 			with self.subTest(unheld=unheld), self.assertRaises(frappe.ValidationError):
 				session.payload_hash({"a": Decimal(unheld)})
+
+	def test_a_whole_float_from_1e16_may_not_match_its_decimal(self):
+		"""A whole number sent in float notation for a ``Decimal`` parameter meets the ``Decimal`` the
+		cast makes from the float's text (``Decimal(str(f))``) when that text is the float's exact value,
+		always below 1e16; above, not always."""
+		for raw in (2.0**53 + 2, 1e21, 1e22):
+			with self.subTest(raw=raw):
+				typed = Decimal(str(raw))
+				self.assertEqual(session.payload_hash({"a": typed}), session.payload_hash({"a": raw}))
+		for raw in (2.0**60, 1e23):
+			with self.subTest(raw=raw):
+				typed = Decimal(str(raw))
+				self.assertNotEqual(session.payload_hash({"a": typed}), session.payload_hash({"a": raw}))
 
 	def test_a_decimal_grant_runs_only_its_own_value(self):
 		from frappe.utils.typing_validations import validate_argument_types

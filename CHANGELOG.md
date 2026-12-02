@@ -377,8 +377,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - A `@passkey_protected` method with a typed bound parameter now accepts its grant. A grant binds
   each value as Frappe writes it in JSON, so a `float` parameter matches a whole number sent from
   the browser (`250`), and a `date`, `datetime`, `time` or `Decimal` parameter no longer fails with
-  a server error. A `Decimal` binds its exact value; one outside the float range or equal to no
-  float (`1e-400`, `Infinity`) is refused as malformed.
+  a server error. A `Decimal` binds its exact value; one outside the float range, or neither whole
+  nor the shortest form of a float (`1e-400`, `Infinity`), is refused as malformed.
 - A credential, a confirmation parameter (sent to `begin_confirmation` or bound by
   `@passkey_protected`) or an enforcement draft nested too deeply to parse or encode is refused like
   any other malformed one, instead of failing with a server error. So is a confirmation parameter

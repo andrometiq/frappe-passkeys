@@ -520,7 +520,7 @@ def canonical_json(payload: dict) -> str:
 
 def _json_value(value):
 	"""``value`` as core's ``json_handler`` writes it, but a ``Decimal`` exactly: its whole number,
-	or the float equal to it. ``ValueError`` for a ``Decimal`` neither holds."""
+	or the float whose shortest decimal form it is. ``ValueError`` for any other ``Decimal``."""
 	from frappe.utils.response import json_handler
 
 	if not isinstance(value, Decimal):
@@ -541,8 +541,8 @@ def _parse_number(text: str) -> int | float:
 
 
 def payload_hash(params: dict) -> str:
-	"""``sha256`` of :func:`canonical_json`; a payload it can't encode (nested too deeply, a value
-	with no JSON form, a lone surrogate, a ``Decimal`` no JSON number equals) is refused as malformed."""
+	"""``sha256`` of :func:`canonical_json`; a payload it can't encode (nested too deeply, a value with
+	no JSON form, a lone surrogate, a ``Decimal`` neither whole nor a float's shortest form) is refused."""
 	try:
 		return hashlib.sha256(canonical_json(params).encode("utf-8")).hexdigest()
 	except (RecursionError, TypeError, ValueError):  # ValueError covers UnicodeEncodeError

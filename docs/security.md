@@ -207,10 +207,13 @@ only as SHA-256, so a cache snapshot yields nothing usable. The grant is consume
 *before* the protected function runs (one gesture = one attempt), and the payload
 hash is always computed server-side with a pinned canonicalization over each value as Frappe
 writes it in JSON: a whole number is the same with or without `.0`, a `Decimal` binds as its exact
-value (within the float range, a whole one as that integer and any other as the float equal to it,
-so `Decimal("0.1")` matches `0.1`; any other `Decimal`, such as `1e-400` or `Infinity`, is refused
-as malformed), and a date, datetime or time as its text (`2026-12-01`, `2026-12-01 10:30:00`). The
-client never computes a hash. A presented grant is consumed before checking its payload binding: a
+value (within the float range, a whole one as that integer and any other as the float whose shortest
+decimal form it is, so `Decimal("0.1")` matches `0.1`; any other `Decimal`, such as `1e-400` or
+`Infinity`, is refused as malformed), and a date, datetime or time as its text (`2026-12-01`,
+`2026-12-01 10:30:00`). So a bound `Decimal` that is not whole needs a value a float prints exactly
+(any value of up to 15 significant digits); hint the parameter `str` for more digits. A whole number
+of 1e16 or more sent in float notation for a `Decimal` parameter (a browser sends one so from 1e21)
+may not match, as `1e23` doesn't; send it as an integer. The client never computes a hash. A presented grant is consumed before checking its payload binding: a
 mismatched payload spends the token and cannot authorize the action through that grant.
 A live sudo window can still authorize it when `allow_sudo_window=True`; otherwise, confirm again
 before retrying. The signature-validation refusals described above happen before consumption.
