@@ -168,9 +168,10 @@ starts that reset for a user a passkey is required of, it is refused with the sa
 login veto: on the site's own Frappe sign-in request, and on any request whose login manager
 (`frappe.local.login_manager`) has signed that user in while its session is not theirs (a guest's,
 another user's or an API key's), such as another app's sign-in endpoint that calls its `login()`.
-Forgot Password, sign-up and a reset from the User form are not refused. A passkey second-factor
-user signs in from the passkey form, where the reset follows the passkey; a Passkey-only user signs
-in with their passkey.
+An endpoint that signs in through a `LoginManager` it builds itself is not covered. Forgot
+Password, sign-up and a reset from the User form are not refused. A passkey second-factor user
+signs in from the passkey form, where the reset follows the passkey; a Passkey-only user signs in
+with their passkey.
 
 **Password-reset keys rotate a password but do not satisfy a passkey factor.** Frappe core calls
 `login_as` after a successful reset. For an enrolled second-factor user, the app lets the reset
