@@ -513,7 +513,10 @@
 
 	// --------------------------------------------------------------- utils
 	function announce(msg) { C.announce(document, msg); }
-	function signOut() { window.location.href = "/api/method/logout"; }
+	// Core's logout takes only POST from Frappe v16; on a refused request the gate stays up.
+	function signOut() {
+		post("logout").then(function (r) { if (r.ok) window.location.href = "/login"; }, function () {});
+	}
 	function storageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 	function clearUpsellFlag() { try { localStorage.removeItem(M.UPSELL_FLAG_KEY); } catch (e) { /* storage unavailable */ } }
 

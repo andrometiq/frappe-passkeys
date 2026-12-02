@@ -339,6 +339,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   registration does.
 - Renaming a passkey on My Passkeys is now saved like a Desk edit: the passkey's history records it,
   and Webhooks, Notifications and other apps' document events on WebAuthn Credential see it.
+- On Frappe v16 and later, Sign out on a website page's required-passkey prompt signs you out; it
+  showed Not Permitted and left you signed in.
 
 ### Documentation
 

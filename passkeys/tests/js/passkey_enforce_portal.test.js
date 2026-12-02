@@ -101,7 +101,7 @@ const fetchLog = [];
 global.fetch = function (url, opts) {
 	let body = {};
 	try { body = JSON.parse((opts && opts.body) || "{}"); } catch (e) { /* ignore */ }
-	fetchLog.push({ url: String(url), body });
+	fetchLog.push({ url: String(url), method: opts && opts.method, body });
 	return Promise.resolve({ ok: true, status: 200, json() { return Promise.resolve({ message: {} }); } });
 };
 function deferCount() {
@@ -179,6 +179,33 @@ test("portal enforce: the blocking gate's escape is labelled by what it does und
 		"the notice claims no delivery and says what to do next");
 	assert.ok(findNode(global.document.body, (n) => n.tagName === "H4" && n.textContent === "Ask your administrator for help"));
 	assert.ok(findButton(global.document.body, (b) => b.textContent === "Try again"));
+});
+
+test("portal enforce: Sign out posts to logout, then opens the login page", async () => {
+	const signOut = (policy) => {
+		global.window.location = { href: "/me" };
+		global.document = makeDoc();
+		mod.showEnforceModal({ enforcement: { incapable_policy: policy } }, { blocking: true, graceRemaining: 0 });
+		if (policy === "block_notify") findButton(global.document.body, (b) => b.textContent === M.COPY.enforceContactAdmin).click();
+		findButton(global.document.body, (b) => b.textContent === M.COPY.enforceSignOut).click();
+		return tick();
+	};
+	for (const policy of ["degrade", "block_notify"]) {
+		fetchLog.length = 0;
+		await signOut(policy);
+		const logouts = fetchLog.filter((f) => f.url.includes("logout")).map((f) => ({ url: f.url, method: f.method }));
+		assert.deepStrictEqual(logouts, [{ url: "/api/method/logout", method: "POST" }], policy);
+		assert.strictEqual(global.window.location.href, "/login", policy);
+	}
+	const probe = global.fetch;
+	global.fetch = () => Promise.resolve({ ok: false, status: 403, json() { return Promise.resolve({}); } });
+	try {
+		await signOut("degrade");
+		assert.strictEqual(global.window.location.href, "/me", "a refused sign-out leaves the gate up");
+	} finally {
+		global.fetch = probe;
+		delete global.window.location;
+	}
 });
 
 test("portal enforce: the required prompt's body says whether it can still be put off", () => {
