@@ -340,11 +340,11 @@ def import_credentials(path: str, *, allow_existing: bool = False) -> dict:
 		if not (account and account.enabled):
 			return "no such enabled User"
 		stamps = data.get("user_creation")  # absent from a file written before it was added
-		if (
-			stamps.get(user) != str(account.creation)
-			if stamps is not None
-			else account.creation > get_datetime(data["exported_at"])
-		):
+		if stamps is None:
+			is_other = account.creation > get_datetime(data["exported_at"])
+		else:
+			is_other = stamps.get(user) != str(account.creation)
+		if is_other:
 			return "not the account the export was taken from"
 		if user in mismatched_users:
 			return "user handle mismatch"

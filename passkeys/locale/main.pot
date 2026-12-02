@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-12-02 13:05+0553\n"
-"PO-Revision-Date: 2026-12-02 13:05+0553\n"
+"POT-Creation-Date: 2026-12-02 13:23+0553\n"
+"PO-Revision-Date: 2026-12-02 13:23+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -78,7 +78,7 @@ msgstr ""
 msgid "<p class=\"text-muted small\">The resolved RP ID and origins are validated when a login mode is enabled.</p>"
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:130
+#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:131
 msgid "A WebAuthn user handle is immutable."
 msgstr ""
 
@@ -1529,12 +1529,12 @@ msgstr ""
 msgid "Passkey-only sign-in is on."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:147
+#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:148
 #, python-brace-format
 msgid "Passkey-only sign-in requires at least one enabled passkey for user {0}."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:144
+#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:145
 msgid "Passkey-only sign-in requires at least one passkey login mode to be enabled."
 msgstr ""
 
@@ -1813,7 +1813,7 @@ msgstr ""
 msgid "Remove this passkey?"
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:106
+#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:107
 msgid "Remove this user's passkeys before deleting their WebAuthn User Handle."
 msgstr ""
 
@@ -2158,7 +2158,7 @@ msgstr ""
 msgid "The unsaved enforcement settings could not be read."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:128
+#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:129
 msgid "The user of a WebAuthn User Handle can never change."
 msgstr ""
 
@@ -2230,7 +2230,7 @@ msgstr ""
 msgid "This needs you to confirm it's you, but this sign-in can't be confirmed with a passkey or password. Sign in again with your password or a passkey, then try again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:55
+#: passkeys/passkeys/doctype/webauthn_user_handle/webauthn_user_handle.py:56
 msgid "This passkey can't be deleted right now: its owner's passkeys are being changed. Try again in a moment."
 msgstr ""
 

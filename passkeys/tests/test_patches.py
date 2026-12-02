@@ -326,3 +326,19 @@ class TestCleanStoredLastUsedIp(IntegrationTestCase):
 			frappe.db.get_value("WebAuthn Credential", names["<img src=x onerror=alert(1)>"], "modified"),
 			modified,
 		)
+
+	def test_the_write_cap_is_back_on_when_the_cleanup_fails(self):
+		"""The write-cap opt-out is off again, so the rest of a ``--skip-failing`` migrate keeps
+		the cap."""
+		name = make_credential(make_user(self)).name
+		frappe.db.set_value(
+			"WebAuthn Credential", name, "last_used_ip", "203.0.113.8:443", update_modified=False
+		)
+		failure = RuntimeError("cleanup failed")
+		with (
+			past_the_write_cap(),
+			patch.object(last_used_ip_patch, "clean_ip_address", side_effect=failure),
+			self.assertRaisesRegex(RuntimeError, "cleanup failed"),
+		):
+			last_used_ip_patch.execute()
+		self.assertFalse(frappe.db.auto_commit_on_many_writes)

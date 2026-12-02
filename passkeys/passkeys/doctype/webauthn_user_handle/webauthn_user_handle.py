@@ -40,21 +40,22 @@ def lock_passkey_mode_floor() -> bool:
 
 def lock_user_handle(user: str, *, wait: bool = True) -> int:
 	"""Lock ``user``'s WebAuthn User Handle row and return its ``passkey_only_login``. It comes
-	before the user's credential rows (:func:`lock_passkey_modes` has the whole order). A delete
-	already holds its credential row here, so it passes ``wait=False``: a handle another writer
-	holds refuses the delete at once instead of waiting for it."""
+	before the user's credential rows (:func:`lock_passkey_modes` has the whole order).
+	``wait=False`` is the credential delete's, which already holds its credential row here: a
+	handle another writer holds refuses the delete at once with ``QueryTimeoutError`` instead of
+	waiting for it."""
 	try:
 		flag = frappe.db.get_value(
 			"WebAuthn User Handle", {"user": user}, "passkey_only_login", for_update=True, wait=wait
 		)
-	except (frappe.QueryTimeoutError, frappe.QueryDeadlockError) as error:
+	except (frappe.QueryTimeoutError, frappe.QueryDeadlockError):
 		if wait:
 			raise
 		frappe.throw(
 			_(
 				"This passkey can't be deleted right now: its owner's passkeys are being changed. Try again in a moment."
 			),
-			exc=type(error),
+			exc=frappe.QueryTimeoutError,
 		)
 	return cint(flag)
 

@@ -70,7 +70,7 @@ def on_login_veto(login_manager=None, **kwargs):
 
 def guard_reset_key_on_password_login(doc, method=None):
 	"""User ``before_change``: the site's own password sign-in starts no forced password reset for
-	a user a passkey is required of; the app's sign-in steps start it after the passkey
+	a user a passkey is required of; the app's two-step sign-in starts it after the passkey
 	(``reset_expired_password``)."""
 	if not doc.reset_password_key or not doc.has_value_changed("reset_password_key"):
 		return

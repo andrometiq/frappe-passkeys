@@ -37,6 +37,7 @@ from passkeys import rp_admin, session, state
 from passkeys.api import credentials
 from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import (
 	lock_passkey_mode_floor,
+	lock_user_handle,
 )
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
@@ -327,6 +328,19 @@ class HandleLockSerializationTest(_SweptBase):
 			with self.assertRaisesRegex(frappe.QueryTimeoutError, "can't be deleted right now"):
 				frappe.delete_doc("WebAuthn Credential", credential.name)
 		self.assertTrue(frappe.db.exists("WebAuthn Credential", credential.name))
+
+	def test_a_delete_refused_at_the_handle_raises_a_timeout_also_on_a_deadlock(self):
+		"""The NOWAIT refusal is a QueryTimeoutError, as a lock the database can't take at once is,
+		whichever of the two the database raised."""
+		user = make_user(self)
+		make_handle(user)
+		for error in (frappe.QueryTimeoutError("NOWAIT is set"), frappe.QueryDeadlockError("deadlock")):
+			with self.subTest(error=type(error).__name__):
+				with (
+					patch.object(frappe.local.db, "get_value", side_effect=error),
+					self.assertRaisesRegex(frappe.QueryTimeoutError, "can't be deleted right now"),
+				):
+					lock_user_handle(user, wait=False)
 
 	def test_a_handle_save_waiting_for_the_mode_lock_holds_no_handle_lock(self):
 		user = make_user()

@@ -56,7 +56,13 @@ RP_ID = "example.com"
 ORIGIN = "https://example.com"
 PWD = "Secret_passw0rd_9x!"
 # As JSON sends them: the protected method types each one.
-TYPED_RAW_PARAMS = {"amount": 250, "day": "2026-12-01", "at": "2026-12-01 10:30:00", "price": 250.75}
+TYPED_RAW_PARAMS = {
+	"amount": 250,
+	"day": "2026-12-01",
+	"at": "2026-12-01 10:30:00",
+	"when": "10:30:00",
+	"price": 250.75,
+}
 
 
 class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
@@ -837,13 +843,14 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		"""A protected method with typed bound parameters, cast by hint as a whitelisted call is."""
 		from frappe.utils.typing_validations import validate_argument_types
 
-		def release(amount: float, day: datetime.date, at: datetime.datetime, price: Decimal):
+		def release(
+			amount: float, day: datetime.date, at: datetime.datetime, when: datetime.time, price: Decimal
+		):
 			return "released"
 
+		bound = ["amount", "day", "at", "when", "price"]
 		return validate_argument_types(
-			confirm.passkey_protected(action="myapp.typed", bind_params=["amount", "day", "at", "price"])(
-				release
-			)
+			confirm.passkey_protected(action="myapp.typed", bind_params=bound)(release)
 		)
 
 	def test_typed_bound_params_match_a_grant_from_raw_params(self):
