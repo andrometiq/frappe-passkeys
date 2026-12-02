@@ -7,6 +7,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ## [Unreleased]
 
+## [15.0.11] / [16.0.11] — 2026-12-02
+
 ### Upgrade notes
 
 - A confirmation grant is read only from the `X-Passkey-Grant` header. Server tests that set
@@ -893,7 +895,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   the app.
 - Private security reporting (see `SECURITY.md`).
 
-[Unreleased]: https://github.com/Andrometiq/frappe-passkeys/compare/v16.0.10...develop
+[Unreleased]: https://github.com/Andrometiq/frappe-passkeys/compare/v16.0.11...develop
+[15.0.11]: https://github.com/Andrometiq/frappe-passkeys/releases/tag/v15.0.11
+[16.0.11]: https://github.com/Andrometiq/frappe-passkeys/releases/tag/v16.0.11
 [15.0.10]: https://github.com/Andrometiq/frappe-passkeys/releases/tag/v15.0.10
 [16.0.10]: https://github.com/Andrometiq/frappe-passkeys/releases/tag/v16.0.10
 [15.0.9]: https://github.com/Andrometiq/frappe-passkeys/releases/tag/v15.0.9
