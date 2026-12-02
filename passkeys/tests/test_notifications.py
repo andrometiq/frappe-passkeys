@@ -4,10 +4,15 @@
 """Credential-change and password-fallback emails, and the risk-event telemetry
 (``notifications.py``)."""
 
+import base64
+import hashlib
+import secrets
 import types
 from unittest.mock import patch
 
 import frappe
+from frappe.client import insert
+from frappe.core.doctype.deleted_document.deleted_document import restore
 
 from passkeys import ceremony, notifications, state
 from passkeys.api import credentials
@@ -158,6 +163,75 @@ class NotificationTest(PinnedSiteRp, IntegrationTestCase):
 		)
 		self.sent.clear()
 		set_value("WebAuthn Credential", credential.name, "label", "Older phone")  # no change to enabled
+		self.assertEqual(self.sent, [])
+
+	def _delete_then_restore(self, credential) -> frappe._dict | None:
+		"""Delete the passkey, then restore it from Deleted Document as Administrator; only the
+		restore's mail is kept. The restored row, under its new name."""
+		frappe.delete_doc("WebAuthn Credential", credential.name, ignore_permissions=True)
+		deleted = frappe.db.get_value(
+			"Deleted Document", {"deleted_doctype": "WebAuthn Credential", "deleted_name": credential.name}
+		)
+		self.sent.clear()
+		restore(deleted)
+		return frappe.db.get_value(
+			"WebAuthn Credential",
+			{"credential_id_sha256": credential.credential_id_sha256},
+			["name", "enabled"],
+			as_dict=True,
+		)
+
+	def _notices(self, user: str) -> list[int]:
+		"""The owner's passkey_enabled and passkey_added Activity Log rows."""
+		return [
+			activity_log_count({"content": f"passkeys:{event}", "user": user})
+			for event in ("passkey_enabled", "passkey_added")
+		]
+
+	def test_a_restored_passkey_tells_its_owner(self):
+		user = self._user()
+		make_credential(user)
+		credential = make_credential(user, label="Old phone")
+		self._open_at("https://erp.example.com")
+		self.assertEqual(self._delete_then_restore(credential).enabled, 1)
+		self.assertEqual(self._notices(user), [1, 0])
+		self.assertEqual(
+			[(m["recipients"], m["subject"]) for m in self.sent],
+			[([user], "A passkey on your account was enabled again")],
+		)
+
+	def test_a_restored_disabled_passkey_tells_nobody(self):
+		user = self._user()
+		credential = make_credential(user, enabled=0)
+		self.assertEqual(self._delete_then_restore(credential).enabled, 0)
+		self.assertEqual(self._notices(user), [0, 0])
+		self.assertEqual(self.sent, [])
+
+	def test_a_passkey_inserted_through_rest_tells_its_owner(self):
+		user = self._user()
+		raw_id = secrets.token_bytes(32)
+		insert(
+			{
+				"doctype": "WebAuthn Credential",
+				"user": user,
+				"label": "Desk key",
+				"rp_id": "example.com",
+				"credential_id": base64.urlsafe_b64encode(raw_id).rstrip(b"=").decode(),
+				"credential_id_sha256": hashlib.sha256(raw_id).hexdigest(),
+				"public_key": base64.urlsafe_b64encode(secrets.token_bytes(77)).rstrip(b"=").decode(),
+			}
+		)
+		self.assertEqual(self._notices(user), [0, 1])
+		self.assertEqual(
+			[(m["recipients"], m["subject"]) for m in self.sent],
+			[([user], "A passkey was added to your account")],
+		)
+
+	def test_the_apps_own_inserts_add_no_second_notice(self):
+		"""Registration sends its own notice; the import and these fixtures send none."""
+		user = self._user()
+		make_credential(user)
+		self.assertEqual(self._notices(user), [0, 0])
 		self.assertEqual(self.sent, [])
 
 	def test_added_email_escapes_the_ip(self):

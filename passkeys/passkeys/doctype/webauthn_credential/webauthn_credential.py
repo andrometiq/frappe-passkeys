@@ -135,6 +135,20 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 			# lockout interlock (soft-disable direction): refuse before the write.
 			self._guard_last_login_method("disable")
 
+	def after_insert(self):
+		# An enabled passkey inserted on the actor's own permission (a restore from Deleted
+		# Document, a Desk or REST insert) is told to its owner as a re-enable or an add is. The
+		# app's own inserts skip it: registration sends its own notice.
+		if self.flags.ignore_permissions or not cint(self.enabled):
+			return
+		from passkeys import notifications
+
+		label = self.label or self.name
+		if self.flags.from_restore:
+			notifications.notify_credential_enabled(self.user, label)
+		else:
+			notifications.notify_credential_added(self.user, label)
+
 	def on_update(self):
 		# A disable (preferred to a delete, for forensics) tells the owner and signs them out once
 		# it commits. A re-enable is told too.

@@ -332,6 +332,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   turning on Passkey-only sign-in on a WebAuthn User Handle no longer deadlock with a sign-in, a
   registration or a passkey change on the same account. A Desk delete that meets such a change is
   refused with a message to try again.
+- A passkey restored from Deleted Document, or added in Desk or through the REST API, now emails its
+  owner and writes `passkeys:passkey_enabled` or `passkeys:passkey_added`, as a re-enable or a
+  registration does.
 
 ### Documentation
 

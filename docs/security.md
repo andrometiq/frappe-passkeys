@@ -235,8 +235,9 @@ any save on the server (Desk, `frappe.client`,
 app writes the signature counter, backup state, user verification state, flag and last use itself
 after each use, without a save; a save keeps their stored values, so a form opened before the
 passkey was last used still saves. Turning a disabled passkey back on emails its owner, as
-disabling does, and a User merge is refused while the source user has passkeys or Passkey-only
-sign-in on.
+disabling does, and so does restoring a deleted passkey from Deleted Document or adding one in Desk
+or through the REST API. A User merge is refused while the source user has passkeys or
+Passkey-only sign-in on.
 
 **An impersonated session is read-only for passkeys.** Core's "Impersonate" is open to the
 Administrator and, on Frappe v16, to any role granted the User `impersonate` permission. The lock

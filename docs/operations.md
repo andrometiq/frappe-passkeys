@@ -208,7 +208,7 @@ Activity Log rows (filter on the `content` field, which is `passkeys:<event>`):
 
 | Event | Meaning |
 |---|---|
-| `passkeys:passkey_added` / `passkey_removed` / `passkey_disabled` / `passkey_enabled` | A credential was added, removed, admin-disabled, or admin-enabled again. |
+| `passkeys:passkey_added` / `passkey_removed` / `passkey_disabled` / `passkey_enabled` | A credential was added, removed, admin-disabled, or admin-enabled again or restored from Deleted Document. |
 | `passkeys:passkey_flagged` | A sign-in's signature counter went backwards and the passkey was flagged. Written once per passkey; not written when Hard-fail on Sign Count Regression is on (the sign-in is refused). |
 | `passkeys:fallback_used` | A passkey holder chose a one-time code instead of their passkey. Written when the code step starts, whether or not the code is then entered. |
 | `passkeys:external_login_enrollment` | A user signed in by email link, social login or LDAP started adding their first passkey. Written when the add starts, whether or not a passkey is added. |
