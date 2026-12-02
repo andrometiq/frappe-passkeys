@@ -1041,13 +1041,14 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 	def _expire_password(self, *users):
 		"""Returns the mock standing in for ``frappe.sendmail``, which core's reset email calls (the
-		test site has no outgoing Email Account to queue it with)."""
+		test site has no outgoing Email Account to queue it with). It returns nothing, as no queued
+		email: Frappe's develop line reads the returned queue row's message."""
 		from frappe.utils import add_days, today
 
 		arrange_settings(self, doctype="System Settings", force_user_to_reset_password=1)
 		for user in users:
 			frappe.db.set_value("User", user, "last_password_reset_date", add_days(today(), -10))
-		sendmail = patch("frappe.sendmail")
+		sendmail = patch("frappe.sendmail", return_value=None)
 		self.addCleanup(sendmail.stop)
 		return sendmail.start()
 
@@ -1218,7 +1219,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		frappe.get_doc("User", admin).add_roles("System Manager")
 		self._enroll(user)
 		self._enroll(admin, seed="admin")
-		self.addCleanup((sendmail := patch("frappe.sendmail")).stop)
+		self.addCleanup((sendmail := patch("frappe.sendmail", return_value=None)).stop)
 		sendmail.start()
 		cases = (
 			("Forgot Password, guest", None, user, False),
