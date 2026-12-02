@@ -516,6 +516,13 @@ def payload_hash(params: dict) -> str:
 	return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def require_payload_hash(value) -> str:
+	"""``value`` if it has the form :func:`payload_hash` returns (64 lowercase hex digits)."""
+	if not (isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value)):
+		frappe.throw(_("Missing confirmation payload."), frappe.ValidationError)
+	return value
+
+
 def consume_passkey_grant(user: str, action: str, params: dict) -> bool:
 	"""The strict gate: only a **passkey-method** grant, never a password grant or a sudo
 	window ("the password is not sufficient")."""

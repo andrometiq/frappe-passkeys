@@ -347,12 +347,13 @@ window that registration and removal check. Source:
 
 Mint UV-required assertion options bound to an action (+ optional payload).
 
-- **Args**: `action` (stable, globally unique action ID), and **either** `params`, the exact values
-  the grant binds: one key per `bind_params` name, valued as the protected method receives it,
-  written as JSON (a number for a numeric parameter; a date, datetime or time as text in Frappe's
-  form, `"2026-12-01"`, `"2026-12-01 10:30:00"`), defaults included, no other keys, **or**
-  `payload_hash`, the `payload_fingerprint` from the protected call's 401, echoed verbatim (prefer
-  it; never compute it client-side). The two are mutually exclusive.
+- **Args**: `action` (stable, globally unique action ID, at most 140 characters), and **either**
+  `params`, the exact values the grant binds: one key per `bind_params` name, valued as the
+  protected method receives it, written as JSON (a number for a numeric parameter; a date, datetime
+  or time as text in Frappe's form, `"2026-12-01"`, `"2026-12-01 10:30:00"`), defaults included, no
+  other keys, **or**
+  `payload_hash`, the `payload_fingerprint` from the protected call's 401 (64 lowercase hex digits),
+  echoed verbatim (prefer it; never compute it client-side). The two are mutually exclusive.
 - **Success** `200`: `{"message": {"state_id": "…", "options": <RequestOptionsJSON>,
   "payload_fingerprint": "…", "methods": ["passkey"],
   "action_label": "Release payment", "parameter_summary": [{"label":"Payment","value":"PAY-1"}]}}`.
@@ -365,8 +366,9 @@ Mint UV-required assertion options bound to an action (+ optional payload).
 	  subsequent begin/reauth request may land on another worker. Unknown action IDs fail closed and
 	  do not offer password fallback.
 - **Errors**: `CeremonyFailed` (401) when the site has no working RP ID or the page origin isn't
-  configured; `ValidationError` for an empty `action`, one that is not a single line of printable
-  text, or both `params` and `payload_hash`; `429` past 30 / 300 s.
+  configured; `ValidationError` for an empty `action`, one longer than 140 characters or not a
+  single line of printable text, a `payload_hash` that is not 64 lowercase hex digits, or both
+  `params` and `payload_hash`; `429` past 30 / 300 s.
 
 ### `passkeys.confirm.verify_confirmation`
 
@@ -388,13 +390,15 @@ Password fallback: seed a sudo window (bare `pwd`) or mint an action grant
 (`pwd` + `action` + `payload_fingerprint`, only if the action allows password
 fallback). Rate limit: **5 / 300 s / user**.
 
-- **Args**: `pwd`, `action` (optional), `payload_fingerprint` (optional).
+- **Args**: `pwd`, `action` (optional, at most 140 characters), `payload_fingerprint` (optional; the
+  64 lowercase hex digits a 401 or `begin_confirmation` returned).
 - **Success** `200`: `{"message": {"grant": "…"}}` with `action`; without it the window is seeded
   and the answer is `{"message": {"seeded": true}}`.
 - **Errors**: `CeremonyFailed` (401) for a wrong password, the 15-minute lockout after 5 wrong
   passwords, password re-auth turned off for this account, or an action that needs a passkey;
-  the reason is in `_server_messages`. `ValidationError` for an `action` that is not a single line
-  of printable text, or an `action` without `payload_fingerprint`. `429` past 5 / 300 s.
+  the reason is in `_server_messages`. `ValidationError` for an `action` longer than 140 characters
+  or not a single line of printable text, or an `action` without a `payload_fingerprint` of 64
+  lowercase hex digits. `429` past 5 / 300 s.
 
 Confirmation offers passkeys only when the user has usable credentials. Password re-auth is
 refused under site-wide password disable only while a usable credential exists; a signed-in

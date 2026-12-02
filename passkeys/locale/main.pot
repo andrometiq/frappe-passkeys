@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-12-02 12:08+0553\n"
-"PO-Revision-Date: 2026-12-02 12:08+0553\n"
+"POT-Creation-Date: 2026-12-02 12:18+0553\n"
+"PO-Revision-Date: 2026-12-02 12:18+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -82,7 +82,7 @@ msgstr ""
 msgid "A WebAuthn user handle is immutable."
 msgstr ""
 
-#: passkeys/confirm.py:477
+#: passkeys/confirm.py:482
 msgid "A confirmation action is required."
 msgstr ""
 
@@ -538,11 +538,11 @@ msgstr ""
 msgid "Confirm it's you"
 msgstr ""
 
-#: passkeys/confirm.py:257 passkeys/confirm.py:268
+#: passkeys/confirm.py:258 passkeys/confirm.py:269
 msgid "Confirm it's you to continue."
 msgstr ""
 
-#: passkeys/session.py:616
+#: passkeys/session.py:623
 msgid "Confirm it's you to manage passkeys."
 msgstr ""
 
@@ -569,7 +569,7 @@ msgstr ""
 msgid "Confirmation didn't complete."
 msgstr ""
 
-#: passkeys/confirm.py:487 passkeys/confirm.py:489 passkeys/session.py:515
+#: passkeys/confirm.py:492 passkeys/confirm.py:494 passkeys/session.py:515
 msgid "Confirmation parameters must be an object."
 msgstr ""
 
@@ -1089,7 +1089,7 @@ msgstr ""
 msgid "Minimum days between those prompts. Applies wherever Maximum prompts per user applies."
 msgstr ""
 
-#: passkeys/confirm.py:456
+#: passkeys/session.py:522
 msgid "Missing confirmation payload."
 msgstr ""
 
@@ -1210,7 +1210,7 @@ msgstr ""
 msgid "Not permitted."
 msgstr ""
 
-#: passkeys/confirm.py:292
+#: passkeys/confirm.py:293
 msgid "Not set"
 msgstr ""
 
@@ -1246,7 +1246,7 @@ msgid "OTP fallback is enabled for passkey second factor."
 msgstr ""
 
 #. Option for the 'Everyone else' (Select) field in DocType 'Passkey Settings'
-#: passkeys/api/credentials.py:192 passkeys/confirm.py:290
+#: passkeys/api/credentials.py:192 passkeys/confirm.py:291
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:201
 msgid "Off"
 msgstr ""
@@ -1257,7 +1257,7 @@ msgstr ""
 msgid "Off: the sign-in goes through and the passkey is flagged for review. On: the sign-in is refused. A sign-in counter that goes backwards can mean a passkey was copied."
 msgstr ""
 
-#: passkeys/api/credentials.py:192 passkeys/confirm.py:290
+#: passkeys/api/credentials.py:192 passkeys/confirm.py:291
 msgid "On"
 msgstr ""
 
@@ -1372,7 +1372,7 @@ msgstr ""
 msgid "Passkey backup eligibility changed — the credential is refused."
 msgstr ""
 
-#: passkeys/confirm.py:399
+#: passkeys/confirm.py:404
 msgid "Passkey confirmation could not be completed. Re-authenticate and begin again."
 msgstr ""
 
@@ -1382,8 +1382,8 @@ msgstr ""
 
 #: passkeys/ceremony.py:81 passkeys/ceremony.py:154 passkeys/ceremony.py:180
 #: passkeys/ceremony.py:182 passkeys/ceremony.py:185 passkeys/ceremony.py:228
-#: passkeys/ceremony.py:233 passkeys/confirm.py:371 passkeys/confirm.py:378
-#: passkeys/confirm.py:388 passkeys/engine.py:265 passkeys/passkey.py:121
+#: passkeys/ceremony.py:233 passkeys/confirm.py:376 passkeys/confirm.py:383
+#: passkeys/confirm.py:393 passkeys/engine.py:265 passkeys/passkey.py:121
 #: passkeys/passkey.py:128 passkeys/passkey.py:131 passkeys/passkey.py:151
 #: passkeys/passkey.py:185 passkeys/passkey.py:193 passkeys/passkey.py:195
 #: passkeys/passkey.py:199 passkeys/passkey.py:206 passkeys/passkey.py:230
@@ -1640,7 +1640,7 @@ msgstr ""
 msgid "Passkeys aren't available on this page."
 msgstr ""
 
-#: passkeys/ceremony.py:52 passkeys/confirm.py:320 passkeys/passkey.py:555
+#: passkeys/ceremony.py:52 passkeys/confirm.py:325 passkeys/passkey.py:555
 msgid "Passkeys aren't set up for this site."
 msgstr ""
 
@@ -1736,7 +1736,7 @@ msgstr ""
 msgid "People with any of these roles are covered."
 msgstr ""
 
-#: passkeys/confirm.py:390
+#: passkeys/confirm.py:395
 msgid "Please verify it's you to confirm this action."
 msgstr ""
 
@@ -1926,7 +1926,7 @@ msgstr ""
 msgid "Selected roles"
 msgstr ""
 
-#: passkeys/confirm.py:310
+#: passkeys/confirm.py:311
 msgid "Send either params or a payload fingerprint, not both."
 msgstr ""
 
@@ -2074,7 +2074,7 @@ msgstr ""
 msgid "That passkey didn't work — please try again."
 msgstr ""
 
-#: passkeys/confirm.py:447 passkeys/passkey.py:245
+#: passkeys/confirm.py:452 passkeys/passkey.py:245
 msgid "That password didn't match — try again."
 msgstr ""
 
@@ -2083,7 +2083,7 @@ msgid "That password wasn't right. Try again."
 msgstr ""
 
 #: passkeys/api/registration.py:93 passkeys/ceremony.py:141
-#: passkeys/confirm.py:376 passkeys/passkey.py:125 passkeys/passkey.py:228
+#: passkeys/confirm.py:381 passkeys/passkey.py:125 passkeys/passkey.py:228
 #: passkeys/passkey.py:251 passkeys/passkey.py:394 passkeys/passkey.py:494
 #: passkeys/public/js/passkey_common.bundle.js:322
 #: passkeys/public/js/passkey_manage_common.bundle.js:86
@@ -2174,11 +2174,11 @@ msgstr ""
 msgid "This account signs in with a passkey. Please use your passkey to continue."
 msgstr ""
 
-#: passkeys/confirm.py:454
+#: passkeys/confirm.py:459
 msgid "This action requires a passkey — a password can't confirm it."
 msgstr ""
 
-#: passkeys/confirm.py:429 passkeys/session.py:455
+#: passkeys/confirm.py:434 passkeys/session.py:455
 msgid "This action requires a signed-in browser session."
 msgstr ""
 
@@ -2297,7 +2297,7 @@ msgstr ""
 msgid "To use 'Passkey as Second Factor', first tick 'Enable Two Factor Auth' in {0}."
 msgstr ""
 
-#: passkeys/confirm.py:443 passkeys/passkey.py:240
+#: passkeys/confirm.py:448 passkeys/passkey.py:240
 msgid "Too many attempts. Please try again later."
 msgstr ""
 
@@ -2450,7 +2450,7 @@ msgstr ""
 msgid "Use your passkey to confirm this."
 msgstr ""
 
-#: passkeys/confirm.py:436
+#: passkeys/confirm.py:441
 msgid "Use your passkey to confirm — password re-authentication is disabled for this account."
 msgstr ""
 

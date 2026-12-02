@@ -43,6 +43,7 @@ class ActionPolicy:
 _ACTION_POLICIES: dict[str, ActionPolicy] = {}
 _ACTION_POLICY_PREFIX = "passkeys:action-policy:"
 _ACTION_POLICY_TTL = 24 * 60 * 60
+ACTION_MAX_LENGTH = 140
 
 
 def register_action(policy_: ActionPolicy) -> None:
@@ -310,7 +311,11 @@ def begin_confirmation(action: str, params: object = None, payload_hash: str | N
 		frappe.throw(_("Send either params or a payload fingerprint, not both."), frappe.ValidationError)
 	params = _as_dict(params)
 	# A lying echoed hash only mints a grant the consumer's own recomputation rejects.
-	fingerprint = str(payload_hash) if payload_hash is not None else session.payload_hash(params or {})
+	fingerprint = (
+		session.require_payload_hash(payload_hash)
+		if payload_hash is not None
+		else session.payload_hash(params or {})
+	)
 
 	from passkeys import engine
 
@@ -452,9 +457,9 @@ def reauth_password(pwd: str, action: str | None = None, payload_fingerprint: st
 		policy_ = get_action_policy(action)
 		if not policy_.allow_password_fallback:
 			frappe.throw(_("This action requires a passkey — a password can't confirm it."), CeremonyFailed)
-		if not payload_fingerprint:
-			frappe.throw(_("Missing confirmation payload."), frappe.ValidationError)
-		token = session.mint_action_grant(user, action, str(payload_fingerprint), method="password")
+		token = session.mint_action_grant(
+			user, action, session.require_payload_hash(payload_fingerprint), method="password"
+		)
 		if action == session.MANAGE_ACTION:
 			session.set_window(user, "reauth")
 		return {"grant": token}
@@ -473,7 +478,7 @@ def _password_reauth_allowed(user: str) -> bool:
 
 def _require_action(action) -> str:
 	action = action.strip() if isinstance(action, str) else ""
-	if not (action and action.isprintable()):
+	if not (0 < len(action) <= ACTION_MAX_LENGTH and action.isprintable()):
 		frappe.throw(_("A confirmation action is required."), frappe.ValidationError)
 	return action
 

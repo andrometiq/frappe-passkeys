@@ -463,6 +463,41 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		contents = frappe.get_all("Activity Log", filters={"user": user}, pluck="content")
 		self.assertNotIn("passkeys:grant_issued", contents)
 
+	def test_confirmation_strings_are_bounded_before_anything_is_stored(self):
+		user = self._user(with_password=True)
+		self._enroll(user)
+		sign_in(user)
+		longest = "myapp." + "a" * 134  # 140 characters, the documented limit
+		fingerprint = session.payload_hash({})
+		manage = session.MANAGE_ACTION
+		refusals = {
+			"begin, action too long": lambda: self._begin(longest + "a", params={"x": 1}),
+			"begin, hash too long": lambda: self._begin(longest, payload_hash="0" * 100_000),
+			"begin, hash one digit short": lambda: self._begin(longest, payload_hash=fingerprint[:-1]),
+			"begin, hash not hex": lambda: self._begin(longest, payload_hash="g" * 64),
+			"begin, hash upper case": lambda: self._begin(longest, payload_hash=fingerprint.upper()),
+			"reauth, action too long": lambda: self._reauth(
+				PWD, action=longest + "a", payload_fingerprint=fingerprint
+			),
+			"reauth, fingerprint too long": lambda: self._reauth(
+				PWD, action=manage, payload_fingerprint="0" * 100_000
+			),
+			"reauth, fingerprint not hex": lambda: self._reauth(
+				PWD, action=manage, payload_fingerprint="z" * 64
+			),
+		}
+		with (
+			patch.object(state, "store_ceremony", wraps=state.store_ceremony) as store_ceremony,
+			patch.object(state, "store_grant", wraps=state.store_grant) as store_grant,
+		):
+			for label, refused in refusals.items():
+				with self.subTest(label), self.assertRaises(frappe.ValidationError):
+					refused()
+			store_ceremony.assert_not_called()
+			store_grant.assert_not_called()
+		self.assertIn("state_id", self._begin(longest, payload_hash=fingerprint))
+		self.assertIn("grant", self._reauth(PWD, action=manage, payload_fingerprint=fingerprint))
+
 	def test_confirmation_params_must_be_a_mapping(self):
 		user = self._user()
 		self._enroll(user)
