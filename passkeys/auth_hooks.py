@@ -69,12 +69,12 @@ def on_login_veto(login_manager=None, **kwargs):
 
 
 def guard_reset_key_on_password_login(doc, method=None):
-	"""User ``before_change``: the site's own password sign-in starts no forced password reset for
-	a user a passkey is required of; the app's two-step sign-in starts it after the passkey
-	(``reset_expired_password``)."""
+	"""User ``before_change``: a password sign-in starts no forced password reset for a user a passkey
+	is required of, on the site's own login request or another endpoint's ``login()``; the app's
+	two-step sign-in starts it after the passkey (``reset_expired_password``)."""
 	if not doc.reset_password_key or not doc.has_value_changed("reset_password_key"):
 		return
-	if not _is_core_login_request() or install.dormant():
+	if not (_is_core_login_request() or _is_guest_password_login(doc.name)) or install.dormant():
 		return
 	_refuse_password_login(get_password_login_restrictions(doc.name))
 
@@ -102,6 +102,18 @@ def _is_core_login_request() -> bool:
 	return (form is not None and form.get("cmd") == "login") or getattr(
 		request, "path", None
 	) == "/api/method/login"
+
+
+def _is_guest_password_login(user: str) -> bool:
+	"""A guest's request whose ``LoginManager`` holds ``user``, outside the app's passkey legs: another
+	endpoint running core's ``login()``. Forgot Password and sign-up leave it at Guest."""
+	session = getattr(frappe.local, "session", None)
+	login_manager = getattr(frappe.local, "login_manager", None)
+	return (
+		getattr(session, "user", None) == "Guest"
+		and getattr(login_manager, "user", None) == user
+		and not frappe.local.flags.get("passkey_login")
+	)
 
 
 def get_password_login_restrictions(user: str) -> set[str]:

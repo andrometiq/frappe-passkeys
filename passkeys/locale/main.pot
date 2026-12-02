@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-12-02 14:32+0553\n"
-"PO-Revision-Date: 2026-12-02 14:32+0553\n"
+"POT-Creation-Date: 2026-12-02 14:46+0553\n"
+"PO-Revision-Date: 2026-12-02 14:46+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -403,11 +403,11 @@ msgstr ""
 msgid "Cancel sign-in"
 msgstr ""
 
-#: passkeys/auth_hooks.py:282
+#: passkeys/auth_hooks.py:294
 msgid "Cannot disable Two Factor Authentication: it is the structural backstop for Passkey as Second Factor. The final login veto remains fail-closed, but the required defence-in-depth floor would be lost. Disable 'Passkey as Second Factor' in Passkey Settings first."
 msgstr ""
 
-#: passkeys/auth_hooks.py:267
+#: passkeys/auth_hooks.py:279
 msgid "Cannot disable username/password login while Passkey as Second Factor is the only passkey mode: enrolled users would have no way to sign in. Enable Login with Passkey or turn off Passkey as Second Factor in Passkey Settings first."
 msgstr ""
 
@@ -1705,7 +1705,7 @@ msgstr ""
 msgid "Password sign-in is enabled."
 msgstr ""
 
-#: passkeys/auth_hooks.py:164
+#: passkeys/auth_hooks.py:176
 msgid "Password sign-in is not allowed for this account. Sign in using the site's login page."
 msgstr ""
 

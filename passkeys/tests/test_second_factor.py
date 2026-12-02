@@ -1151,6 +1151,33 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 						cmd=cmd,
 					)
 
+	def test_another_endpoint_running_core_login_starts_no_reset_for_a_passkey_holder(self):
+		"""Another app's guest sign-in endpoint that runs the request's ``LoginManager.login()``, given
+		only the password of a passkey holder whose password expired, is refused with the veto's
+		message: no reset key, link or email. Forgot Password for the same user still writes a key."""
+		from frappe.core.doctype.user import user as user_module
+
+		user = self._user()
+		self._enroll(user)
+		sendmail = self._expire_password(user)
+		for core_login in (None, _login_returning_the_reset_link, _login_emailing_the_reset_link):
+			stand_in = patch.object(LoginManager, "login", core_login) if core_login else nullcontext()
+			with self.subTest(core_login.__name__ if core_login else "core login"), stand_in:
+				_guest_request("/api/method/myapp.api.sign_in", cmd="myapp.api.sign_in", usr=user, pwd=PWD)
+				frappe.local.login_manager = LoginManager()
+				with self.assertRaisesRegex(
+					frappe.AuthenticationError, "This account requires a passkey after the password."
+				):
+					frappe.local.login_manager.login()
+				self.assertNotIn("redirect_to", frappe.local.response)
+				self.assertFalse(frappe.db.get_value("User", user, "reset_password_key"))
+				sendmail.assert_not_called()
+		method = "frappe.core.doctype.user.user.reset_password"
+		_guest_request(f"/api/method/{method}", cmd=method, user=user)
+		frappe.local.login_manager = LoginManager()
+		user_module.reset_password(user=user)
+		self.assertTrue(frappe.db.get_value("User", user, "reset_password_key"))
+
 	# ======================================================================
 	# a failed leg-2 passkey feeds core's LoginAttemptTracker
 	# ======================================================================

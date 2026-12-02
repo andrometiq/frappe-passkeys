@@ -208,7 +208,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   place of the session, where before it came after the password alone. The reset link now goes out
   as the site's own Frappe sign-in sends it: emailed to the user from Frappe 16.36, instead of being
   returned in the response. The site's own Frappe sign-in no longer starts a forced reset from the
-  password alone for a passkey holder or a Passkey-only user: it answers with the passkey message. A
+  password alone for a passkey holder or a Passkey-only user: it answers with the passkey message,
+  as does another app's sign-in endpoint that runs the request's login manager's `login()`. A
   passkey holder gets the reset after the passkey; a Passkey-only user signs in with their passkey.
 - A user with **Passkey-only sign-in** on can finish a password reset: the password changes and no
   session starts, as for a passkey second-factor user, and the user signs in with a passkey. Before,
