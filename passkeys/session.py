@@ -116,7 +116,8 @@ def end_sessions(user: str, *, keep_current: bool) -> bool:
 	otherwise. A session that fails to end isn't tried again: each try can take the database's
 	whole lock wait. Commits as it goes, so call it only after the caller's own writes are
 	committed. A failed delete's writes are rolled back to a savepoint, so the work queued for after
-	the caller's commit stays."""
+	the caller's commit stays, unless the savepoint is gone (a deadlock, or a commit inside the
+	delete): then the full rollback drops it."""
 	kept_key = get_stored_session_id(frappe.session.sid) if keep_current else None
 	is_complete, previous_keys, skipped_keys = True, None, {kept_key}
 	for round_number in range(MAX_SIGN_OUT_ROUNDS):
@@ -186,9 +187,9 @@ def _retry(func, *args):
 def _delete_sessions(user: str, listed_keys: set, cached_by_key: dict) -> set:
 	"""End exactly these sessions: the listed ones with core's ``delete_session`` (by the stored
 	id where core takes it); drop the cached copies of the others. Returns the listed ones that
-	failed to end: each is logged, its writes and messages dropped, and doesn't stop the others.
-	An error after a session's row is gone (core commits the delete, and other work queued for
-	after a commit runs there) is logged, but that session ended."""
+	failed to end: each is logged, its writes and error messages dropped, and doesn't stop the
+	others. An error after a session's row is gone (core commits the delete, and other work queued
+	for after a commit runs there) is logged, but that session ended."""
 	from frappe.sessions import delete_session
 
 	by_stored_id = "sid_hash" in inspect.signature(delete_session).parameters
@@ -203,7 +204,7 @@ def _delete_sessions(user: str, listed_keys: set, cached_by_key: dict) -> set:
 				delete_session(key, user=user, reason="Force Logged out by the user")
 		except Exception:
 			_roll_back_failed_delete()
-			del frappe.local.message_log[message_count:]
+			drop_error_messages(message_count)
 			if key in _get_session_keys(user, set()):
 				frappe.log_error(title="passkeys: ending a session failed", message=frappe.get_traceback())
 				failed_keys.add(key)
@@ -215,6 +216,14 @@ def _delete_sessions(user: str, listed_keys: set, cached_by_key: dict) -> set:
 	for key in cached_by_key:
 		drop_cached_session(key)
 	return failed_keys
+
+
+def drop_error_messages(message_count: int) -> None:
+	"""Drop the error messages added since ``message_count``: when there is one, Frappe shows only
+	the errors. The others, such as a sign-out's warning, stay."""
+	frappe.local.message_log[message_count:] = [
+		message for message in frappe.local.message_log[message_count:] if not message.get("raise_exception")
+	]
 
 
 def _roll_back_failed_delete() -> None:

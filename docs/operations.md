@@ -230,12 +230,16 @@ confirmation grant's audit row, is not passed over: the request fails as a whole
 wrote, and is logged as a server error. A blocked user's Contact administrator report is sent again
 on their next try. A deadlock in the opt-in password sign-in notice is logged as
 `passkeys: sudo-window seed failed` instead, and the sign-in goes on. A passkey's revocation is
-saved before its owner's sign-out runs, so an error in the sign-out never fails the request or stops
-other work that runs once the change is saved: it is logged with the owner's User as its reference
-(`passkeys: sign-out failed`, `passkeys: sign-out report failed` or
+saved before its owner's sign-out runs, so an error in the sign-out's own steps never fails the
+request or stops other work that runs once the change is saved: it is logged with the owner's User
+as its reference (`passkeys: sign-out failed`, `passkeys: sign-out report failed` or
 `passkeys: sign-out warning failed`), and the sign-out is reported as incomplete as far as it can
-be. An error from other work after a session ended is logged as
-`passkeys: error after ending a session`; that session did end. Two errors go to `logs/passkeys.log`
+be. A deadlock while ending a session, or an error from other work that ending one runs, rolls
+back the whole transaction, which, as any rollback does, drops the work still waiting to run. An
+error from other work that runs during the sign-out is logged and not reported: after a session
+ended as `passkeys: error after ending a session` (that session did end), and at the sign-out's end
+as `passkeys: error after a sign-out`, with the owner's User as its reference. Two errors go to
+`logs/passkeys.log`
 (the `passkeys` logger, at ERROR) instead of Error Log: a failed publication of a
 `@passkey_protected` action's policy to the cache, and an ended-session check that fails after the
 response (it logs only the error's class). A check skipped because the cache is unreachable is a

@@ -17,7 +17,7 @@ from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import 
 	lock_login_floor,
 	lock_user_handle,
 )
-from passkeys.session import ReadOnlyWhileImpersonated, end_sessions
+from passkeys.session import ReadOnlyWhileImpersonated, drop_error_messages, end_sessions
 
 LABEL_MAX_LENGTH = 140
 SAVEABLE_FIELDS = ("label", "enabled")
@@ -80,15 +80,22 @@ def sign_out_revoked_owner(
 	when the revocation was rolled back. A sign-out that could not end and mark every session is
 	reported, the warning in the reply with ``warn_in_reply`` and over the socket otherwise.
 	Frappe runs it from the commit's after-commit queue, which a commit inside another sign-out may
-	run on: it commits its own writes and never raises, so the rest of the queue runs."""
+	run on. It commits its own writes and never raises, so an error in its own steps never stops the
+	rest of the queue; a full rollback while ending a session (a deadlock, or an error from other
+	work a session's end runs) drops it. An error from other work its commit runs is logged, not
+	reported."""
 	try:
 		if _is_revocation_rolled_back(name, removed=removed):
 			return
 		if not _end_owner_sessions(user, by_owner=by_owner):
 			_report_incomplete_sign_out(user, warn_in_reply=warn_in_reply)
+	except Exception:
+		_log_sign_out_error("passkeys: sign-out failed", user)
+		_report_incomplete_sign_out(user, warn_in_reply=warn_in_reply)
+	try:
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit
 	except Exception:
-		_report_failed_sign_out(user, warn_in_reply=warn_in_reply)
+		_log_sign_out_error("passkeys: error after a sign-out", user)
 
 
 def _is_revocation_rolled_back(name: str, *, removed: bool) -> bool:
@@ -109,7 +116,7 @@ def _end_owner_sessions(user: str, *, by_owner: bool) -> bool:
 	try:
 		return end_sessions(user, keep_current=by_owner)
 	except Exception:
-		del frappe.local.message_log[message_count:]  # Frappe would show it instead of the warning
+		drop_error_messages(message_count)
 		_log_sign_out_error("passkeys: sign-out failed", user)
 		return False
 	finally:
@@ -142,24 +149,15 @@ def _report_incomplete_sign_out(user: str, *, warn_in_reply: bool) -> None:
 		_log_sign_out_error("passkeys: sign-out warning failed", user)
 
 
-def _report_failed_sign_out(user: str, *, warn_in_reply: bool) -> None:
-	"""A sign-out that failed outside ``end_sessions``: logged and reported as incomplete, on a path
-	that never raises. When the database can't take the log, it goes through the cache."""
+def _log_sign_out_error(title: str, user: str) -> None:
+	"""Log the error being handled against the owner's User, without the traceback's variables:
+	they hold session ids. Never raises: a log the database can't take goes through the cache."""
+	log = functools.partial(frappe.log_error, title=title, reference_doctype="User", reference_name=user)
 	try:
-		_log_sign_out_error("passkeys: sign-out failed", user)
-		_report_incomplete_sign_out(user, warn_in_reply=warn_in_reply)
-		frappe.db.commit()  # nosemgrep: frappe-manual-commit
+		log(message=frappe.get_traceback())
 	except Exception:
 		with contextlib.suppress(Exception):
-			_log_sign_out_error("passkeys: sign-out failed", user, defer_insert=True)
-
-
-def _log_sign_out_error(title: str, user: str, **kwargs) -> None:
-	"""Log the error being handled against the owner's User, without the traceback's variables:
-	they hold session ids."""
-	frappe.log_error(
-		title=title, message=frappe.get_traceback(), reference_doctype="User", reference_name=user, **kwargs
-	)
+			log(message=frappe.get_traceback(), defer_insert=True)
 
 
 class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
