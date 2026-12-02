@@ -237,6 +237,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - A passkey's name keeps no `<` or `>`: registration, rename, the form and import drop them after
   stripping tags, and the upgrade cleans stored names. Before, a tag left open survived the tag
   stripping. Activity Log subjects written before the upgrade are left as they were.
+- The well-known documents (`assetlinks.json`, `apple-app-site-association`, `passkey-endpoints`)
+  never carry a cookie, so a proxy that caches them can't hand one visitor's session cookie to
+  another.
 
 ### Fixed
 

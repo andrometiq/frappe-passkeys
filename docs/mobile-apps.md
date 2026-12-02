@@ -148,7 +148,8 @@ handle /.well-known/apple-app-site-association {
 
 The generated responses set `Cache-Control: public, max-age=3600`: association data may be cached
 for **one hour**. A proxy/CDN may honor that header; do not configure a longer TTL unless your
-certificate-rotation process accounts for it. The endpoint's per-IP limit is only a DoS backstop.
+certificate-rotation process accounts for it. They never set a cookie, so a shared cache may store
+them. The endpoint's per-IP limit is only a DoS backstop.
 
 ### 2.2 Static alternative (no app involvement)
 

@@ -125,7 +125,7 @@ these checks, on top of the gates below.
       signing certificate.
 - [ ] iOS `https://<rp_id>` is present in the exact origin allowlist when asserted.
 - [ ] Both association files return bare JSON, `200`, no redirect, correct content type, and
-      `Cache-Control: public, max-age=3600`; incomplete settings return `404`.
+      `Cache-Control: public, max-age=3600` and no `Set-Cookie`; incomplete settings return `404`.
 - [ ] Web, iOS, and Android cross-surface registration/assertion are tested on target devices.
 - [ ] Login, management, confirmation, enrollment, accessibility, translations, and no-WebAuthn
       degradation are tested in supported browsers.

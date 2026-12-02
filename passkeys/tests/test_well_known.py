@@ -11,6 +11,7 @@ import json
 from unittest.mock import patch
 
 import frappe
+from frappe.auth import CookieManager
 from frappe.utils import set_request
 
 from passkeys import well_known
@@ -219,6 +220,35 @@ class TestEndpoints(IntegrationTestCase):
 				body = json.loads(well_known.passkey_endpoints().get_data(as_text=True))
 				self.assertEqual(body["enroll"], "https://example.com/passkeys")
 				self.assertEqual(body["manage"], "https://example.com/passkeys")
+
+	def test_well_known_documents_carry_no_cookies(self):
+		arrange_settings(
+			self,
+			passkey_android_package_name=PACKAGE,
+			passkey_android_cert_fingerprints=FINGERPRINT,
+			passkey_ios_team_id=TEAM_ID,
+			passkey_ios_bundle_id=BUNDLE_ID,
+			login_with_passkey=1,
+		)
+		self._guest_get()
+		if hasattr(frappe.local, "cookie_manager"):
+			self.addCleanup(setattr, frappe.local, "cookie_manager", frappe.local.cookie_manager)
+		else:
+			self.addCleanup(delattr, frappe.local, "cookie_manager")
+		for endpoint in (
+			well_known.assetlinks,
+			well_known.apple_app_site_association,
+			well_known.passkey_endpoints,
+		):
+			with self.subTest(endpoint=endpoint.__name__):
+				frappe.local.cookie_manager = CookieManager()
+				frappe.local.cookie_manager.set_cookie("sid", "victim-session")
+				frappe.local.cookie_manager.set_cookie("user_id", "victim@example.com")
+				frappe.local.cookie_manager.delete_cookie("full_name")
+				response = endpoint()
+				frappe.local.cookie_manager.flush_cookies(response)
+				self.assertEqual(response.headers.getlist("Set-Cookie"), [])
+				self.assertEqual(response.headers["Cache-Control"], "public, max-age=3600")
 
 	def test_passkey_endpoints_endpoint_is_rate_limited_per_ip(self):
 		arrange_settings(self, login_with_passkey=1)

@@ -168,8 +168,12 @@ def _fingerprints(raw) -> list[str]:
 
 def _json_response(payload) -> Response:
 	"""A bare JSON document with an explicit ``application/json`` content type and no
-	redirect — exactly what the Android / iOS association checkers require."""
+	redirect — exactly what the Android / iOS association checkers require. A public
+	document, so it carries no cookie."""
 	response = Response(json.dumps(payload, indent=2), content_type="application/json", status=200)
 	response.headers["Cache-Control"] = "public, max-age=3600"
 	response.headers["X-Content-Type-Options"] = "nosniff"
+	if cookie_manager := getattr(frappe.local, "cookie_manager", None):
+		cookie_manager.cookies.clear()
+		cookie_manager.to_delete.clear()
 	return response
