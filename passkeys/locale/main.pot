@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-12-02 11:08+0553\n"
-"PO-Revision-Date: 2026-12-02 11:08+0553\n"
+"POT-Creation-Date: 2026-12-02 11:10+0553\n"
+"PO-Revision-Date: 2026-12-02 11:10+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -1390,7 +1390,7 @@ msgstr ""
 #: passkeys/passkey.py:232 passkeys/passkey.py:254 passkeys/passkey.py:263
 #: passkeys/passkey.py:390 passkeys/passkey.py:396 passkeys/passkey.py:399
 #: passkeys/passkey.py:437 passkeys/passkey.py:439 passkeys/passkey.py:490
-#: passkeys/passkey.py:495 passkeys/passkey.py:659 passkeys/passkey.py:662
+#: passkeys/passkey.py:495 passkeys/passkey.py:655 passkeys/passkey.py:658
 msgid "Passkey could not be verified."
 msgstr ""
 
@@ -2154,7 +2154,7 @@ msgstr ""
 msgid "The security report couldn’t be loaded right now."
 msgstr ""
 
-#: passkeys/boot.py:421
+#: passkeys/boot.py:426
 msgid "The unsaved enforcement settings could not be read."
 msgstr ""
 
@@ -2397,7 +2397,7 @@ msgstr ""
 msgid "Unknown enforcement event."
 msgstr ""
 
-#: passkeys/boot.py:96
+#: passkeys/boot.py:97
 msgid "Unknown nudge event."
 msgstr ""
 
@@ -2628,7 +2628,7 @@ msgstr ""
 msgid "You're in — taking you through…"
 msgstr ""
 
-#: passkeys/request_security.py:72 passkeys/state.py:217
+#: passkeys/request_security.py:72 passkeys/state.py:202
 msgid "You've hit the rate limit. Please try again shortly."
 msgstr ""
 

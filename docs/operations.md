@@ -18,8 +18,9 @@ This matters for every backup, restore, and deploy.
   credentials first, including disabled ones: a credential without its handle can no
   longer sign in without a password.
 - `Passkey Settings` — every knob.
-- Per-user prompt state, skip counters, passkey-requirement exemptions and incapable-device
-  notification markers (DefaultValue rows under `__passkeys`). User renames
+- Per-user prompt state, skip counters (with the sessions that spent each skip),
+  passkey-requirement exemptions and incapable-device notification markers (DefaultValue rows
+  under `__passkeys`). User renames
   carry these values forward; merges retain each existing target value and otherwise
   carry the source value. The old keys are removed. Merging a user who has passkeys into another
   is refused, so a merge never hands one account's passkeys to another: delete the source user's
@@ -34,8 +35,7 @@ This matters for every backup, restore, and deploy.
 - Action-confirmation grants and the "sudo" re-auth windows.
 - The guest browser-binder cookie value hashes and the per-user
   password-failure throttle counters.
-- The rate-limit counters, and the mark that a session already spent its one skip. A Redis flush
-  resets them: the limits start over, and a user may spend a second skip in the same session.
+- The rate-limit counters. A Redis flush resets them: the limits start over.
 - A mark for each session ended by revoking a passkey, keyed by a hash of the session id and
   kept until well after that session would have expired. Every signed-in request costs two
   cache reads; Guest requests none. If the cache can't be reached, the read counts the session

@@ -31,7 +31,7 @@ Use four outcomes during that review:
 | `WebAuthn User Handle` | Port or migrate to the final core handle model | Preserve immutable user/handle mapping and passkey-only state. |
 | `Passkey Settings` | Fold into the core settings owner selected by maintainers | Copy every scalar deliberately; validate RP/origin semantics after copy. Do not infer compatibility from matching field names. |
 | `Passkey Enforcement Role` child rows and per-user exemptions | Re-parent selected-role rows; preserve exemptions | Preserve `Passkey Enforcement Role` rows and the `{user}_passkey_exempt` rows under `__passkeys`. There is no role-wide exemption table. Native recovery also needs an operator-only console equivalent. |
-| `__passkeys` DefaultValue rows | Migrate or intentionally reset by type | Separate nudge/grace state from ephemeral Redis state; preserve User rename/merge handling and current locking reads when folding events. |
+| `__passkeys` DefaultValue rows | Migrate or intentionally reset by type | Separate nudge/grace state from ephemeral Redis state; the grace row also carries a digest of each session that spent a skip. Preserve User rename/merge handling and current locking reads when folding events. |
 | Export schema v2 | Migration/recovery input only if core implements it | Verify site binding and HMAC before use; define field mapping; default to empty destination; review any merge. |
 
 ## UI and integration

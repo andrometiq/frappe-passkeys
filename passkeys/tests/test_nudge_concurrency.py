@@ -80,10 +80,21 @@ class NudgeStateConcurrencyTest(IntegrationTestCase):
 		self.assertEqual((state["declines"], state["opt_out"]), (1, 1))
 
 	def test_concurrent_defers_spend_two_grace_logins(self):
-		boot.record_enforcement_defer(self.user)
+		boot.record_enforcement_defer(self.user, frappe.generate_hash())
 		frappe.db.commit()
 		self._race(
-			lambda: boot.record_enforcement_defer(self.user),
-			lambda: boot.record_enforcement_defer(self.user),
+			lambda: boot.record_enforcement_defer(self.user, frappe.generate_hash()),
+			lambda: boot.record_enforcement_defer(self.user, frappe.generate_hash()),
 		)
 		self.assertEqual(boot.get_enforcement_state(self.user)["grace_used"], 3)
+
+	def test_concurrent_defers_from_one_session_spend_one(self):
+		"""The User row lock, not a cache claim, makes one session's racing defers spend once."""
+		boot.record_enforcement_defer(self.user, frappe.generate_hash())
+		frappe.db.commit()
+		sid = frappe.generate_hash()
+		self._race(
+			lambda: boot.record_enforcement_defer(self.user, sid),
+			lambda: boot.record_enforcement_defer(self.user, sid),
+		)
+		self.assertEqual(boot.get_enforcement_state(self.user)["grace_used"], 2)

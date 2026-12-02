@@ -290,8 +290,9 @@ the other document's values with locking reads. Frappe locks each Single's own r
 as a deadlock and the admin retries it. This prevents concurrent workers from committing
 individually valid reads into an invalid combined state.
 
-**Enrollment grace is once per session.** A user/session digest is claimed atomically in Redis, so
-retries or multiple tabs can consume at most one grace defer for that session.
+**Enrollment grace is once per session.** The user's grace row records a digest of each session
+that spent a skip, written under the User row lock, so retries, several tabs or workers, and a cache
+restart spend at most one skip per session. Reset skips clears both.
 
 **Uninstall exports fail closed.** Credential export schema v2 is site-bound and authenticated with
 HMAC-SHA256 derived from the site's `encryption_key`, written atomically at mode `0600`. Import

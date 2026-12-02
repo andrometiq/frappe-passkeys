@@ -25,7 +25,6 @@ OTP_FALLBACK_TTL = CEREMONY_TTL
 PASSWORD_FAILURE_TTL = 900
 PASSWORD_FAILURE_LIMIT = 5
 SECOND_FACTOR_MAX_ATTEMPTS = 3
-ENFORCEMENT_DEFER_TTL = 30 * 24 * 60 * 60
 # Margin past the longest of the site's and each ended session's own expiry.
 ENDED_SESSION_MARGIN = 24 * 60 * 60
 
@@ -36,7 +35,6 @@ UV_SETUP_PREFIX = "passkeys:uvsetup:"
 OTP_FALLBACK_PREFIX = "passkeys:otp-fallback:"
 PASSWORD_FAILURE_PREFIX = "passkeys:pwfail:"
 RATE_LIMIT_PREFIX = "passkeys:ratelimit:"
-ENFORCEMENT_DEFER_PREFIX = "passkeys:enforcement-defer:"
 ENDED_SESSIONS = "passkeys:ended-sessions"
 
 # Guest-ceremony browser binder. Ephemeral cookie; the ceremony record
@@ -193,19 +191,6 @@ def claim_password_attempt(user: str) -> int:
 
 def clear_password_failures(user: str) -> None:
 	clear_counter(PASSWORD_FAILURE_PREFIX + user)
-
-
-def claim_enforcement_defer(user: str, sid: str) -> bool:
-	"""Return true once per user/session, atomically across workers."""
-	digest = hashlib.sha256(f"{user}\x00{sid}".encode()).hexdigest()
-	return bool(
-		frappe.cache.set(  # nosemgrep: frappe-cache-breaks-multitenancy
-			_make_key(ENFORCEMENT_DEFER_PREFIX + digest),
-			b"1",
-			ex=ENFORCEMENT_DEFER_TTL,
-			nx=True,
-		)
-	)
 
 
 def rate_limit_user(name: str, limit: int, ttl: int) -> None:

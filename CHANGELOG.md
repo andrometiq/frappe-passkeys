@@ -344,6 +344,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - When two users report at the same moment that their device can't create a passkey, neither report
   is lost: one that the database had to roll back now fails, and the user's next try sends it, where
   before it answered as sent with no Activity Log row and no email to the System Managers.
+- "Remind me later" spends at most one skip per sign-in even after the cache restarts or evicts: the
+  sessions that spent one are kept with the skip count in the database, not in the cache. A session
+  that spent a skip just before the upgrade can spend one more.
 
 ### Documentation
 

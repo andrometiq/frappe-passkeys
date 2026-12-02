@@ -21,6 +21,7 @@ from frappe.utils import cint, get_datetime, getdate, now_datetime, nowdate
 
 from passkeys import ceremony, notifications, policy, rp_admin, session
 from passkeys.install import DEFAULTS_PARENT, dormant
+from passkeys.state import sid_hash
 
 # The unsaved form inputs a draft count reads.
 ENFORCEMENT_DRAFT_TEXT_FIELDS = ("passkey_rp_id", "passkey_origins", "passkey_app_origins")
@@ -143,16 +144,20 @@ def _enforce_key(user: str) -> str:
 
 def get_enforcement_state(user: str) -> dict:
 	"""The user's ``{grace_used}`` state: prompts deferred since coming in scope."""
-	return _load_state(_enforce_key(user), _EMPTY_ENFORCE)
+	return {"grace_used": cint(_load_state(_enforce_key(user), _EMPTY_ENFORCE)["grace_used"])}
 
 
-def record_enforcement_defer(user: str) -> dict:
-	"""Spend one grace login ("Remind me later"); the endpoint first claims a per-session
-	idempotency key. Returns the new state."""
-	state = _lock_state(user, _enforce_key(user), _EMPTY_ENFORCE)
-	state["grace_used"] = cint(state["grace_used"]) + 1
-	frappe.db.set_default(_enforce_key(user), json.dumps(state), parent=DEFAULTS_PARENT)
-	return state
+def record_enforcement_defer(user: str, sid: str) -> dict:
+	"""Spend one grace login for this session ("Remind me later"): a session that already
+	spent one spends nothing. The row keeps a digest of each session that spent one. Returns
+	``{grace_used}``."""
+	row = _lock_state(user, _enforce_key(user), _EMPTY_ENFORCE)
+	spent = row.get("deferred_sessions") or []
+	digest = sid_hash(sid)
+	if digest not in spent:
+		row.update(grace_used=cint(row["grace_used"]) + 1, deferred_sessions=[*spent, digest])
+		frappe.db.set_default(_enforce_key(user), json.dumps(row), parent=DEFAULTS_PARENT)
+	return {"grace_used": cint(row["grace_used"])}
 
 
 def _exempt_key(user: str) -> str:

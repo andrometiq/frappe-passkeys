@@ -419,7 +419,8 @@ permit password sign-in or change a passkey-only switch without a passkey grant.
 - **`passkeys.passkey.record_enforcement`** (`event`) — records `"defer"` or `"incapable"` and
   returns `{"enforcement_state": …}`. For both endpoints an unknown event is `ValidationError`, and
   an impersonated session is refused (`ImpersonatedSessionRefused`). A defer spends
-  at most one skip per user/session, atomically across tabs/workers, while the server's
+  at most one skip per user/session, atomically across tabs and workers, and across a cache
+  restart, while the server's
   current verdict allows skips. Events from users who are exempt, not covered, or already have a
   passkey leave enforcement state unchanged. Incapability alerts require the applicable Block + Notify
   Admin policy. Rate limit: 30 / 3600 s / user.

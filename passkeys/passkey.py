@@ -624,12 +624,8 @@ def record_enforcement(event: str):
 	settings = frappe.get_cached_doc("Passkey Settings")
 	credential_count = ceremony.count_usable_credentials(user)
 	verdict = boot.build_enforcement(user, settings, credential_count)
-	if (
-		event == "defer"
-		and verdict["reason"] == "grace"
-		and state.claim_enforcement_defer(user, frappe.session.sid)
-	):
-		return {"enforcement_state": boot.record_enforcement_defer(user)}
+	if event == "defer" and verdict["reason"] == "grace":
+		return {"enforcement_state": boot.record_enforcement_defer(user, frappe.session.sid)}
 	# Degrade offers the escape only on the blocking prompt.
 	notifies_admins = verdict["incapable_policy"] == "block_notify"
 	reported = ("grace", "blocking") if notifies_admins else ("blocking",)

@@ -285,8 +285,8 @@ class EnforcementBoundaryTest(PinnedSiteRp, IntegrationTestCase):
 		# grace_used (2) > grace_total (1) — max(0, total-used) clamps remaining to 0.
 		arrange_settings(self, passkey_enforce_grace_logins=1)
 		user = self._user()
-		boot.record_enforcement_defer(user)
-		boot.record_enforcement_defer(user)
+		boot.record_enforcement_defer(user, frappe.generate_hash())
+		boot.record_enforcement_defer(user, frappe.generate_hash())
 		v = self._verdict(user)
 		self.assertEqual(v["grace_remaining"], 0)
 		self.assertTrue(v["blocking"])

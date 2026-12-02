@@ -23,13 +23,6 @@ def raw_connection() -> redis.Redis:
 
 
 class TestStateStore(IntegrationTestCase):
-	def test_enforcement_defer_claim_is_once_per_user_session(self):
-		user = f"state-{frappe.generate_hash()}@example.com"
-		sid = frappe.generate_hash()
-		self.assertTrue(state.claim_enforcement_defer(user, sid))
-		self.assertFalse(state.claim_enforcement_defer(user, sid))
-		self.assertTrue(state.claim_enforcement_defer(user, frappe.generate_hash()))
-
 	def test_otp_fallback_survives_site_cache_clear(self):
 		tmp_id = state.new_id()
 		record = {"v": 1, "user": "otp-fallback@example.com"}
@@ -63,7 +56,6 @@ class TestStateStore(IntegrationTestCase):
 		setup_id = state.store_uv_setup({"v": 1})
 		state.store_grant("a" * 64, {"v": 1})
 		state.set_sudo_window(sid, {"user": user, "seeded_by": "password"}, ttl=60)
-		self.assertTrue(state.claim_enforcement_defer(user, sid))
 
 		frappe.clear_cache()
 
@@ -73,7 +65,6 @@ class TestStateStore(IntegrationTestCase):
 		self.assertIsNotNone(state.consume_uv_setup(setup_id))
 		self.assertIsNotNone(state.consume_grant("a" * 64))
 		self.assertIsNotNone(state.get_sudo_window(sid))
-		self.assertFalse(state.claim_enforcement_defer(user, sid))
 
 	def test_every_expiring_state_prefix_is_kept_across_site_cache_clear(self):
 		kept = frappe.get_hooks("persistent_cache_keys")

@@ -93,8 +93,9 @@ these checks, on top of the gates below.
 - [ ] No username/credential enumeration is introduced at first-factor begin.
 - [ ] Exact origins resolve only from compatible `host_name` plus explicit origins; empty is invalid;
       RP ID does not synthesize `https://<rp_id>`; iOS exact-origin behavior is tested.
-- [ ] Binder, challenge, confirmation grant, OTP fallback marker, and grace-defer claims are atomic and
-      single-use across workers.
+- [ ] Binder, challenge, confirmation grant and OTP fallback marker claims are atomic and single-use
+      across workers; grace defers are recorded once per session under the User lock, across workers
+      and cache restarts.
 - [ ] Passwordless and confirmation UV rules are enforced from authenticator data.
 - [ ] Sign-count replay/regression and backup-flag policies preserve upward-only state under races.
 - [ ] Password+passkey ceremonies reject password rotation through a keyed non-reversible version.

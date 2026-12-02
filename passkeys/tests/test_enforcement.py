@@ -228,11 +228,11 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 	def test_deferrals_spend_the_grace_budget_then_block(self):
 		user = self._user()
 		self.assertEqual(self._verdict(user)["grace_remaining"], 3)
-		boot.record_enforcement_defer(user)
-		boot.record_enforcement_defer(user)
+		boot.record_enforcement_defer(user, frappe.generate_hash())
+		boot.record_enforcement_defer(user, frappe.generate_hash())
 		self.assertEqual(self._verdict(user)["grace_remaining"], 1)
 		self.assertFalse(self._verdict(user)["blocking"])
-		boot.record_enforcement_defer(user)
+		boot.record_enforcement_defer(user, frappe.generate_hash())
 		v = self._verdict(user)
 		self.assertEqual(v["grace_remaining"], 0)
 		self.assertTrue(v["blocking"])
@@ -246,18 +246,18 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(self._verdict(user)["grace_remaining"], 5)
 		# Three deferrals: a hardcoded-3 budget would already be blocking here — it must not.
 		for _ in range(3):
-			boot.record_enforcement_defer(user)
+			boot.record_enforcement_defer(user, frappe.generate_hash())
 		v = self._verdict(user)
 		self.assertEqual(v["grace_remaining"], 2)
 		self.assertFalse(v["blocking"])
 		self.assertEqual(v["reason"], "grace")
 		# Fourth deferral: still one grace login left — not yet blocking.
-		boot.record_enforcement_defer(user)
+		boot.record_enforcement_defer(user, frappe.generate_hash())
 		v = self._verdict(user)
 		self.assertEqual(v["grace_remaining"], 1)
 		self.assertFalse(v["blocking"])
 		# Fifth (the configured boundary) spends the last grace login → the verdict flips.
-		boot.record_enforcement_defer(user)
+		boot.record_enforcement_defer(user, frappe.generate_hash())
 		v = self._verdict(user)
 		self.assertEqual(v["grace_remaining"], 0)
 		self.assertTrue(v["blocking"])
@@ -273,6 +273,17 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(first["enforcement_state"]["grace_used"], 1)
 		self.assertEqual(second["enforcement_state"]["grace_used"], 1)
 		self.assertEqual(boot.get_enforcement_state(user)["grace_used"], 1)
+
+	def test_a_session_spends_one_skip_even_after_the_cache_is_lost(self):
+		"""A cache restart or eviction doesn't let one sign-in spend a second skip; the next
+		sign-in spends its own."""
+		user = self._user()
+		sign_in(user)
+		self.assertEqual(passkey.record_enforcement("defer")["enforcement_state"], {"grace_used": 1})
+		frappe.cache.delete_keys("passkeys:")  # what a cache restart drops of this app's
+		self.assertEqual(passkey.record_enforcement("defer")["enforcement_state"], {"grace_used": 1})
+		sign_in(user)
+		self.assertEqual(passkey.record_enforcement("defer")["enforcement_state"], {"grace_used": 2})
 
 	def test_record_enforcement_ignores_off_nudge_and_future_date(self):
 		cases = (
@@ -297,15 +308,15 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 			with self.subTest(scalars=scalars):
 				arrange_settings(self, **scalars)
 				user = self._user()
-				boot.record_enforcement_defer(user)
+				boot.record_enforcement_defer(user, frappe.generate_hash())
 				sign_in(user)
 				with (
-					patch.object(state, "claim_enforcement_defer") as claim_defer,
+					patch.object(boot, "record_enforcement_defer") as spend_defer,
 					patch.object(notifications, "record_enforcement_incapable") as report_incapable,
 				):
 					defer = passkey.record_enforcement("defer")
 					incapable = passkey.record_enforcement("incapable")
-				claim_defer.assert_not_called()
+				spend_defer.assert_not_called()
 				report_incapable.assert_not_called()
 				self.assertEqual(defer["enforcement_state"], {"grace_used": 1})
 				self.assertEqual(incapable["enforcement_state"], {"grace_used": 1})
@@ -321,12 +332,12 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 			with self.subTest(user=user):
 				sign_in(user)
 				with (
-					patch.object(state, "claim_enforcement_defer") as claim_defer,
+					patch.object(boot, "record_enforcement_defer") as spend_defer,
 					patch.object(notifications, "record_enforcement_incapable") as report_incapable,
 				):
 					passkey.record_enforcement("defer")
 					passkey.record_enforcement("incapable")
-				claim_defer.assert_not_called()
+				spend_defer.assert_not_called()
 				report_incapable.assert_not_called()
 				self.assertEqual(boot.get_enforcement_state(user), {"grace_used": 0})
 
@@ -335,23 +346,23 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		make_credential(user)
 		sign_in(user)
 		with (
-			patch.object(state, "claim_enforcement_defer") as claim_defer,
+			patch.object(boot, "record_enforcement_defer") as spend_defer,
 			patch.object(notifications, "record_enforcement_incapable") as report_incapable,
 		):
 			passkey.record_enforcement("defer")
 			passkey.record_enforcement("incapable")
-		claim_defer.assert_not_called()
+		spend_defer.assert_not_called()
 		report_incapable.assert_not_called()
 		self.assertEqual(boot.get_enforcement_state(user), {"grace_used": 0})
 
 	def test_record_enforcement_does_not_defer_after_grace_is_exhausted(self):
 		arrange_settings(self, passkey_enforce_grace_logins=1)
 		user = self._user()
-		boot.record_enforcement_defer(user)
+		boot.record_enforcement_defer(user, frappe.generate_hash())
 		sign_in(user)
-		with patch.object(state, "claim_enforcement_defer") as claim_defer:
+		with patch.object(boot, "record_enforcement_defer") as spend_defer:
 			result = passkey.record_enforcement("defer")
-		claim_defer.assert_not_called()
+		spend_defer.assert_not_called()
 		self.assertEqual(result["enforcement_state"]["grace_used"], 1)
 
 	def test_record_enforcement_incapable_returns_state(self):
@@ -481,7 +492,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		counter = f"{state.RATE_LIMIT_PREFIX}record_enforcement:{user}"
 		self.addCleanup(state.clear_counter, counter)
 		with (
-			patch.object(state, "claim_enforcement_defer") as claim_defer,
+			patch.object(boot, "record_enforcement_defer") as spend_defer,
 			patch.object(notifications, "record_enforcement_incapable") as report_incapable,
 		):
 			for event in boot.ENFORCE_EVENTS:
@@ -490,7 +501,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 					self.assertRaises(ImpersonatedSessionRefused),
 				):
 					passkey.record_enforcement(event)
-		claim_defer.assert_not_called()
+		spend_defer.assert_not_called()
 		report_incapable.assert_not_called()
 		self.assertEqual(boot.get_enforcement_state(user), {"grace_used": 0})
 		self.assertEqual(self._verdict(user)["reason"], "grace")  # not blocking
@@ -833,7 +844,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 
 	def test_defer_reads_current_database_state(self):
 		user = self._user()
-		boot.record_enforcement_defer(user)
+		boot.record_enforcement_defer(user, frappe.generate_hash())
 		self.assertEqual(boot.get_enforcement_state(user)["grace_used"], 1)
 		frappe.db.set_value(
 			"DefaultValue",
@@ -841,7 +852,7 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 			"defvalue",
 			frappe.as_json({"grace_used": 2}),
 		)
-		self.assertEqual(boot.record_enforcement_defer(user)["grace_used"], 3)
+		self.assertEqual(boot.record_enforcement_defer(user, frappe.generate_hash())["grace_used"], 3)
 		self.assertEqual(boot.get_enforcement_state(user)["grace_used"], 3)
 
 	def test_degrade_nudge_uses_ordinary_thresholds(self):

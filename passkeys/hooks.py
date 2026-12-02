@@ -85,7 +85,7 @@ update_website_context = [
 extend_bootinfo = ["passkeys.boot.extend_bootinfo"]
 
 # Every TTL-bound state prefix in state.py survives a site-cache clear: the limits, the password
-# lock, ceremonies, uv-setups, grants, sudo windows, skip marks and ended-session marks. Left out, as
+# lock, ceremonies, uv-setups, grants, sudo windows and ended-session marks. Left out, as
 # a clear is meant to drop them: the shared action-policy copies (republished by the code) and the
 # dormant-uninstall advisory (shown once per clear).
 persistent_cache_keys = [
@@ -97,7 +97,6 @@ persistent_cache_keys = [
 	"passkeys:uvsetup:",
 	"passkeys:grant:",
 	"passkeys:sudo:",
-	"passkeys:enforcement-defer:",
 ]
 
 # Session lifecycle

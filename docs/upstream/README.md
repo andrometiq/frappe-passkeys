@@ -47,7 +47,7 @@ Any native proposal must preserve or deliberately supersede these app guarantees
 - Uninstall export v2 is site-bound HMAC-SHA256, atomically written at mode `0600`; default import
   requires empty tables and `allow_existing=True` is a reviewed merge.
 - Android fingerprints are exact SHA-256 values; association responses cache for one hour.
-- Enrollment grace defer is claimable once per session.
+- Enrollment grace defer is recorded once per session in the database.
 - Installed-app dormancy requires exactly
   `FRAPPE_PASSKEYS_APP_HANDOVER = "frappe-passkeys-app-handover-v1"`. `frappe.passkey` presence alone
   may block a fresh install but must not silence an installed app.

@@ -176,7 +176,7 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 
 	def _seed_state(self, user, marker="marker"):
 		boot.record_nudge_event(user, "opt_out")
-		boot.record_enforcement_defer(user)
+		boot.record_enforcement_defer(user, frappe.generate_hash())
 		boot.set_exempt(user, True)
 		frappe.db.set_default(notifications.incapable_notify_key(user), marker, parent=DEFAULTS_PARENT)
 		return self._state(user)
@@ -218,8 +218,8 @@ class NudgeCadenceTest(PinnedSiteRp, IntegrationTestCase):
 		old, new = self._user(), self._user()
 		self._seed_state(old, marker=old)
 		boot.record_nudge_event(new, "shown")
-		boot.record_enforcement_defer(new)
-		boot.record_enforcement_defer(new)
+		boot.record_enforcement_defer(new, frappe.generate_hash())
+		boot.record_enforcement_defer(new, frappe.generate_hash())
 		boot.set_exempt(new, True)
 		frappe.db.set_default(notifications.incapable_notify_key(new), new, parent=DEFAULTS_PARENT)
 		expected = self._state(new)
