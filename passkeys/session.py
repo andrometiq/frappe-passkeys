@@ -186,7 +186,9 @@ def _retry(func, *args):
 def _delete_sessions(user: str, listed_keys: set, cached_by_key: dict) -> set:
 	"""End exactly these sessions: the listed ones with core's ``delete_session`` (by the stored
 	id where core takes it); drop the cached copies of the others. Returns the listed ones that
-	failed to end: each is logged, its writes and messages dropped, and doesn't stop the others."""
+	failed to end: each is logged, its writes and messages dropped, and doesn't stop the others.
+	An error after a session's row is gone (core commits the delete, and other work queued for
+	after a commit runs there) is logged, but that session ended."""
 	from frappe.sessions import delete_session
 
 	by_stored_id = "sid_hash" in inspect.signature(delete_session).parameters
@@ -202,9 +204,14 @@ def _delete_sessions(user: str, listed_keys: set, cached_by_key: dict) -> set:
 		except Exception:
 			_roll_back_failed_delete()
 			del frappe.local.message_log[message_count:]
-			frappe.log_error(title="passkeys: ending a session failed", message=frappe.get_traceback())
+			if key in _get_session_keys(user, set()):
+				frappe.log_error(title="passkeys: ending a session failed", message=frappe.get_traceback())
+				failed_keys.add(key)
+			else:
+				frappe.log_error(
+					title="passkeys: error after ending a session", message=frappe.get_traceback()
+				)
 			frappe.db.commit()  # the log stays even if a later delete rolls back
-			failed_keys.add(key)
 	for key in cached_by_key:
 		drop_cached_session(key)
 	return failed_keys

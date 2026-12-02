@@ -344,7 +344,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   require a passkey from System Managers" is on; System Managers are still required.
 - Deleting a User who has passkeys with the User form's Delete All linked documents no longer fails
   or removes one passkey per try without a record: revoking a passkey now ends its owner's sessions
-  once the change is saved, not part-way through it.
+  once the change is saved, not part-way through it. If that sign-out fails, it is reported as
+  incomplete, and other work that runs once the change is saved, such as another owner's sign-out,
+  still runs.
 - Disabling or deleting a passkey in Desk, Remove stale passkeys, deleting or merging a User, and
   turning on Passkey-only sign-in on a WebAuthn User Handle no longer deadlock with a sign-in, a
   registration or a passkey change on the same account. A Desk delete that meets such a change is

@@ -5,6 +5,7 @@
 actor's; the owner revoking their own ends their other sessions (``session.end_sessions``)."""
 
 import base64
+import contextlib
 import functools
 import hashlib
 import itertools
@@ -137,24 +138,26 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 
 	def test_a_revocation_inside_a_callers_savepoint_leaves_it_whole(self):
 		"""Rolled back with the caller's whole transaction or only to its savepoint: the passkey is as
-		it was, nothing is recorded, and the owner keeps every session."""
+		it was, nothing is recorded, and the owner keeps every session, also when the passkey deleted
+		was already disabled."""
 		events = ("passkey_removed", "passkey_disabled", notifications.RISK_SIGN_OUT_INCOMPLETE)
-		for action, rollback in itertools.product(("disable", "delete"), ("whole", "savepoint")):
+		actions = ("disable", "delete", "delete a disabled one")
+		for action, rollback in itertools.product(actions, ("whole", "savepoint")):
 			with self.subTest(action=action, rollback=rollback):
-				cred = make_credential(self.owner)
+				cred = make_credential(self.owner, enabled=int(action != "delete a disabled one"))
 				self._sign_in_for_real(self.owner)
 				self._sign_in_for_real(self.actor)
 				self._commit_fixtures()
 				sessions = self._sessions(self.owner)
 				frappe.db.savepoint("caller")
-				self._revoke(action, cred)
+				self._revoke(action.split()[0], cred)
 				if rollback == "whole":
 					frappe.db.release_savepoint("caller")
 					frappe.db.rollback()
 				else:
 					frappe.db.rollback(save_point="caller")
 				frappe.db.commit()  # runs whatever is still queued for after it
-				self.assertEqual(frappe.db.get_value(cred.doctype, cred.name, "enabled"), 1)
+				self.assertEqual(frappe.db.get_value(cred.doctype, cred.name, "enabled"), cred.enabled)
 				deleted = {"deleted_doctype": cred.doctype, "deleted_name": cred.name}
 				self.assertFalse(frappe.db.exists("Deleted Document", deleted))
 				for event in events:
@@ -207,6 +210,81 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(self._sessions(second_owner), 0)
 		self.assertEqual(ran, [True])
 		self.assertFalse(frappe.db.exists("ToDo", {"description": partial}))
+
+	def test_a_sign_out_that_fails_is_reported_and_the_rest_of_the_commits_queue_runs(self):
+		"""A failure in the passkey read or in the report never leaves the commit: it is logged
+		against the owner, reported as far as it can be, and another owner's sign-out queued after
+		it still runs."""
+		real_read, real_listing = frappe.local.db.get_value, session._get_session_keys
+		for failing in ("passkey read", "report"):
+			with self.subTest(failing=failing):
+				first, second = self._user(), self._user()
+				creds = [make_credential(owner) for owner in (first, second)]
+				for owner in (first, first, second, second):
+					self._sign_in_for_real(owner)
+				self._sign_in_for_real(self.actor)
+
+				def read(*args, **kwargs):
+					if args[:2] == (creds[0].doctype, creds[0].name):
+						raise RuntimeError("database read failed")
+					return real_read(*args, **kwargs)
+
+				def listing(user, *args):
+					if user == first:
+						raise RuntimeError("database read failed")
+					return real_listing(user, *args)
+
+				failures = (
+					[patch.object(frappe.local.db, "get_value", read)]
+					if failing == "passkey read"
+					else [
+						patch.object(session, "_get_session_keys", listing),
+						patch.object(
+							notifications,
+							"record_sign_out_incomplete",
+							side_effect=RuntimeError("report failed"),
+						),
+					]
+				)
+				result = self._revoke_and_collect("disable", *creds, failures=failures)
+				self.assertEqual((self._sessions(first), self._sessions(second)), (2, 0))
+				logged = {(log.method, log.reference_name) for log in result.logs}
+				expected = {("passkeys: sign-out failed", first)}
+				if failing == "report":
+					expected.add(("passkeys: sign-out report failed", first))
+				self.assertEqual(logged, expected)
+				self.assertEqual(len(result.warnings), 1)
+				self.assertIn(f"some of {first}'s sessions may still be signed in", result.warnings[0])
+
+	def test_revoking_several_passkeys_of_one_owner_ends_each_session_once(self):
+		"""One sign-out ends the owner's sessions: core records each session's sign-out once."""
+		creds = [make_credential(self.owner) for _ in range(2)]
+		for _ in range(3):
+			self._sign_in_for_real(self.owner)
+		self._sign_in_for_real(self.actor)
+		sign_outs = {"user": self.owner, "operation": "Logout"}
+		before = activity_log_count(sign_outs)
+		for cred in creds:
+			self._revoke("disable", cred)
+		frappe.db.commit()
+		self.assertEqual(self._sessions(self.owner), 0)
+		self.assertEqual(activity_log_count(sign_outs) - before, 3)
+
+	def test_an_error_after_a_session_ended_is_logged_and_the_sign_out_counts_as_complete(self):
+		"""Other work queued for the same commit runs inside a session's end, which commits: an
+		error there is logged, and the session, which ended, is not reported as signed in."""
+
+		def other_work():
+			raise RuntimeError("other work failed")
+
+		cred = make_credential(self.owner)
+		self._two_owner_sessions_then_actor()
+		result = self._revoke_and_collect("disable", cred, queue_after=other_work)
+		self.assertEqual(self._sessions(self.owner), 0)
+		self.assertEqual({log.method for log in result.logs}, {"passkeys: error after ending a session"})
+		self.assertIn("other work failed", result.logs[0].error)
+		self.assertEqual((result.warnings, result.risk_events), ([], 0))
+		self.assertEqual([mail["recipients"] for mail in result.mails], [[self.owner]])
 
 	def _sign_in_on_another_connection(self, user: str) -> None:
 		"""A sign-in committed by another request, as a login holding the credential lock does
@@ -698,9 +776,9 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 			if sent.kwargs.get("event") == "msgprint"
 		]
 
-	def _revoke_and_collect(self, action: str, cred) -> frappe._dict:
-		"""Revoke as the Desk form does, version history on, and commit: what it showed, mailed,
-		logged and recorded."""
+	def _revoke_and_collect(self, action: str, *creds, failures=(), queue_after=None) -> frappe._dict:
+		"""Revoke as the Desk form does, version history on, queue ``queue_after`` after it, and
+		commit with ``failures`` patched in: what it showed, mailed, logged and recorded."""
 		risk = {"user": self.owner, "content": f"passkeys:{notifications.RISK_SIGN_OUT_INCOMPLETE}"}
 		operation = {"disable": "passkey_disabled", "delete": "passkey_removed"}[action]
 		audit = {"user": self.owner, "content": f"passkeys:{operation}"}
@@ -711,18 +789,24 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 			patch("frappe.utils.user.get_system_managers", return_value=["manager@example.com"]),
 			patch("frappe.publish_realtime") as publish,
 		):
-			if action == "disable":  # tests skip version history unless asked
-				doc = frappe.get_doc("WebAuthn Credential", cred.name)
-				doc.enabled = 0
-				doc.save(ignore_permissions=True, ignore_version=False)
-			else:
-				frappe.delete_doc("WebAuthn Credential", cred.name, ignore_permissions=True)
-			frappe.db.commit()
+			for cred in creds:
+				if action == "disable":  # tests skip version history unless asked
+					doc = frappe.get_doc("WebAuthn Credential", cred.name)
+					doc.enabled = 0
+					doc.save(ignore_permissions=True, ignore_version=False)
+				else:
+					frappe.delete_doc("WebAuthn Credential", cred.name, ignore_permissions=True)
+			if queue_after:
+				frappe.db.after_commit.add(queue_after)
+			with contextlib.ExitStack() as stack:
+				for failure in failures:
+					stack.enter_context(failure)
+				frappe.db.commit()
 			warnings = self._socket_warnings(publish)
 		logs = frappe.get_all(
 			"Error Log",
 			filters={"name": ["not in", list(before) or [""]]},
-			fields=["name", "method", "error"],
+			fields=["name", "method", "error", "reference_name"],
 		)
 		for log in logs:
 			self.addCleanup(frappe.delete_doc, "Error Log", log.name, force=1, ignore_permissions=True)
@@ -827,11 +911,13 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 
 	def test_a_deadlock_while_reporting_an_incomplete_sign_out_is_logged_and_still_warns(self):
 		"""The revocation has committed when its sign-out runs: a report the database rolled back
-		is logged, not raised out of the commit, and the acting user is still warned."""
+		is logged against the owner, not raised out of the commit, the sign-out's own log stays,
+		and the acting user is still warned."""
 		real_audit = notifications._activity_log
 
 		def audit(user, operation, subject):
 			if operation == notifications.RISK_SIGN_OUT_INCOMPLETE:
+				frappe.db.rollback()  # as the database does on a deadlock
 				raise frappe.QueryDeadlockError("Deadlock found when trying to get lock")
 			return real_audit(user, operation, subject)
 
@@ -848,13 +934,46 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 				):
 					result = self._revoke_and_collect(action, cred)
 				self.assertEqual(
-					{log.method for log in result.logs},
-					{"passkeys: sign-out failed", "passkeys: sign-out report failed"},
+					{(log.method, log.reference_name) for log in result.logs},
+					{
+						("passkeys: sign-out failed", self.owner),
+						("passkeys: sign-out report failed", self.owner),
+					},
 				)
 				self.assertEqual((result.audit_rows, result.risk_events), (1, 0))
 				self.assertEqual([mail["recipients"] for mail in result.mails], [[self.owner]])
 				self.assertEqual(len(result.warnings), 1)
 				self.assertIn(f"some of {self.owner}'s sessions may still be signed in", result.warnings[0])
+
+	def test_a_warning_that_fails_is_logged_and_the_rest_of_the_report_stands(self):
+		cred = make_credential(self.owner)
+		self._sign_in_for_real(self.owner)
+		self._sign_in_for_real(self.actor)
+		real_msgprint = frappe.msgprint
+
+		def msgprint(message, *args, **kwargs):
+			if "may still be signed in" in str(message):
+				raise RuntimeError("the warning failed")
+			return real_msgprint(message, *args, **kwargs)
+
+		with (
+			patch.object(state, "mark_sessions_ended", side_effect=redis.exceptions.ConnectionError("down")),
+			patch.object(session.time, "sleep"),
+			patch("frappe.msgprint", msgprint),
+		):
+			result = self._revoke_and_collect("disable", cred)
+		self.assertEqual(self._sessions(self.owner), 0)
+		self.assertEqual((result.audit_rows, result.risk_events, result.warnings), (1, 1, []))
+		self.assertEqual(
+			[mail["recipients"] for mail in result.mails], [[self.owner], ["manager@example.com"]]
+		)
+		self.assertEqual(
+			{(log.method, log.reference_name or None) for log in result.logs},
+			{
+				("passkeys: ended-session mark failed", None),
+				("passkeys: sign-out warning failed", self.owner),
+			},
+		)
 
 	def test_a_failed_session_delete_leaves_none_of_its_writes_and_the_rest_still_runs(self):
 		"""As a lock wait timeout fails it (its earlier writes stay in the transaction) and as a

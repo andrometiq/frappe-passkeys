@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-12-02 12:18+0553\n"
-"PO-Revision-Date: 2026-12-02 12:18+0553\n"
+"POT-Creation-Date: 2026-12-02 12:52+0553\n"
+"PO-Revision-Date: 2026-12-02 12:52+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -452,12 +452,12 @@ msgstr ""
 msgid "Cannot uninstall passkeys: username/password login is disabled and no other login method (Social Login, LDAP, Login with Email Link) is enabled. Enable one in System Settings first."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:263
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:307
 #, python-brace-format
 msgid "Cannot {0} the only enabled passkey of {1}: Disable Username/Password Login is on in System Settings. Add another enabled passkey or turn off Disable Username/Password Login in System Settings, then retry."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:257
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:301
 #, python-brace-format
 msgid "Cannot {0} the only enabled passkey of {1}: passkey-only sign-in is on for that account, so this would lock them out. Turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 msgstr ""
@@ -542,7 +542,7 @@ msgstr ""
 msgid "Confirm it's you to continue."
 msgstr ""
 
-#: passkeys/session.py:623
+#: passkeys/session.py:630
 msgid "Confirm it's you to manage passkeys."
 msgstr ""
 
@@ -569,7 +569,7 @@ msgstr ""
 msgid "Confirmation didn't complete."
 msgstr ""
 
-#: passkeys/confirm.py:492 passkeys/confirm.py:494 passkeys/session.py:515
+#: passkeys/confirm.py:492 passkeys/confirm.py:494 passkeys/session.py:522
 msgid "Confirmation parameters must be an object."
 msgstr ""
 
@@ -1089,7 +1089,7 @@ msgstr ""
 msgid "Minimum days between those prompts. Applies wherever Maximum prompts per user applies."
 msgstr ""
 
-#: passkeys/session.py:522
+#: passkeys/session.py:529
 msgid "Missing confirmation payload."
 msgstr ""
 
@@ -1206,7 +1206,7 @@ msgstr ""
 msgid "Not now"
 msgstr ""
 
-#: passkeys/session.py:426
+#: passkeys/session.py:433
 msgid "Not permitted."
 msgstr ""
 
@@ -1273,7 +1273,7 @@ msgstr ""
 msgid "One or more stock authentication settings could not be read."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:235
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:279
 #, python-brace-format
 msgid "Only Label and Enabled of a WebAuthn Credential can be changed, not {0}."
 msgstr ""
@@ -1421,7 +1421,7 @@ msgstr ""
 msgid "Passkey flagged: {0} ({1})"
 msgstr ""
 
-#: passkeys/session.py:398 passkeys/session.py:428
+#: passkeys/session.py:405 passkeys/session.py:435
 msgid "Passkey management requires a signed-in browser session."
 msgstr ""
 
@@ -1656,7 +1656,7 @@ msgstr ""
 msgid "Passkeys aren't supported on this device. Use a verification code to finish signing in."
 msgstr ""
 
-#: passkeys/session.py:448
+#: passkeys/session.py:455
 msgid "Passkeys can't be changed or used while impersonating a user."
 msgstr ""
 
@@ -2112,12 +2112,12 @@ msgstr ""
 msgid "The action couldn't be confirmed — please try again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:111
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:135
 #, python-brace-format
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Ask an administrator to clear the site cache: see {1}."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:107
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:131
 #, python-brace-format
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {1}."
 msgstr ""
@@ -2178,7 +2178,7 @@ msgstr ""
 msgid "This action requires a passkey — a password can't confirm it."
 msgstr ""
 
-#: passkeys/confirm.py:434 passkeys/session.py:455
+#: passkeys/confirm.py:434 passkeys/session.py:462
 msgid "This action requires a signed-in browser session."
 msgstr ""
 
@@ -2795,7 +2795,7 @@ msgstr ""
 msgid "{0} has no supported export signature."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:166
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:210
 #, python-brace-format
 msgid "{0} is disabled and can't be used to sign in."
 msgstr ""
