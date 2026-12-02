@@ -23,6 +23,7 @@ accept it; an ``http://`` UI-test site is trusted through its ``host_name``, whi
 import functools
 import hashlib
 import inspect
+import json
 import time
 
 import frappe
@@ -310,22 +311,54 @@ def reset_passkey_settings() -> dict:
 	return {"login_with_passkey": frappe.db.get_single_value("Passkey Settings", "login_with_passkey")}
 
 
+# The host_name a spec's first set_host_name replaced, kept in the site config beside it.
+_HOST_NAME_BEFORE = "passkeys_test_host_name_before"
+
+
 @frappe.whitelist(methods=["POST"])
 def set_host_name(host_name: str) -> dict:
-	"""Quickstart step 2 (``bench set-config host_name``) for a spec. Returns the previous
-	value so the spec can put it back."""
+	"""Quickstart step 2 (``bench set-config host_name``) for a spec. The first call keeps the value
+	it replaces until :func:`restore_host_name`; a later call keeps it too. Cypress runs a ``before``
+	hook again when a suite's own ``baseUrl`` reloads the spec, and that second run must not keep
+	the first one's value as the one to restore."""
 	_guard()
+	config = _read_site_config()
+	if _HOST_NAME_BEFORE not in config:
+		_write_site_config(_HOST_NAME_BEFORE, config.get("host_name") or "")
+	_write_site_config("host_name", host_name)
+	return {"host_name": host_name}
+
+
+@frappe.whitelist(methods=["POST"])
+def restore_host_name() -> dict:
+	"""Put back the ``host_name`` the first :func:`set_host_name` replaced (none: remove it)."""
+	_guard()
+	config = _read_site_config()
+	if _HOST_NAME_BEFORE in config:
+		_write_site_config("host_name", config[_HOST_NAME_BEFORE] or None)
+		_write_site_config(_HOST_NAME_BEFORE, None)
+	return {"host_name": _read_site_config().get("host_name")}
+
+
+def _read_site_config() -> dict:
+	"""This site's ``site_config.json`` as the file holds it, past any cached copy."""
+	with open(frappe.get_site_path("site_config.json")) as config:
+		return json.load(config)
+
+
+def _write_site_config(key: str, value: str | None) -> None:
+	"""Set ``key`` in this site's config, or remove it for ``None``, and drop v16's cached copy."""
 	from frappe.installer import update_site_config
 
-	previous = frappe.conf.get("host_name")
-	update_site_config("host_name", host_name)
+	update_site_config(key, "None" if value is None else value)
+	if value is None:  # update_site_config leaves the string "None" in this request's conf
+		frappe.local.conf.pop(key, None)
 	try:
 		from frappe.config import clear_site_config_cache
 	except ImportError:  # Frappe 15 reads the site config afresh on every request
 		pass
 	else:
 		clear_site_config_cache()
-	return {"previous": previous}
 
 
 # ---------------------------------------------------------------------------

@@ -320,6 +320,30 @@ class FakeWebAuthnTestModeTest(IntegrationTestCase):
 		self.assertEqual([name for name in cleared if frappe.cache.exists(name)], [])
 		self.assertEqual([name for name in kept if frappe.cache.exists(name)], kept)
 
+	def test_host_name_restore_puts_back_the_value_before_the_first_set(self):
+		"""quickstart_walk's suite baseUrl makes Cypress run its before() twice: the second
+		set_host_name must not make the first one's value the one restored."""
+		path = frappe.get_site_path("site_config.json")
+		with open(path) as config:
+			saved = config.read()
+		conf = dict(frappe.local.conf)
+
+		def put_back():
+			with open(path, "w") as config:
+				config.write(saved)
+			frappe.local.conf.clear()
+			frappe.local.conf.update(conf)
+
+		self.addCleanup(put_back)
+		before = ui_test_helpers._read_site_config().get("host_name")
+		for _call in range(2):
+			ui_test_helpers.set_host_name("http://localhost:8000")
+		self.assertEqual(ui_test_helpers._read_site_config()["host_name"], "http://localhost:8000")
+		ui_test_helpers.restore_host_name()
+		config = ui_test_helpers._read_site_config()
+		self.assertEqual(config.get("host_name"), before)
+		self.assertNotIn(ui_test_helpers._HOST_NAME_BEFORE, config)
+
 	def test_otp_code_helper_checks_guard_before_reading_cache(self):
 		with (
 			patch.object(ui_test_helpers, "_guard", side_effect=frappe.PermissionError),

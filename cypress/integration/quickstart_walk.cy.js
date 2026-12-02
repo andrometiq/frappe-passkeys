@@ -18,16 +18,14 @@ const HELPERS = "passkeys.tests.ui_test_helpers";
 const open_dialog = (title) =>
 	cy.contains(".modal.show .modal-title", title, { timeout: 20000 }).closest(".modal.show");
 
+// The suite's own baseUrl makes Cypress reload the spec there and run before() again, so the
+// server keeps the first host_name it replaced, and after() restores that one.
 chromium_only("Quickstart walk", { baseUrl: ORIGIN }, () => {
-	let previous_host_name;
-
 	before(() => {
 		cy.enable_virtual_authenticator();
 		cy.login(USER, PW());
 		cy.call(`${HELPERS}.reset_passkey_settings`);
-		cy.call(`${HELPERS}.set_host_name`, { host_name: ORIGIN }).then((r) => {
-			previous_host_name = r.message.previous;
-		});
+		cy.call(`${HELPERS}.set_host_name`, { host_name: ORIGIN });
 		cy.purge_server_passkeys(USER);
 		cy.clear_rate_limits();
 	});
@@ -36,7 +34,7 @@ chromium_only("Quickstart walk", { baseUrl: ORIGIN }, () => {
 		cy.login(USER, PW());
 		cy.purge_server_passkeys(USER);
 		cy.call(`${HELPERS}.reset_passkey_settings`);
-		cy.then(() => cy.call(`${HELPERS}.set_host_name`, { host_name: previous_host_name }));
+		cy.call(`${HELPERS}.restore_host_name`);
 		cy.disable_virtual_authenticator();
 		cy.clearCookies();
 	});
