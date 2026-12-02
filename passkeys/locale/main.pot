@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-12-02 14:08+0553\n"
-"PO-Revision-Date: 2026-12-02 14:08+0553\n"
+"POT-Creation-Date: 2026-12-02 14:28+0553\n"
+"PO-Revision-Date: 2026-12-02 14:28+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -542,7 +542,7 @@ msgstr ""
 msgid "Confirm it's you to continue."
 msgstr ""
 
-#: passkeys/session.py:639
+#: passkeys/session.py:657
 msgid "Confirm it's you to manage passkeys."
 msgstr ""
 
@@ -569,7 +569,7 @@ msgstr ""
 msgid "Confirmation didn't complete."
 msgstr ""
 
-#: passkeys/confirm.py:492 passkeys/confirm.py:494 passkeys/session.py:531
+#: passkeys/confirm.py:492 passkeys/confirm.py:494 passkeys/session.py:549
 msgid "Confirmation parameters must be an object."
 msgstr ""
 
@@ -1089,7 +1089,7 @@ msgstr ""
 msgid "Minimum days between those prompts. Applies wherever Maximum prompts per user applies."
 msgstr ""
 
-#: passkeys/session.py:538
+#: passkeys/session.py:556
 msgid "Missing confirmation payload."
 msgstr ""
 
@@ -1206,7 +1206,7 @@ msgstr ""
 msgid "Not now"
 msgstr ""
 
-#: passkeys/session.py:442
+#: passkeys/session.py:444
 msgid "Not permitted."
 msgstr ""
 
@@ -1421,7 +1421,7 @@ msgstr ""
 msgid "Passkey flagged: {0} ({1})"
 msgstr ""
 
-#: passkeys/session.py:414 passkeys/session.py:444
+#: passkeys/session.py:416 passkeys/session.py:446
 msgid "Passkey management requires a signed-in browser session."
 msgstr ""
 
@@ -1656,7 +1656,7 @@ msgstr ""
 msgid "Passkeys aren't supported on this device. Use a verification code to finish signing in."
 msgstr ""
 
-#: passkeys/session.py:464
+#: passkeys/session.py:466
 msgid "Passkeys can't be changed or used while impersonating a user."
 msgstr ""
 
@@ -2178,7 +2178,7 @@ msgstr ""
 msgid "This action requires a passkey — a password can't confirm it."
 msgstr ""
 
-#: passkeys/confirm.py:434 passkeys/session.py:471
+#: passkeys/confirm.py:434 passkeys/session.py:473
 msgid "This action requires a signed-in browser session."
 msgstr ""
 

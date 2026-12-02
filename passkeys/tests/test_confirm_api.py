@@ -901,6 +901,52 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		with self.assertRaises(TypeError):
 			session.payload_hash({"a": {1: "x", "1": "y"}})
 
+	def test_a_decimal_binds_its_exact_value(self):
+		above = 2**53 + 1
+		self.assertEqual(session.payload_hash({"a": Decimal(above)}), session.payload_hash({"a": above}))
+		self.assertNotEqual(session.payload_hash({"a": Decimal(above)}), session.payload_hash({"a": 2**53}))
+		for raw, typed in ((0.1, "0.1"), (19.99, "19.990")):
+			with self.subTest(typed=typed):
+				self.assertEqual(
+					session.payload_hash({"a": Decimal(typed)}), session.payload_hash({"a": raw})
+				)
+		for unheld in ("1e-400", "0.1000000000000000000001", "Infinity", "NaN", "1e400", "1e999999999"):
+			with self.subTest(unheld=unheld), self.assertRaises(frappe.ValidationError):
+				session.payload_hash({"a": Decimal(unheld)})
+
+	def test_a_decimal_grant_runs_only_its_own_value(self):
+		from frappe.utils.typing_validations import validate_argument_types
+
+		user = self._user()
+		auth = self._enroll(user)
+		sign_in(user)
+
+		def pay(amount: Decimal):
+			return amount
+
+		protected = validate_argument_types(
+			confirm.passkey_protected(action="myapp.decimal", bind_params=["amount"])(pay)
+		)
+
+		def grant(amount, sign_count):
+			begun = self._begin("myapp.decimal", params={"amount": amount})
+			assertion = self._assert(auth, begun["options"], sign_count=sign_count)
+			token = self._verify(begun["state_id"], assertion)["grant"]
+			self._request("/api/method/myapp.decimal", grant_header=token)
+
+		neighbours = (
+			(0, "1e-400", frappe.ValidationError),
+			(2**53, 2**53 + 1, PasskeyConfirmationRequired),
+			(0.1, "0.1000000000000000000001", frappe.ValidationError),
+		)
+		for sign_count, (amount, sent, refusal) in enumerate(neighbours, start=1):
+			with self.subTest(sent=sent):
+				grant(amount, sign_count)
+				with self.assertRaises(refusal):
+					protected(amount=sent)
+		grant(2**53 + 1, 4)
+		self.assertEqual(protected(amount=2**53 + 1), Decimal(2**53 + 1))
+
 	def test_binding_the_kwargs_parameter_binds_the_whole_mapping(self):
 		def pay(**kwargs):
 			return kwargs

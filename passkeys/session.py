@@ -12,9 +12,11 @@ import ast
 import hashlib
 import inspect
 import json
+import math
 import pickle
 import re
 import time
+from decimal import Decimal
 
 import frappe
 import redis
@@ -508,14 +510,29 @@ def require_management_sudo(user: str) -> None:
 
 def canonical_json(payload: dict) -> str:
 	"""Pinned server-only canonicalization over each value as Frappe writes it in JSON, a whole
-	number without ``.0``, so a sent value and the typed argument it becomes hash the same. JS never
-	computes a hash."""
-	from frappe.utils.response import json_handler
-
+	number without ``.0`` and a ``Decimal`` as its exact number, so a sent value and the typed
+	argument it becomes hash the same. JS never computes a hash."""
 	plain = json.loads(
-		json.dumps(payload or {}, sort_keys=True, default=json_handler), parse_float=_parse_number
+		json.dumps(payload or {}, sort_keys=True, default=_json_value), parse_float=_parse_number
 	)
 	return json.dumps(plain, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _json_value(value):
+	"""``value`` as core's ``json_handler`` writes it, but a ``Decimal`` exactly: its whole number,
+	or the float equal to it. ``ValueError`` for a ``Decimal`` neither holds."""
+	from frappe.utils.response import json_handler
+
+	if not isinstance(value, Decimal):
+		return json_handler(value)
+	number = float(value) if value.is_finite() else math.inf
+	if math.isinf(number):  # checked first: ``int()`` of a huge exponent builds every digit
+		raise ValueError("Decimal out of range")
+	if value == value.to_integral_value():
+		return int(value)
+	if Decimal(repr(number)) != value:
+		raise ValueError("Decimal with no equal float")
+	return number
 
 
 def _parse_number(text: str) -> int | float:
@@ -524,10 +541,11 @@ def _parse_number(text: str) -> int | float:
 
 
 def payload_hash(params: dict) -> str:
-	"""``sha256`` of :func:`canonical_json`; a payload nested too deeply to encode is refused as malformed."""
+	"""``sha256`` of :func:`canonical_json`; a payload nested too deeply to encode, or holding a
+	``Decimal`` no JSON number equals, is refused as malformed."""
 	try:
 		text = canonical_json(params)
-	except RecursionError:
+	except (RecursionError, ValueError):
 		frappe.throw(_("Confirmation parameters must be an object."), frappe.ValidationError)
 	return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
