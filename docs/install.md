@@ -252,8 +252,8 @@ passkeys:   from passkeys.install import import_credentials; import_credentials(
 - **What it contains.** Public-key material and metadata — the credential
   public keys, signature counters, backup flags, labels, transports, AAGUID, and
   the opaque user handles with each user's *Passkey-only sign-in* flag, and the account creation
-  time of each user it names, so a restore can tell that account from a later one under the same
-  name. **No server secret exists in either table**, but labels, user references, and
+  time of each user it names, so a restore can tell that account from another account under the
+  same name. **No server secret exists in either table**, but labels, user references, and
   authenticator metadata may still be sensitive. Protect and retain the file like the matching
   site backup; the matching `encryption_key` is required to verify it.
 
@@ -294,10 +294,11 @@ import restores nothing; fix the configuration and run it again. Rows of a missi
 or of a user that is not the account the file was taken from (deleted and created again, or another
 account renamed to that name since), are listed under `rejected` while the other rows are restored,
 so check `credentials_rejected` and `handles_rejected`. A user restored from Deleted Document is the
-same account and gets its passkeys back. A user renamed since the export counts as missing and adds
-a passkey again after the restore. A file written before this release has no account times: for it,
-only an account created after the export is told apart, so check that no older account was renamed
-to a name in that file before importing it.
+same account: it comes back disabled, and once it is enabled again the import gives it its passkeys
+back. A user renamed since the export counts as missing and adds a passkey again after the restore.
+A file without `user_creation` (every file written by 15.0.10 / 16.0.10 or earlier) has no account
+times: for it, only an account created after the export is told apart, so check that no older
+account was renamed to a name in that file before importing it.
 Restoring the original RP/origins makes retained enabled rows usable again. Blank stored RP IDs remain stale; there is no backfill or RP rewrite. By default,
 `import_credentials` requires **both passkey tables to be empty**. This makes an
 accidental import into a live credential set fail before merging anything. `allow_existing=True` is

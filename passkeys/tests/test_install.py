@@ -600,6 +600,27 @@ class TestCredentialExportImport(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(summary["handles_created"], 0)
 		self._assert_rejected_as_another_account(summary, user)
 
+	def test_import_gives_a_user_restored_from_deleted_document_its_rows_back(self):
+		"""Restoring the User writes its original creation time back: the same account. It comes
+		back disabled (deleting a User disables it first), so it is enabled before the import."""
+		user = self._make_user()
+		make_credential(user)
+		make_handle(user)
+		path = install.export_credentials(self._export_path())
+		self._drop_rows(user)
+		frappe.delete_doc("User", user, force=1, ignore_permissions=True)
+		self.addCleanup(frappe.db.delete, "Deleted Document", {"deleted_name": user})
+		deleted = frappe.db.get_value("Deleted Document", {"deleted_doctype": "User", "deleted_name": user})
+		restore = frappe.get_attr("frappe.core.doctype.deleted_document.deleted_document.restore")
+		restore(deleted, alert=False)
+		self.assertEqual(frappe.db.get_value("User", user, "enabled"), 0)
+		frappe.db.set_value("User", user, "enabled", 1)
+
+		summary = install.import_credentials(path, allow_existing=True)
+		self.assertEqual((summary["credentials_created"], summary["handles_created"]), (1, 1))
+		self.assertFalse([line for line in summary["rejected"] if f"user={user!r}" in line])
+		self.assertTrue(frappe.db.exists("WebAuthn Credential", {"user": user}))
+
 	def test_an_import_of_a_file_without_account_times_checks_the_export_time(self):
 		"""A file written before the export recorded account times is checked against its own
 		export time: an account created after it is told apart, and the rest restore."""

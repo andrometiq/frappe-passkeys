@@ -300,8 +300,12 @@ restart spend at most one skip per session. Reset skips clears both.
 **Uninstall exports fail closed.** Credential export schema v2 is site-bound and authenticated with
 HMAC-SHA256 derived from the site's `encryption_key`, written atomically at mode `0600`. Import
 rejects another site, a bad signature or an unsigned file, and the rows of a user that is not the
-account the export was taken from. Its default requires empty passkey tables;
-`allow_existing=True` is an explicit reviewed merge with row-level rejection reporting.
+account the export was taken from. An export written by 15.0.10 / 16.0.10 or earlier has no account
+times: from it, the import still rejects an account created after the export, but not an older
+account renamed to an exported user's name (see the restore steps in
+[Credential export on uninstall](install.md#credential-export-on-uninstall)). Its default requires
+empty passkey tables; `allow_existing=True` is an explicit reviewed merge with row-level rejection
+reporting.
 
 **Enrollment cadence is server-owned.** Nudge events and grace deferrals lock the User
 row before reading the current DefaultValue row with a locking read, bypassing cached
