@@ -25,12 +25,15 @@ import hashlib
 import queue
 import threading
 import time
+from contextlib import contextmanager
 from unittest.mock import patch
 
 import frappe
+import pymysql
+from frappe.client import set_value
 from frappe.utils import cint
 
-from passkeys import session, state
+from passkeys import rp_admin, session, state
 from passkeys.api import credentials
 from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import (
 	lock_passkey_mode_floor,
@@ -272,6 +275,59 @@ class HandleLockSerializationTest(_SweptBase):
 		self.assertFalse(frappe.db.exists("WebAuthn Credential", drop.name))
 		self.assertTrue(frappe.db.exists("WebAuthn Credential", keep.name))
 
+	@contextmanager
+	def _holding(self, query: str, *args):
+		"""A foreign transaction holding ``query``'s rows FOR UPDATE, and this connection waiting
+		at most a second for a lock, inside the block."""
+		foreign = self._foreign_connection()
+		try:
+			foreign.begin()
+			with foreign.cursor() as cursor:
+				cursor.execute(query, args)
+				self.assertTrue(cursor.rowcount)
+			frappe.db.sql("set session innodb_lock_wait_timeout = 1")
+			yield foreign
+		finally:
+			frappe.db.sql("set session innodb_lock_wait_timeout = default")
+			foreign.rollback()
+			foreign.close()
+
+	@staticmethod
+	def _is_free(foreign, table: str, name: str) -> bool:
+		"""Whether ``foreign`` can lock row ``name`` of ``table`` without waiting."""
+		try:
+			with foreign.cursor() as cursor:
+				cursor.execute(f"select `name` from `{table}` where `name` = %s for update nowait", (name,))
+		except pymysql.err.OperationalError:
+			return False
+		return True
+
+	def _committed_owner_with_two_passkeys(self):
+		user = make_user()
+		make_credential(user)
+		credential = make_credential(user)
+		make_handle(user)
+		frappe.db.commit()  # durable + visible to the foreign transaction
+		return user, credential
+
+	def test_a_desk_save_waiting_for_the_handle_holds_no_credential_lock(self):
+		user, credential = self._committed_owner_with_two_passkeys()
+		handle = "select `name` from `tabWebAuthn User Handle` where `user` = %s for update"
+		with self._holding(handle, user) as foreign:
+			with self.assertRaises(frappe.QueryTimeoutError):
+				set_value("WebAuthn Credential", credential.name, "enabled", 0)
+			self.assertTrue(self._is_free(foreign, "tabWebAuthn Credential", credential.name))
+
+	def test_a_desk_delete_does_not_wait_for_a_held_handle(self):
+		"""Its credential row is locked before the guard runs, so it refuses at once instead of
+		queueing behind the writer that holds the handle."""
+		user, credential = self._committed_owner_with_two_passkeys()
+		handle = "select `name` from `tabWebAuthn User Handle` where `user` = %s for update"
+		with self._holding(handle, user):
+			with self.assertRaisesRegex(frappe.QueryTimeoutError, "can't be deleted right now"):
+				frappe.delete_doc("WebAuthn Credential", credential.name)
+		self.assertTrue(frappe.db.exists("WebAuthn Credential", credential.name))
+
 	def test_mode_floor_lock_returns_the_foreign_connections_committed_values(self):
 		"""After waiting on a foreign writer, return that writer's committed values."""
 		frappe.db.commit()
@@ -334,6 +390,14 @@ class LockingReadTest(_SweptBase):
 		hits = [query for query in self._locking_reads() if table in query]
 		self.assertTrue(hits, f"no FOR UPDATE read on {table}; locking reads seen: {self._locking_reads()}")
 
+	def _assert_first(self, queries: list[str], first: str, then: str) -> None:
+		"""The first of ``queries`` on table ``first`` comes before the first on ``then``."""
+		positions = [
+			next((i for i, query in enumerate(queries) if table in query), None) for table in (first, then)
+		]
+		self.assertNotIn(None, positions, queries)
+		self.assertLess(*positions, queries)
+
 	def _authorize_toggle(self, user: str, enabled: bool = True) -> None:
 		token = frappe.generate_hash()
 		state.store_grant(
@@ -348,6 +412,39 @@ class LockingReadTest(_SweptBase):
 			},
 		)
 		present_grant(token)
+
+	def test_a_desk_disable_locks_the_handle_before_the_credential(self):
+		user = self._user()
+		make_credential(user)
+		credential = make_credential(user)
+		make_handle(user)
+		self.captured.clear()
+		set_value("WebAuthn Credential", credential.name, "enabled", 0)
+		self._assert_first(self._locking_reads(), "tabWebAuthn User Handle", "tabWebAuthn Credential")
+
+	def test_stale_removal_locks_each_owners_handle_before_the_credential(self):
+		user = self._user()
+		make_handle(user)
+		make_credential(user, rp_id="other.example")
+		self.captured.clear()
+		self.assertEqual(rp_admin.remove_stale_passkeys("example.com"), {"removed": 1})
+		self._assert_first(self._locking_reads(), "tabWebAuthn User Handle", "tabWebAuthn Credential")
+
+	def test_a_user_merge_locks_the_handle_before_the_credentials(self):
+		old, new = self._user(), self._user()
+		make_handle(old)
+		self.captured.clear()
+		frappe.rename_doc("User", old, new, merge=True)
+		self._assert_first(self._locking_reads(), "tabWebAuthn User Handle", "tabWebAuthn Credential")
+
+	def test_a_user_delete_removes_the_handle_before_the_credentials(self):
+		user = self._user()
+		make_handle(user)
+		make_credential(user)
+		self.captured.clear()
+		delete_fixture("User", user, force=1, ignore_permissions=True)
+		deletes = [query for query in self.captured if query.lstrip().lower().startswith("delete")]
+		self._assert_first(deletes, "tabWebAuthn User Handle", "tabWebAuthn Credential")
 
 	def test_endpoint_delete_guard_uses_locking_reads(self):
 		user = self._user()

@@ -13,10 +13,11 @@ from passkeys.session import ReadOnlyWhileImpersonated
 def lock_passkey_modes() -> frappe._dict:
 	"""Lock the Passkey Settings Single rows and return login modes and RP settings, read current.
 
-	Mode-floor writers (Passkey Settings saves, passkey-only flag enables, the
-	System Settings floor guards) take it before any handle or credential lock. It
-	lives until the transaction ends, so two writers cannot each validate the
-	other's stale pre-change state.
+	Every writer takes its locks in one order: these rows, then the User, then the user's WebAuthn
+	User Handle (:func:`lock_user_handle`), then their WebAuthn Credential rows. Mode-floor writers
+	(Passkey Settings saves, passkey-only flag enables, the System Settings floor guards) take this
+	one first. It lives until the transaction ends, so two writers cannot each validate the other's
+	stale pre-change state.
 	"""
 	rows = frappe.db.sql(
 		"SELECT `field`, `value` FROM `tabSingles` WHERE `doctype` = %s FOR UPDATE",
@@ -37,13 +38,34 @@ def lock_passkey_mode_floor() -> bool:
 	return bool(modes.login_with_passkey or modes.passkey_as_second_factor)
 
 
-def lock_login_floor(user: str) -> tuple[int, list[str]]:
+def lock_user_handle(user: str, *, wait: bool = True) -> int:
+	"""Lock ``user``'s WebAuthn User Handle row and return its ``passkey_only_login``. It comes
+	before the user's credential rows (:func:`lock_passkey_modes` has the whole order). A delete
+	already holds its credential row here, so it passes ``wait=False``: a handle another writer
+	holds refuses the delete at once instead of waiting for it."""
+	try:
+		flag = frappe.db.get_value(
+			"WebAuthn User Handle", {"user": user}, "passkey_only_login", for_update=True, wait=wait
+		)
+	except (frappe.QueryTimeoutError, frappe.QueryDeadlockError) as error:
+		if wait:
+			raise
+		frappe.throw(
+			_(
+				"This passkey can't be deleted right now: its owner's passkeys are being changed. Try again in a moment."
+			),
+			exc=type(error),
+		)
+	return cint(flag)
+
+
+def lock_login_floor(user: str, *, wait: bool = True) -> tuple[int, list[str]]:
 	"""Serialize every writer of the lockout invariant — ``passkey_only_login = 1
 	⇒ ≥1 enabled credential`` — and return both of its sides, freshly read under
 	lock: ``(passkey_only_login, enabled credential names)``.
 
-	Locks the user's ``WebAuthn User Handle`` row (``FOR UPDATE``): the single
-	lock object shared by credential delete/disable and the flag toggle, so
+	Locks the user's ``WebAuthn User Handle`` row (:func:`lock_user_handle`, with ``wait``):
+	the single lock object shared by credential delete/disable and the flag toggle, so
 	overlapping writers queue instead of racing. The credential census is then a
 	**locking** read too, because under InnoDB REPEATABLE READ a plain
 	``frappe.db.count`` keeps returning the transaction's snapshot even after the
@@ -54,10 +76,10 @@ def lock_login_floor(user: str) -> tuple[int, list[str]]:
 	anyway, the flag reads 0 and the credential row locks still serialize
 	credential-vs-credential writers.
 	"""
-	flag = frappe.db.get_value("WebAuthn User Handle", {"user": user}, "passkey_only_login", for_update=True)
+	flag = lock_user_handle(user, wait=wait)
 	site = policy.get_site_rp_id(policy.read_rp_settings())
 	if not site:
-		return cint(flag), []
+		return flag, []
 	names = frappe.db.get_values(
 		"WebAuthn Credential",
 		{"user": user, "enabled": 1, "rp_id": site},
@@ -66,7 +88,7 @@ def lock_login_floor(user: str) -> tuple[int, list[str]]:
 		for_update=True,
 		pluck=True,
 	)
-	return cint(flag), list(names or [])
+	return flag, list(names or [])
 
 
 class WebAuthnUserHandle(ReadOnlyWhileImpersonated, Document):

@@ -26,7 +26,7 @@ from passkeys.errors import (
 )
 from passkeys.request_security import rate_limit
 
-PASSKEY_DOCTYPES = ("WebAuthn Credential", "WebAuthn User Handle")
+PASSKEY_DOCTYPES = ("WebAuthn User Handle", "WebAuthn Credential")
 
 
 def cascade_delete_user_artifacts(doc, method=None):
@@ -46,14 +46,14 @@ def refuse_enrolled_user_merge(doc, method=None, old=None, new=None, merge=False
 	the unique index."""
 	if install.dormant() or not merge:
 		return
-	if frappe.db.get_value("WebAuthn Credential", {"user": old}, "name", for_update=True):
-		frappe.throw(
-			_("Cannot merge {0} into {1}: {0} has passkeys. Delete them first.").format(old, new),
-			frappe.ValidationError,
-		)
 	if frappe.db.get_value("WebAuthn User Handle", {"user": old}, "passkey_only_login", for_update=True):
 		frappe.throw(
 			_("Cannot merge {0} into {1}: turn off Passkey-only sign-in for {0} first.").format(old, new),
+			frappe.ValidationError,
+		)
+	if frappe.db.get_value("WebAuthn Credential", {"user": old}, "name", for_update=True):
+		frappe.throw(
+			_("Cannot merge {0} into {1}: {0} has passkeys. Delete them first.").format(old, new),
 			frappe.ValidationError,
 		)
 	frappe.db.delete("WebAuthn User Handle", {"user": old})

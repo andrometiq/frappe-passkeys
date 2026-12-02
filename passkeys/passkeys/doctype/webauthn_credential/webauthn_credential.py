@@ -12,7 +12,10 @@ from frappe.model.document import Document
 from frappe.utils import cint, cstr, escape_html, strip_html
 
 from passkeys import ceremony, policy
-from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import lock_login_floor
+from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import (
+	lock_login_floor,
+	lock_user_handle,
+)
 from passkeys.session import ReadOnlyWhileImpersonated, end_sessions
 
 LABEL_MAX_LENGTH = 140
@@ -113,6 +116,12 @@ def _report_incomplete_sign_out(user: str, *, warn_in_reply: bool) -> None:
 
 
 class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
+	def save(self, *args, **kwargs):
+		# The owner's handle before this row, in the order every writer takes them.
+		if not self.is_new():
+			lock_user_handle(self.user)
+		return super().save(*args, **kwargs)
+
 	def validate(self):
 		super().validate()
 		if self.is_new():
@@ -153,7 +162,7 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 		# whether the row still counts as an enabled credential. The User on_trash
 		# cascade uses raw ``frappe.db.delete``, which does NOT fire this hook, so
 		# deleting a User is never blocked by it.
-		self._guard_last_login_method("delete")
+		self._guard_last_login_method("delete", wait=False)
 		# delete_doc may load a removed row from its earlier repeatable-read snapshot.
 		current = frappe.db.get_value(
 			self.doctype, self.name, ["name", "flagged"], as_dict=True, for_update=True
@@ -211,15 +220,16 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 				)
 			)
 
-	def _guard_last_login_method(self, action: str):
+	def _guard_last_login_method(self, action: str, *, wait: bool = True):
 		"""Refuse removing/disabling the caller's final passkey-capable credential
 		when the owner would then have no login method (census mirroring
 		``validate_user_pass_login``). Serialized: every writer of the lockout
 		invariant queues on the owner's handle row and re-checks against locking
 		reads — a plain count re-reads the REPEATABLE READ snapshot even after the
 		lock, which is what let two overlapping removals each see a survivor and
-		drop every credential of a passkey-only user."""
-		passkey_only, usable_names = lock_login_floor(self.user)
+		drop every credential of a passkey-only user. A delete holds this row already,
+		so it doesn't wait for the handle (``wait=False``)."""
+		passkey_only, usable_names = lock_login_floor(self.user, wait=wait)
 		if any(name != self.name for name in usable_names):
 			return  # another enabled credential survives
 		if self.name not in usable_names:

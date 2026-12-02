@@ -11,7 +11,10 @@ from frappe.utils import cint
 
 from passkeys import policy
 from passkeys.passkeys.doctype.webauthn_credential.webauthn_credential import FlaggedPasskeyKept
-from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import lock_passkey_modes
+from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import (
+	lock_passkey_modes,
+	lock_user_handle,
+)
 
 
 def stale_credentials(site_rp_id) -> list:
@@ -100,6 +103,7 @@ def remove_stale_passkeys(site_rp_id) -> dict:
 	for row in stale_credentials(current):
 		if cint(row.flagged):
 			continue
+		lock_user_handle(row.user)
 		try:
 			frappe.delete_doc(
 				"WebAuthn Credential", row.name, ignore_missing=False, flags={"passkeys_remove_stale": True}

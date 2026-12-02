@@ -328,6 +328,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - Deleting a User who has passkeys with the User form's Delete All linked documents no longer fails
   or removes one passkey per try without a record: revoking a passkey now ends its owner's sessions
   once the change is saved, not part-way through it.
+- Disabling or deleting a passkey in Desk, Remove stale passkeys, and deleting or merging a User no
+  longer deadlock with a sign-in, a registration or a passkey change on the same account. A Desk
+  delete that meets such a change is refused with a message to try again.
 
 ### Documentation
 
