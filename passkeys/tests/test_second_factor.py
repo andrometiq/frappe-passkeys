@@ -40,7 +40,7 @@ from passkeys.tests.compat import (
 	arrange_settings,
 	keep_settings,
 )
-from passkeys.tests.factories import make_too_deep_json, make_user, sign_in
+from passkeys.tests.factories import make_too_deep_json, make_too_deep_mapping, make_user, sign_in
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
 
 RP_ID = "example.com"
@@ -933,6 +933,29 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		good = self._assert(auth, fresh_options, sign_count=8)
 		self._leg2(fresh_sid, good, binder)
 		self.assertEqual(frappe.session.user, user)
+
+	def test_an_assertion_nested_too_deeply_to_encode_rearms_like_one_that_fails_to_verify(self):
+		"""Past the consume, the state is re-armed for both, and a good assertion on it signs in."""
+		outcomes = {}
+		for label in ("bad signature", "member nested too deeply to encode"):
+			with self.subTest(label=label):
+				user = self._user()
+				auth = self._enroll(user, seed=label)
+				resp, binder = self._leg1(user, PWD)
+				credential = self._assert(auth, resp["verification"]["options"], sign_count=3)
+				if label == "bad signature":
+					credential["response"]["signature"] = b64url(bytes(64))
+				else:
+					credential["x"] = make_too_deep_mapping()
+				with self.assertRaises(CeremonyExpired) as ctx:
+					self._leg2(resp["tmp_id"], credential, binder)
+				rearmed = frappe.local.response.get("state_id")
+				outcomes[label] = (str(ctx.exception), bool(rearmed), rearmed != resp["tmp_id"])
+				good = self._assert(auth, frappe.local.response["verification"]["options"], sign_count=4)
+				self._leg2(rearmed, good, binder)
+				self.assertEqual(frappe.session.user, user)
+		self.assertEqual(len(set(outcomes.values())), 1, outcomes)
+		self.assertEqual(outcomes["bad signature"][1:], (True, True))
 
 	def test_malformed_credential_envelope_is_rejected_before_consume(self):
 		user = self._user()

@@ -19,7 +19,7 @@ from webauthn.helpers.exceptions import WebAuthnException
 from passkeys import ceremony, engine, policy
 from passkeys.errors import CeremonyFailed
 from passkeys.tests.compat import IntegrationTestCase
-from passkeys.tests.factories import make_too_deep_json
+from passkeys.tests.factories import make_too_deep_json, make_too_deep_mapping
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
 
 RP_ID = "example.com"
@@ -89,6 +89,25 @@ class TestClientDataPolicy(IntegrationTestCase):
 		for label, value in (("credential", deep), ("client data", deep_client_data)):
 			with self.subTest(label=label), self.assertRaisesRegex(CeremonyFailed, r"^Malformed\.$"):
 				ceremony.require_credential_dict(value, "Malformed.", error=CeremonyFailed)
+
+
+class TestMalformedAssertion(IntegrationTestCase):
+	def test_an_assertion_nested_too_deeply_to_encode_is_refused_as_unverified(self):
+		"""The engine re-encodes the parsed credential for the library: a member too deep to encode
+		is refused like any assertion the library can't verify."""
+		auth = SoftAuthenticator()
+		challenge = _challenge()
+		credential = auth.assertion(challenge_b64=challenge, rp_id=RP_ID, origin=ORIGIN, sign_count=1)
+		credential["x"] = make_too_deep_mapping()
+		with self.assertRaises(engine.AuthenticationVerificationFailed):
+			engine.verify_authentication(
+				credential=credential,
+				expected_challenge=challenge,
+				expected_rp_id=RP_ID,
+				expected_origin=ORIGIN,
+				credential_public_key=b64url(auth.key.cose_public_key()),
+				stored_sign_count=0,
+			)
 
 
 class TestSignCountPolicy(IntegrationTestCase):

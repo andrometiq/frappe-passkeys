@@ -37,7 +37,7 @@ from passkeys.tests.compat import (
 	arrange_clean_login_policy,
 	arrange_settings,
 )
-from passkeys.tests.factories import make_user, sign_in
+from passkeys.tests.factories import make_too_deep_mapping, make_user, sign_in
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
 
 RP_ID = "example.com"
@@ -608,6 +608,30 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 
 		self._verify(begun["state_id"], good, binder)
 		self.assertEqual(frappe.session.user, user)
+
+	def test_an_assertion_nested_too_deeply_to_encode_fails_like_one_that_fails_to_verify(self):
+		"""Both are refused with the uniform message once the state is consumed: the state is
+		spent, so even a good assertion on it then expires."""
+		outcomes = {}
+		for label in ("bad signature", "member nested too deeply to encode"):
+			with self.subTest(label=label):
+				user = self._user()
+				auth, _handle = self._enroll(user, seed=label)
+				begun, binder = self._begin()
+				credential = self._assert(auth, begun["options"], sign_count=3)
+				if label == "bad signature":
+					credential["response"]["signature"] = b64url(bytes(64))
+				else:
+					credential["x"] = make_too_deep_mapping()
+				with self.assertRaises(frappe.AuthenticationError) as ctx:
+					self._verify(begun["state_id"], credential, binder)
+				good = self._assert(auth, begun["options"], sign_count=4)
+				with self.assertRaises(CeremonyExpired):
+					self._verify(begun["state_id"], good, binder)
+				outcomes[label] = (type(ctx.exception), str(ctx.exception))
+		self.assertEqual(
+			set(outcomes.values()), {(frappe.AuthenticationError, "Passkey could not be verified.")}
+		)
 
 	def test_first_factor_cross_user_substitution_is_uniform_failure(self):
 		"""StrongKey class: user B's valid assertion carrying user A's

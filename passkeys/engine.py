@@ -261,7 +261,7 @@ def verify_authentication(
 		)
 	except InvalidBackupFlags as exc:  # sibling exception — own branch
 		raise BackupFlagViolation(_("Impossible passkey backup state.")) from exc
-	except (InvalidAuthenticationResponse, WebAuthnException) as exc:
+	except (InvalidAuthenticationResponse, RecursionError, WebAuthnException) as exc:  # too deep to re-encode
 		raise AuthenticationVerificationFailed(_("Passkey could not be verified.")) from exc
 
 	device_type = _enum_value(verified.credential_device_type)
