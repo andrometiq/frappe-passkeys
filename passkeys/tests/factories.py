@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Frappe Passkeys Contributors
 # License: MIT. See LICENSE
 
-"""Shared row factories for the test battery. Not a test module."""
+"""Shared row and input factories for the test battery. Not a test module."""
 
 import base64
 import hashlib
@@ -82,3 +82,20 @@ def make_handle(user: str, **overrides):
 	)
 	doc.insert(ignore_permissions=True)
 	return doc
+
+
+TOO_DEEP = 200_000  # nesting levels past what Python's JSON parser and encoder handle
+
+
+def make_too_deep_json() -> str:
+	"""A JSON array nested ``TOO_DEEP`` levels: ``json.loads`` raises RecursionError on it."""
+	return "[" * TOO_DEEP + "]" * TOO_DEEP
+
+
+def make_too_deep_mapping() -> dict:
+	"""A dict nested ``TOO_DEEP`` levels, as a parsed request body could carry: ``json.dumps``
+	raises RecursionError on it."""
+	value = {}
+	for _level in range(TOO_DEEP):
+		value = {"a": value}
+	return value

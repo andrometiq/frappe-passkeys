@@ -508,7 +508,12 @@ def _parse_number(text: str) -> int | float:
 
 
 def payload_hash(params: dict) -> str:
-	return hashlib.sha256(canonical_json(params).encode("utf-8")).hexdigest()
+	"""``sha256`` of :func:`canonical_json`; a payload nested too deeply to encode is refused as malformed."""
+	try:
+		text = canonical_json(params)
+	except RecursionError:
+		frappe.throw(_("Confirmation parameters must be an object."), frappe.ValidationError)
+	return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def consume_passkey_grant(user: str, action: str, params: dict) -> bool:

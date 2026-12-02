@@ -366,6 +366,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   each value as Frappe writes it in JSON, so a `float` parameter matches a whole number sent from
   the browser (`250`), and a `date`, `datetime`, `time` or `Decimal` parameter no longer fails with
   a server error.
+- A credential, a confirmation parameter (sent to `begin_confirmation` or bound by
+  `@passkey_protected`) or an enforcement draft nested too deeply to parse is refused like any other
+  malformed one, instead of failing with a server error.
 
 ### Documentation
 

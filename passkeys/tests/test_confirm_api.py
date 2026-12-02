@@ -42,7 +42,14 @@ from passkeys.tests.compat import (
 	is_signed_out_by_frappe,
 	present_grant,
 )
-from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
+from passkeys.tests.factories import (
+	make_credential,
+	make_handle,
+	make_too_deep_json,
+	make_too_deep_mapping,
+	make_user,
+	sign_in,
+)
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
 
 RP_ID = "example.com"
@@ -466,6 +473,8 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 			("encoded list", "[]"),
 			("decoded list", []),
 			("decoded scalar", 1),
+			("encoded, nested too deeply to parse", make_too_deep_json()),
+			("decoded, nested too deeply to hash", make_too_deep_mapping()),
 		):
 			with self.subTest(label=label):
 				with self.assertRaises(frappe.ValidationError):
@@ -631,6 +640,20 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 			session.payload_hash({"order": "ORD-9"}),
 		)
 		self.assertEqual(frappe.local.response.get("action"), "myapp.ship")
+
+	def test_a_bound_parameter_nested_too_deeply_to_hash_is_refused(self):
+		user = self._user()
+		self._enroll(user)
+		sign_in(user)
+
+		@confirm.passkey_protected(action="myapp.deep", bind_params=["data"])
+		def deep(data=None):
+			self.fail("A parameter that cannot be hashed must not run the action")
+
+		self._request("/api/method/myapp.deep")
+		with self.assertRaises(frappe.ValidationError):
+			deep(data=make_too_deep_mapping())
+		self.assertIsNone(frappe.local.response.get("payload_fingerprint"))
 
 	def test_browser_session_refusal_matches_the_surface(self):
 		user = self._user()

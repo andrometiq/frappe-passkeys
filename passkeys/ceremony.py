@@ -86,14 +86,14 @@ def require_credential_dict(value, message, *, error=frappe.AuthenticationError)
 	shape before any state is consumed; any malformation raises ``message``."""
 	try:
 		parsed = json.loads(value) if isinstance(value, str) else value
-	except ValueError as exc:
+	except (RecursionError, ValueError) as exc:
 		raise error(message) from exc
 	response = parsed.get("response") if isinstance(parsed, dict) else None
 	if not isinstance(response, dict):
 		raise error(message)
 	try:
 		client_data = json.loads(b64url_decode(response.get("clientDataJSON"), error=error))
-	except (frappe.AuthenticationError, ValueError) as exc:
+	except (frappe.AuthenticationError, RecursionError, ValueError) as exc:
 		raise error(message) from exc
 	if not isinstance(client_data, dict):
 		raise error(message)

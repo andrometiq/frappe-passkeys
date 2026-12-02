@@ -40,7 +40,7 @@ from passkeys.tests.compat import (
 	arrange_settings,
 	keep_settings,
 )
-from passkeys.tests.factories import make_user, sign_in
+from passkeys.tests.factories import make_too_deep_json, make_user, sign_in
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
 
 RP_ID = "example.com"
@@ -949,6 +949,11 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 			("null client data", {"response": {"clientDataJSON": b64url(b"null")}}),
 			("list client data", {"response": {"clientDataJSON": b64url(b"[]")}}),
 			("scalar client data", {"response": {"clientDataJSON": b64url(b"1")}}),
+			("credential nested too deeply to parse", make_too_deep_json()),
+			(
+				"client data nested too deeply to parse",
+				{"response": {"clientDataJSON": b64url(make_too_deep_json().encode())}},
+			),
 		)
 
 		for label, malformed in cases:

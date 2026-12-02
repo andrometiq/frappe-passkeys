@@ -483,7 +483,7 @@ def _as_dict(value):
 		return None
 	try:
 		parsed = json.loads(value) if isinstance(value, str) else value
-	except (TypeError, ValueError):
+	except (RecursionError, TypeError, ValueError):
 		frappe.throw(_("Confirmation parameters must be an object."), frappe.ValidationError)
 	if not isinstance(parsed, dict):
 		frappe.throw(_("Confirmation parameters must be an object."), frappe.ValidationError)

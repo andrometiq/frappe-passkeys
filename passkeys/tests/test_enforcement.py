@@ -25,7 +25,7 @@ from passkeys.tests.compat import (
 	enforce_only_for,
 	flush_settings_cache,
 )
-from passkeys.tests.factories import make_credential, make_user, sign_in
+from passkeys.tests.factories import make_credential, make_too_deep_json, make_user, sign_in
 
 RP_ID = "example.com"
 
@@ -683,6 +683,10 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 				self.assertRaises(frappe.ValidationError),
 			):
 				passkey_settings.count_enforcement_draft(value)
+			count.assert_not_called()
+		with patch.object(boot, "count_users_to_enroll") as count:
+			with self.assertRaises(frappe.ValidationError):
+				passkey_settings.count_enforcement_draft(make_too_deep_json())
 			count.assert_not_called()
 
 	def test_draft_count_refuses_oversized_drafts(self):

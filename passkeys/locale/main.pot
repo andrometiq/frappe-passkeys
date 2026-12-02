@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-12-02 11:46+0553\n"
-"PO-Revision-Date: 2026-12-02 11:46+0553\n"
+"POT-Creation-Date: 2026-12-02 12:08+0553\n"
+"PO-Revision-Date: 2026-12-02 12:08+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -542,7 +542,7 @@ msgstr ""
 msgid "Confirm it's you to continue."
 msgstr ""
 
-#: passkeys/session.py:611
+#: passkeys/session.py:616
 msgid "Confirm it's you to manage passkeys."
 msgstr ""
 
@@ -569,7 +569,7 @@ msgstr ""
 msgid "Confirmation didn't complete."
 msgstr ""
 
-#: passkeys/confirm.py:487 passkeys/confirm.py:489
+#: passkeys/confirm.py:487 passkeys/confirm.py:489 passkeys/session.py:515
 msgid "Confirmation parameters must be an object."
 msgstr ""
 

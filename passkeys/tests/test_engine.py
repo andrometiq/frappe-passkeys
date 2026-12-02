@@ -16,8 +16,10 @@ import cbor2
 import frappe
 from webauthn.helpers.exceptions import WebAuthnException
 
-from passkeys import engine, policy
+from passkeys import ceremony, engine, policy
+from passkeys.errors import CeremonyFailed
 from passkeys.tests.compat import IntegrationTestCase
+from passkeys.tests.factories import make_too_deep_json
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
 
 RP_ID = "example.com"
@@ -78,6 +80,15 @@ class TestClientDataPolicy(IntegrationTestCase):
 				credential = {"response": {"clientDataJSON": b64url(raw)}}
 				with self.assertRaises(engine.InvalidClientData):
 					engine._reject_cross_origin(credential)
+
+	def test_input_nested_too_deeply_to_parse_is_refused_as_malformed(self):
+		deep = make_too_deep_json()
+		deep_client_data = {"response": {"clientDataJSON": b64url(deep.encode())}}
+		with self.assertRaises(engine.InvalidClientData):
+			engine._reject_cross_origin(deep_client_data)
+		for label, value in (("credential", deep), ("client data", deep_client_data)):
+			with self.subTest(label=label), self.assertRaisesRegex(CeremonyFailed, r"^Malformed\.$"):
+				ceremony.require_credential_dict(value, "Malformed.", error=CeremonyFailed)
 
 
 class TestSignCountPolicy(IntegrationTestCase):

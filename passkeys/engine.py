@@ -144,7 +144,7 @@ def _reject_cross_origin(credential: dict) -> None:
 	try:
 		raw = credential["response"]["clientDataJSON"]
 		data = json.loads(base64url_to_bytes(raw))
-	except (KeyError, TypeError, ValueError) as exc:
+	except (KeyError, RecursionError, TypeError, ValueError) as exc:
 		raise InvalidClientData(_("Malformed client data.")) from exc
 	if not isinstance(data, dict):
 		raise InvalidClientData(_("Malformed client data."))

@@ -443,7 +443,7 @@ def count_enforcement_draft(draft_json: object) -> dict:
 	"""The enforcement preview of an unsaved enforcement choice (the form's JSON)."""
 	try:
 		draft = json.loads(draft_json)
-	except (TypeError, ValueError):
+	except (RecursionError, TypeError, ValueError):
 		draft = None
 	return get_enforcement_preview(get_draft_settings(draft))
 
