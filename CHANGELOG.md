@@ -57,6 +57,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   Merging a user who has passkeys into another user is refused: delete the source user's passkeys
   first. The merge deletes the source's WebAuthn User Handle, and is refused while that has
   Passkey-only sign-in on.
+- A password-reset link handed out before this release stays usable until it expires (never, while
+  **Reset Password Link Expiry Duration** is 0). To end those, clear the users' pending reset links
+  in the console (`frappe.db.set_value("User", user, "reset_password_key", "")`, then
+  `frappe.db.commit()`), or wait for the expiry.
 
 ### Added
 

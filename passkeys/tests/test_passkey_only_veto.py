@@ -11,6 +11,7 @@ every exemption. One test pins the hook is actually wired; one drives the
 disable-guard that prevents lockout; one demonstrates the out-of-band recovery
 escape."""
 
+import inspect
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
@@ -394,11 +395,16 @@ class PasskeyOnlyVetoTest(PinnedSiteRp, IntegrationTestCase):
 	# ---- wiring -----------------------------------------------------------
 
 	def test_veto_is_wired_on_the_on_login_hook(self):
+		from frappe.core.doctype.user.user import User
+
 		self.assertIn("passkeys.auth_hooks.on_login_veto", frappe.get_hooks("on_login"))
 		self.assertIn(
 			"passkeys.auth_hooks.guard_reset_key_on_password_login",
 			frappe.get_hooks("doc_events")["User"]["before_change"],
 		)
+		# The guard runs on ``before_change``, which ``db_set`` fires and ``frappe.db.set_value`` doesn't.
+		source = "".join(inspect.getsource(User._reset_password).split())
+		self.assertIn('self.db_set("reset_password_key"', source)
 
 	# ---- no lockout: the disable-guard -------------------------------
 
