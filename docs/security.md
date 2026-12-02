@@ -171,7 +171,9 @@ another user's or an API key's), such as another app's sign-in endpoint that cal
 An endpoint that signs in through a `LoginManager` it builds itself is not covered. Forgot
 Password, sign-up and a reset from the User form are not refused. A passkey second-factor user
 signs in from the passkey form, where the reset follows the passkey; a Passkey-only user signs in
-with their passkey.
+with their passkey. On Frappe v16 the site's sign-in checks a verification code before it starts the
+reset, so a passkey holder who takes the code fallback with an expired password is refused after the
+code; Forgot Password resets that password.
 
 **Password-reset keys rotate a password but do not satisfy a passkey factor.** Frappe core calls
 `login_as` after a successful reset. For an enrolled second-factor user, the app lets the reset

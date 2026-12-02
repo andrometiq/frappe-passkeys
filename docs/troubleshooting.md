@@ -95,6 +95,15 @@ section, click **Reset skips** or **Exempt from the passkey requirement**
 passkey, **Reset skips** doesn't help; use **Exempt from the passkey requirement**, or have them add
 one on another device or a security key.
 
+### This account requires a passkey after the password. Please sign in from the passkey login form.
+
+Your account needs a passkey as well as the password, and this sign-in didn't go through the passkey
+step. It also shows when your password has expired and the site makes you reset it at sign-in: the
+reset starts only after the passkey, and on Frappe v16 a verification code doesn't start it.
+
+Sign in from the site's login page with your password and then your passkey. Without your passkey,
+reset the password with **Forgot Password**.
+
 ## Managing passkeys
 
 ### This device already has a passkey for this account.

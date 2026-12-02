@@ -169,8 +169,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   v15 and v16.
 - A forwarded address that carries a port (`a.b.c.d:port`, `[v6]:port`, as some gateways send it)
   counts as the address, so a new port per connection no longer starts a fresh guest limit.
-- The per-login-name counter's cache key is a fixed-length hash of the address and the name, so a long
-  forwarded address can't make each sign-in try write a key kilobytes long.
+- The per-login-name counter's cache key no longer grows with the forwarded address: it is a
+  fixed-length hash of the address and the name.
 - A sign-in trusts a Passkey Origins line only when a save would accept it now. A line saved before
   a config change made it invalid (`http://localhost` once `developer_mode` is off, an origin outside
   a new RP ID's scope), or written straight to the database (a wildcard, a path, plain `http://` on
@@ -216,7 +216,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   password alone for a passkey holder or a Passkey-only user: it answers with the passkey message,
   as does another app's sign-in endpoint that runs the request's login manager's `login()` on a
   request whose session is not that user's (a guest's, another user's or an API key's). A passkey
-  holder gets the reset after the passkey; a Passkey-only user signs in with their passkey.
+  holder gets the reset after the passkey; a Passkey-only user signs in with their passkey. On
+  Frappe v16 a passkey holder who takes the verification-code fallback with an expired password is
+  refused too, after the code: reset that password with Forgot Password.
 - A user with **Passkey-only sign-in** on can finish a password reset: the password changes and no
   session starts, as for a passkey second-factor user, and the user signs in with a passkey. Before,
   the reset was refused at its last step and the password stayed unchanged.
@@ -369,9 +371,12 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   and Webhooks, Notifications and other apps' document events on WebAuthn Credential see it.
 - On Frappe v16 and later, Sign out on a website page's required-passkey prompt signs you out; it
   showed Not Permitted and left you signed in.
-- When two users report at the same moment that their device can't create a passkey, neither report
-  is lost: one that the database had to roll back now fails, and the user's next try sends it, where
-  before it answered as sent with no Activity Log row and no email to the System Managers.
+- A request whose Activity Log row or email deadlocks now fails as a whole and can be retried;
+  before, it answered as done though the database had rolled back its changes (for example, an added
+  passkey that wasn't saved). So when two users report at the same moment that their device can't
+  create a passkey, neither report is lost: one that the database had to roll back now fails, and
+  the user's next try sends it, where before it answered as sent with no Activity Log row and no
+  email to the System Managers.
 - "Remind me later" spends at most one skip per sign-in even after the cache restarts or evicts: the
   sessions that spent one are kept with the skip count in the database, not in the cache. A session
   that spent a skip just before the upgrade can spend one more.

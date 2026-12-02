@@ -16,10 +16,10 @@ from passkeys import state
 
 def rate_limit(*, limit: int, seconds: int, identifier_limit: int | None = None):
 	"""Count every address in an endpoint-scoped counter of the app's own (an IPv6 address by its /64),
-	with core's per-address limit kept as a second layer: on v15 core keys its counter on the request's
-	``cmd``, which a caller can leave out or vary. With ``identifier_limit``, each ``usr`` is also
-	counted per address: retries of one login name stop at ``identifier_limit`` without spending the
-	address's ``limit``, which still caps a user-name spray."""
+	with core's per-address limit kept as a second layer, so each limit counts the same on v15 and
+	v16. With ``identifier_limit``, each ``usr`` is also counted per address: retries of one login
+	name stop at ``identifier_limit`` without spending the address's ``limit``, which still caps a
+	user-name spray."""
 
 	def decorate(function):
 		limited = core_rate_limit(limit=limit, seconds=seconds)(function)
