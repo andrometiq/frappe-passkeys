@@ -140,6 +140,9 @@ doc_events = {
 		"on_trash": "passkeys.passkey.cascade_delete_user_artifacts",
 		"before_rename": "passkeys.passkey.refuse_enrolled_user_merge",
 		"after_rename": "passkeys.passkey.rename_user_artifacts",
+		# Called by db_set: refuses the forced-reset key core's password sign-in mints for a
+		# user a passkey is required of.
+		"before_change": "passkeys.auth_hooks.guard_reset_key_on_password_login",
 	},
 	"System Settings": {
 		# Reverse halves of the Passkey Settings floors: refuse enable_two_factor_auth

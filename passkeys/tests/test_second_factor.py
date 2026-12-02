@@ -21,8 +21,9 @@ from urllib.parse import parse_qs, urlparse
 
 import frappe
 from frappe.auth import CookieManager, LoginManager, get_cached_user_pass
+from frappe.core.doctype.user.user import update_password as complete_password_reset
 from frappe.utils import set_request
-from frappe.utils.password import update_password
+from frappe.utils.password import check_password, update_password
 
 from passkeys import auth_hooks, passkey, session, state
 from passkeys.api import registration
@@ -66,6 +67,48 @@ def _login_emailing_the_reset_link(self):
 		frappe.local.response["message"] = "Password Reset"
 		return False
 	raise AssertionError("no forced reset")
+
+
+def _guest_request(path, **form):
+	frappe.set_user("Guest")  # before the form: it empties form_dict
+	set_request(method="POST", path=path)
+	frappe.local.cookie_manager = CookieManager()
+	frappe.local.request_ip = frappe.generate_hash(length=12)
+	frappe.local.form_dict = frappe._dict({key: value for key, value in form.items() if value is not None})
+	frappe.local.response = frappe._dict()
+
+
+def assert_no_reset_from_the_password(
+	testcase, user, sendmail, message, *, path="/api/method/login", cmd=None
+):
+	"""Core's login with only ``user``'s expired password is refused with ``message`` and leaves no reset
+	key, link or email, so a key it generated completes no reset. Frappe develop logs in on the
+	``/api/method/login`` path only, so elsewhere only the outcome is checked."""
+	from frappe.core.doctype.user import user as user_module
+
+	method = "frappe.core.doctype.user.user.update_password"
+	sendmail.reset_mock()
+	_guest_request(path, usr=user, pwd=PWD, cmd=cmd)
+	refusal = None
+	with patch.object(user_module, "sha256_hash", wraps=user_module.sha256_hash) as hashed:
+		try:
+			LoginManager()
+		except frappe.AuthenticationError as error:
+			refusal = error
+	if path == "/api/method/login":
+		testcase.assertIsNotNone(refusal)
+	if refusal is not None:
+		testcase.assertIn(message, str(refusal))
+		testcase.assertTrue(hashed.called)  # core generated a key, which the loop below tries
+	testcase.assertNotIn("redirect_to", frappe.local.response)
+	testcase.assertFalse(frappe.db.get_value("User", user, "reset_password_key"))
+	sendmail.assert_not_called()
+	for key in {call.args[0] for call in hashed.call_args_list}:
+		_guest_request(f"/api/method/{method}", cmd=method, key=key)
+		frappe.local.login_manager = LoginManager()
+		complete_password_reset("Reset_passw0rd_4z!", key=key)
+		testcase.assertEqual(frappe.local.response.get("http_status_code"), 410)
+	testcase.assertEqual(check_password(user, PWD), user)
 
 
 class _LoginTarget:
@@ -673,14 +716,10 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 	def test_reset_key_v2_trailing_slash_changes_password_but_mints_only_guest(self):
 		user = self._user(otp_capable=False)
 		self._enroll(user)
-		from frappe.auth import LoginManager
-		from frappe.core.doctype.user.user import update_password as complete_password_reset
-		from frappe.utils.password import check_password
-
-		link = frappe.get_doc("User", user)._reset_password(send_email=False)
-		key = parse_qs(urlparse(link).query)["key"][0]
 		method = "frappe.core.doctype.user.user.update_password"
 		self._request(f"/api/v2/method/{method}/")
+		link = frappe.get_doc("User", user)._reset_password(send_email=False)
+		key = parse_qs(urlparse(link).query)["key"][0]
 		frappe.local.form_dict.update({"cmd": method, "key": key})
 		frappe.local.login_manager = LoginManager()
 		# LoginManager may resume the test harness's prior cookie; the public reset
@@ -1057,6 +1096,32 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 				with patch.object(auth_hooks.inspect, "getsource", side_effect=error):
 					self._leg1(user, PWD)
 				self._assert_reset_link_and_no_session(user, sendmail, core)
+
+	def test_core_login_never_starts_a_reset_for_a_passkey_holder(self):
+		"""The site's own Frappe login, given only the password of a passkey holder whose password
+		expired, refuses with the veto's message: no reset key, link or email, so no reset can
+		complete. A passkey-less user still gets core's reset."""
+		user, core_user = self._user(), self._user()
+		self._enroll(user)
+		sendmail = self._expire_password(user, core_user)
+		for core_login in (None, _login_returning_the_reset_link, _login_emailing_the_reset_link):
+			name = core_login.__name__ if core_login else "core login"
+			for path, cmd in (
+				("/api/method/login", None),
+				("/api/method/login", "frappe.ping"),
+				("/", "login"),
+			):
+				stand_in = patch.object(LoginManager, "login", core_login) if core_login else nullcontext()
+				with self.subTest(name, path=path, cmd=cmd), stand_in:
+					self._core_answer(core_user, sendmail)
+					assert_no_reset_from_the_password(
+						self,
+						user,
+						sendmail,
+						"This account requires a passkey after the password.",
+						path=path,
+						cmd=cmd,
+					)
 
 	# ======================================================================
 	# a failed leg-2 passkey feeds core's LoginAttemptTracker

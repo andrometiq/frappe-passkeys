@@ -2,9 +2,9 @@
 # License: MIT. See LICENSE
 
 """Sanctioned-hook enforcement seams (fold into core's own auth surface on the merge):
-the final login veto, the forced password reset of the app's sign-in steps, the OAuth
-password-grant guard and the System Settings guard. On the every-login and System Settings save
-paths, so this module must not import ``webauthn``."""
+the final login veto, the forced password reset of the app's sign-in steps and its key guard on
+core's password sign-in, the OAuth password-grant guard and the System Settings guard. On the
+every-login and System Settings save paths, so this module must not import ``webauthn``."""
 
 import functools
 import inspect
@@ -58,23 +58,50 @@ def on_login_veto(login_manager=None, **kwargs):
 		login_manager.user = "Guest"
 		return
 	if "second_factor" in restrictions and not _consume_allowed_otp_fallback(target):
-		frappe.throw(
-			_(
-				"This account requires a passkey after the password. Please sign in from the passkey login form."
-			),
-			frappe.AuthenticationError,
-		)
+		_refuse_password_login({"second_factor"})
 
 	# Preserve the existing passkey-only break-glass exemption. An Administrator
 	# who explicitly enrolled a second-factor credential was handled above.
 	if target == "Administrator":
 		return
 
+	_refuse_password_login(restrictions & {"passkey_only"})
+
+
+def guard_reset_key_on_password_login(doc, method=None):
+	"""User ``before_change``: the site's own password sign-in starts no forced password reset for
+	a user a passkey is required of; the app's sign-in steps start it after the passkey
+	(``reset_expired_password``)."""
+	if not doc.reset_password_key or not doc.has_value_changed("reset_password_key"):
+		return
+	if not _is_core_login_request() or install.dormant():
+		return
+	_refuse_password_login(get_password_login_restrictions(doc.name))
+
+
+def _refuse_password_login(restrictions: set[str]) -> None:
+	if "second_factor" in restrictions:
+		frappe.throw(
+			_(
+				"This account requires a passkey after the password. Please sign in from the passkey login form."
+			),
+			frappe.AuthenticationError,
+		)
 	if "passkey_only" in restrictions:
 		frappe.throw(
 			_("This account signs in with a passkey. Please use your passkey to continue."),
 			frappe.AuthenticationError,
 		)
+
+
+def _is_core_login_request() -> bool:
+	"""The request on which core's ``LoginManager`` runs its password ``login()``, by core's own
+	condition: ``cmd == "login"`` or the ``/api/method/login`` path, whatever else ``cmd`` names."""
+	form = getattr(frappe.local, "form_dict", None)
+	request = getattr(frappe.local, "request", None)
+	return (form is not None and form.get("cmd") == "login") or getattr(
+		request, "path", None
+	) == "/api/method/login"
 
 
 def get_password_login_restrictions(user: str) -> set[str]:

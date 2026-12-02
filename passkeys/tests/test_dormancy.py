@@ -140,6 +140,20 @@ class DormantHooksTest(PinnedSiteRp, IntegrationTestCase):
 		with _core_native():
 			self.assertIsNone(auth_hooks.on_login_veto(login_manager=_LM(user)))
 
+	def test_reset_key_guard_noop_instead_of_throwing(self):
+		user = self._user()
+		make_credential(user)
+		arrange_mode_floor(self)
+		make_handle(user, passkey_only_login=1)
+		with patch.object(auth_hooks, "_is_core_login_request", return_value=True):
+			# control: core's password sign-in can't mint the key
+			with self.assertRaises(frappe.AuthenticationError):
+				frappe.get_doc("User", user).db_set("reset_password_key", "minted")
+			# dormant: the key is written
+			with _core_native():
+				frappe.get_doc("User", user).db_set("reset_password_key", "minted")
+		self.assertEqual(frappe.db.get_value("User", user, "reset_password_key"), "minted")
+
 	def test_guard_system_settings_noop_instead_of_throwing(self):
 		orig_2fa = cint(frappe.db.get_single_value("System Settings", "enable_two_factor_auth"))
 		orig_pk2f = cint(frappe.db.get_single_value("Passkey Settings", "passkey_as_second_factor"))

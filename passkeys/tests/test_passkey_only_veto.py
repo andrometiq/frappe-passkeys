@@ -11,20 +11,28 @@ every exemption. One test pins the hook is actually wired; one drives the
 disable-guard that prevents lockout; one demonstrates the out-of-band recovery
 escape."""
 
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 import frappe
-from frappe.utils import add_to_date, now_datetime, set_request
+from frappe.auth import LoginManager
+from frappe.utils import add_days, add_to_date, now_datetime, set_request, today
 
 from passkeys import auth_hooks
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
 	IntegrationTestCase,
 	PinnedSiteRp,
+	arrange_settings,
 	bust_system_settings_cache,
 	flush_settings_cache,
 )
 from passkeys.tests.factories import make_credential, make_handle, make_user
+from passkeys.tests.test_second_factor import (
+	PWD,
+	_login_returning_the_reset_link,
+	assert_no_reset_from_the_password,
+)
 
 
 class _LM:
@@ -101,6 +109,22 @@ class PasskeyOnlyVetoTest(PinnedSiteRp, IntegrationTestCase):
 		self._guest_context()
 		with self.assertRaises(frappe.AuthenticationError):
 			auth_hooks.on_login_veto(login_manager=_LM(user))
+
+	def test_core_login_never_starts_a_reset_for_a_passkey_only_user(self):
+		"""The password alone of a Passkey-only user whose password expired gets the veto's message
+		from the site's Frappe login, and no reset key, link or email."""
+		user = make_user(self, password=PWD)
+		make_credential(user)
+		make_handle(user, passkey_only_login=1)
+		arrange_settings(self, doctype="System Settings", force_user_to_reset_password=1)
+		frappe.db.set_value("User", user, "last_password_reset_date", add_days(today(), -10))
+		with (
+			patch("frappe.sendmail") as sendmail,
+			patch.object(LoginManager, "login", _login_returning_the_reset_link),
+		):
+			assert_no_reset_from_the_password(
+				self, user, sendmail, "This account signs in with a passkey. Please use your passkey"
+			)
 
 	def test_oauth_password_grant_token_insert_refuses_passkey_only_user(self):
 		self._assert_oauth_token_insert(self._user(passkey_only=True), "password", refused=True)
@@ -186,10 +210,10 @@ class PasskeyOnlyVetoTest(PinnedSiteRp, IntegrationTestCase):
 		from frappe.utils.password import check_password
 
 		user = self._user(passkey_only=True)
-		link = frappe.get_doc("User", user)._reset_password(send_email=False, password_expired=True)
-		key = parse_qs(urlparse(link).query)["key"][0]
 		method = "frappe.core.doctype.user.user.update_password"
 		set_request(method="POST", path=f"/api/method/{method}")
+		link = frappe.get_doc("User", user)._reset_password(send_email=False, password_expired=True)
+		key = parse_qs(urlparse(link).query)["key"][0]
 		frappe.local.form_dict = frappe._dict(cmd=method, key=key)
 		frappe.local.cookie_manager = CookieManager()
 		frappe.local.login_manager = LoginManager()
@@ -371,6 +395,10 @@ class PasskeyOnlyVetoTest(PinnedSiteRp, IntegrationTestCase):
 
 	def test_veto_is_wired_on_the_on_login_hook(self):
 		self.assertIn("passkeys.auth_hooks.on_login_veto", frappe.get_hooks("on_login"))
+		self.assertIn(
+			"passkeys.auth_hooks.guard_reset_key_on_password_login",
+			frappe.get_hooks("doc_events")["User"]["before_change"],
+		)
 
 	# ---- no lockout: the disable-guard -------------------------------
 
