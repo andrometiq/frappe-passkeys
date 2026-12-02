@@ -12,6 +12,7 @@ public ``@passkey_protected`` decorator + 401 retry contract, and the
 import datetime
 import enum
 import hashlib
+import itertools
 import json
 from decimal import Decimal
 from unittest.mock import patch
@@ -961,9 +962,17 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 			confirm.passkey_protected(action="myapp.decimal", bind_params=["amount"])(pay)
 		)
 
-		def grant(amount, sign_count):
-			begun = self._begin("myapp.decimal", params={"amount": amount})
-			assertion = self._assert(auth, begun["options"], sign_count=sign_count)
+		def pay_each(amounts: tuple[Decimal, ...]):
+			return amounts
+
+		protected_each = validate_argument_types(
+			confirm.passkey_protected(action="myapp.decimal", bind_params=["amounts"])(pay_each)
+		)
+		sign_counts = itertools.count(1)
+
+		def grant(**params):
+			begun = self._begin("myapp.decimal", params=params)
+			assertion = self._assert(auth, begun["options"], sign_count=next(sign_counts))
 			token = self._verify(begun["state_id"], assertion)["grant"]
 			self._request("/api/method/myapp.decimal", grant_header=token)
 
@@ -972,13 +981,26 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 			(2**53, 2**53 + 1, PasskeyConfirmationRequired),
 			(0.1, "0.1000000000000000000001", frappe.ValidationError),
 		)
-		for sign_count, (amount, sent, refusal) in enumerate(neighbours, start=1):
+		for amount, sent, refusal in neighbours:
 			with self.subTest(sent=sent):
-				grant(amount, sign_count)
+				grant(amount=amount)
 				with self.assertRaises(refusal):
 					protected(amount=sent)
-		grant(2**53 + 1, 4)
-		self.assertEqual(protected(amount=2**53 + 1), Decimal(2**53 + 1))
+		for amount, sent in (
+			(2**53 + 1, 2**53 + 1),
+			(0.1, 0.1),
+			(19.99, 19.99),
+			(19.99, "19.99"),
+			(-19.99, -19.99),
+		):
+			with self.subTest(sent=sent):
+				grant(amount=amount)
+				self.assertEqual(protected(amount=sent), Decimal(str(sent)))
+		grant(amounts=[0.1, 19.99])
+		self.assertEqual(protected_each(amounts=[0.1, "19.99"]), (Decimal("0.1"), Decimal("19.99")))
+		grant(amounts=[0.1])
+		with self.assertRaises(frappe.ValidationError):
+			protected_each(amounts=["0.1000000000000000000001"])
 
 	def test_binding_the_kwargs_parameter_binds_the_whole_mapping(self):
 		def pay(**kwargs):
