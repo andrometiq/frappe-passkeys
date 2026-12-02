@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-12-02 11:30+0553\n"
-"PO-Revision-Date: 2026-12-02 11:30+0553\n"
+"POT-Creation-Date: 2026-12-02 11:37+0553\n"
+"PO-Revision-Date: 2026-12-02 11:37+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -156,11 +156,11 @@ msgstr ""
 msgid "A user can't add a passkey for the passkey requirement"
 msgstr ""
 
-#: passkeys/passkey.py:510
+#: passkeys/passkey.py:511
 msgid "A verification code could not be started for this sign-in."
 msgstr ""
 
-#: passkeys/passkey.py:498
+#: passkeys/passkey.py:499
 msgid "A verification code is not available for this sign-in."
 msgstr ""
 
@@ -428,12 +428,12 @@ msgstr ""
 msgid "Cannot enable passkeys: the encryption_key in this site's site_config.json is empty. Remove the empty entry so Frappe can create a new key, or restore the original key."
 msgstr ""
 
-#: passkeys/passkey.py:51
+#: passkeys/passkey.py:52
 #, python-brace-format
 msgid "Cannot merge {0} into {1}: turn off Passkey-only sign-in for {0} first."
 msgstr ""
 
-#: passkeys/passkey.py:56
+#: passkeys/passkey.py:57
 #, python-brace-format
 msgid "Cannot merge {0} into {1}: {0} has passkeys. Delete them first."
 msgstr ""
@@ -1265,7 +1265,7 @@ msgstr ""
 msgid "One more step for this passkey"
 msgstr ""
 
-#: passkeys/passkey.py:166
+#: passkeys/passkey.py:167
 msgid "One more step to finish setting up this passkey."
 msgstr ""
 
@@ -1383,18 +1383,18 @@ msgstr ""
 #: passkeys/ceremony.py:81 passkeys/ceremony.py:154 passkeys/ceremony.py:180
 #: passkeys/ceremony.py:182 passkeys/ceremony.py:185 passkeys/ceremony.py:228
 #: passkeys/ceremony.py:233 passkeys/confirm.py:371 passkeys/confirm.py:378
-#: passkeys/confirm.py:388 passkeys/engine.py:265 passkeys/passkey.py:120
-#: passkeys/passkey.py:127 passkeys/passkey.py:130 passkeys/passkey.py:150
-#: passkeys/passkey.py:184 passkeys/passkey.py:192 passkeys/passkey.py:194
-#: passkeys/passkey.py:198 passkeys/passkey.py:205 passkeys/passkey.py:229
-#: passkeys/passkey.py:232 passkeys/passkey.py:254 passkeys/passkey.py:263
-#: passkeys/passkey.py:390 passkeys/passkey.py:396 passkeys/passkey.py:399
-#: passkeys/passkey.py:437 passkeys/passkey.py:439 passkeys/passkey.py:490
-#: passkeys/passkey.py:495 passkeys/passkey.py:655 passkeys/passkey.py:658
+#: passkeys/confirm.py:388 passkeys/engine.py:265 passkeys/passkey.py:121
+#: passkeys/passkey.py:128 passkeys/passkey.py:131 passkeys/passkey.py:151
+#: passkeys/passkey.py:185 passkeys/passkey.py:193 passkeys/passkey.py:195
+#: passkeys/passkey.py:199 passkeys/passkey.py:206 passkeys/passkey.py:230
+#: passkeys/passkey.py:233 passkeys/passkey.py:255 passkeys/passkey.py:264
+#: passkeys/passkey.py:391 passkeys/passkey.py:397 passkeys/passkey.py:400
+#: passkeys/passkey.py:438 passkeys/passkey.py:440 passkeys/passkey.py:491
+#: passkeys/passkey.py:496 passkeys/passkey.py:654 passkeys/passkey.py:657
 msgid "Passkey could not be verified."
 msgstr ""
 
-#: passkeys/passkey.py:453
+#: passkeys/passkey.py:454
 msgid "Passkey could not be verified. Please sign in again."
 msgstr ""
 
@@ -1478,7 +1478,7 @@ msgstr ""
 msgid "Passkey requirement"
 msgstr ""
 
-#: passkeys/passkey.py:304
+#: passkeys/passkey.py:305
 msgid "Passkey second factor is not available."
 msgstr ""
 
@@ -1640,7 +1640,7 @@ msgstr ""
 msgid "Passkeys aren't available on this page."
 msgstr ""
 
-#: passkeys/ceremony.py:52 passkeys/confirm.py:320 passkeys/passkey.py:554
+#: passkeys/ceremony.py:52 passkeys/confirm.py:320 passkeys/passkey.py:555
 msgid "Passkeys aren't set up for this site."
 msgstr ""
 
@@ -1668,7 +1668,7 @@ msgstr ""
 msgid "Passkeys let you sign in with your fingerprint, face, screen lock, or a security key — no password to type."
 msgstr ""
 
-#: passkeys/passkey.py:532
+#: passkeys/passkey.py:533
 msgid "Passkeys require this site's encryption key. Contact your administrator."
 msgstr ""
 
@@ -1709,7 +1709,7 @@ msgstr ""
 msgid "Password sign-in is not allowed for this account. Sign in using the site's login page."
 msgstr ""
 
-#: passkeys/passkey.py:308
+#: passkeys/passkey.py:309
 msgid "Password sign-in is turned off for this site."
 msgstr ""
 
@@ -2070,11 +2070,11 @@ msgstr ""
 msgid "That passkey didn't work here — it may have been removed. Sign in another way on this page, then add a new passkey."
 msgstr ""
 
-#: passkeys/passkey.py:474
+#: passkeys/passkey.py:475
 msgid "That passkey didn't work — please try again."
 msgstr ""
 
-#: passkeys/confirm.py:447 passkeys/passkey.py:244
+#: passkeys/confirm.py:447 passkeys/passkey.py:245
 msgid "That password didn't match — try again."
 msgstr ""
 
@@ -2083,8 +2083,8 @@ msgid "That password wasn't right. Try again."
 msgstr ""
 
 #: passkeys/api/registration.py:93 passkeys/ceremony.py:141
-#: passkeys/confirm.py:376 passkeys/passkey.py:124 passkeys/passkey.py:227
-#: passkeys/passkey.py:250 passkeys/passkey.py:393 passkeys/passkey.py:493
+#: passkeys/confirm.py:376 passkeys/passkey.py:125 passkeys/passkey.py:228
+#: passkeys/passkey.py:251 passkeys/passkey.py:394 passkeys/passkey.py:494
 #: passkeys/public/js/passkey_common.bundle.js:322
 #: passkeys/public/js/passkey_manage_common.bundle.js:86
 msgid "That took too long — please try again."
@@ -2234,7 +2234,7 @@ msgstr ""
 msgid "This passkey can't be deleted right now: its owner's passkeys are being changed. Try again in a moment."
 msgstr ""
 
-#: passkeys/passkey.py:147
+#: passkeys/passkey.py:148
 msgid "This passkey can't complete a passwordless sign-in. Please verify another way."
 msgstr ""
 
@@ -2246,7 +2246,7 @@ msgstr ""
 msgid "This passkey was flagged: it may have been copied."
 msgstr ""
 
-#: passkeys/ceremony.py:190 passkeys/passkey.py:137 passkeys/passkey.py:267
+#: passkeys/ceremony.py:190 passkeys/passkey.py:138 passkeys/passkey.py:268
 #: passkeys/public/js/passkey_common.bundle.js:451
 msgid "This passkey was made for another address and doesn't work on this site."
 msgstr ""
@@ -2297,7 +2297,7 @@ msgstr ""
 msgid "To use 'Passkey as Second Factor', first tick 'Enable Two Factor Auth' in {0}."
 msgstr ""
 
-#: passkeys/confirm.py:443 passkeys/passkey.py:239
+#: passkeys/confirm.py:443 passkeys/passkey.py:240
 msgid "Too many attempts. Please try again later."
 msgstr ""
 
@@ -2393,7 +2393,7 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: passkeys/passkey.py:623
+#: passkeys/passkey.py:622
 msgid "Unknown enforcement event."
 msgstr ""
 

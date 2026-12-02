@@ -25,6 +25,7 @@ from passkeys.errors import (
 	UnknownCredential,
 	UVSetupRequired,
 )
+from passkeys.shims import guest_translations
 from passkeys.tests.committed_state import delete_fixture
 from passkeys.tests.compat import (
 	REQUEST_HOST_URL_CONF,
@@ -480,20 +481,11 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 	# guest translations endpoint
 	# ======================================================================
 
-	def _translation_fixture(self, language, translated):
-		source = "Sign in with a passkey"
-		name = (
-			frappe.get_doc(
-				{
-					"doctype": "Translation",
-					"language": language,
-					"source_text": source,
-					"translated_text": translated,
-				}
-			)
-			.insert(ignore_permissions=True)
-			.name
-		)
+	def _translation_fixture(self, language, translated, *, source="Sign in with a passkey", context=None):
+		row = {"doctype": "Translation", "language": language, "source_text": source}
+		if context:
+			row["context"] = context
+		name = frappe.get_doc({**row, "translated_text": translated}).insert(ignore_permissions=True).name
 		self.addCleanup(
 			delete_fixture, "Translation", name, force=1, ignore_permissions=True, delete_permanently=True
 		)
@@ -506,6 +498,24 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		frappe.local.lang = "de"
 		catalog = passkey.get_app_translations()
 		self.assertEqual(catalog.get(source), "TEST-ONLY passkey sign-in")
+
+	def test_translations_endpoint_serves_only_this_apps_strings(self):
+		source = self._translation_fixture("de", "TEST-ONLY passkey sign-in")
+		tenant_source = "TEST-ONLY tenant term " + frappe.generate_hash(length=8)
+		self._translation_fixture("de", "TEST-ONLY tenant translation", source=tenant_source)
+		self._translation_fixture("de", "TEST-ONLY context translation", context="TEST-ONLY")
+		frappe.set_user("Guest")
+		self._request("/api/method/passkeys.passkey.get_app_translations")
+		frappe.local.lang = "de"
+		catalog = passkey.get_app_translations()
+		self.assertEqual(catalog.get(source), "TEST-ONLY passkey sign-in")
+		self.assertNotIn(tenant_source, catalog)
+		self.assertNotIn(f"{source}:TEST-ONLY", catalog)
+
+	def test_own_strings_are_the_template_strings(self):
+		own = guest_translations.get_own_strings()
+		self.assertIn("Sign in with a passkey", own)
+		self.assertNotIn("", own)
 
 	def test_translations_endpoint_omits_fixture_for_another_language(self):
 		source = self._translation_fixture("de", "TEST-ONLY passkey sign-in")

@@ -78,8 +78,9 @@ commit style, the exact test commands, releases). This guide owns the code map a
 - `passkeys/passkeys/doctype/`: persisted domain objects — `passkey_settings` (the single config
   doctype; its controller also exposes two whitelisted reads, `get_resolved_rp_id` /
   `get_security_posture`), `webauthn_credential`, `webauthn_user_handle`, `passkey_enforcement_role`.
-- `passkeys/shims/`: `login_page.py` and `portal_nudge.py` — conditional asset delivery that folds
-  away on the core merge.
+- `passkeys/shims/`: `login_page.py` and `portal_nudge.py` — conditional asset delivery — and
+  `guest_translations.py`, the guest catalog behind `get_app_translations`; all fold away on the
+  core merge.
 - Tests: `passkeys/tests/` (Python server suite + `fake_webauthn.py` browserless mode),
   `passkeys/tests/js/*.test.js` (dependency-free `node --test` client logic), and
   `cypress/integration/*.cy.js` (browser end-to-end).

@@ -425,11 +425,12 @@ permit password sign-in or change a passkey-only switch without a passkey grant.
   current verdict allows skips. Events from users who are exempt, not covered, or already have a
   passkey leave enforcement state unchanged. Incapability alerts require the applicable Block + Notify
   Admin policy. Rate limit: 30 / 3600 s / user.
-- **`passkeys.passkey.get_app_translations`** (`GET`) — the app's i18n catalog, for
-  rendering the shipped copy on v15/v16 pages. Responses are never cached (`private, no-store`
-  where Frappe exposes response headers; Frappe v15 does not, and the client fetches with
-  `no-store`), because the request's language can
-  change without changing the URL. Rate limit: 30 / 60 s / IP.
+- **`passkeys.passkey.get_app_translations`** (`GET`) — the app's i18n catalog: its shipped
+  translations plus the site's Translation rows for the app's own strings (those in
+  `passkeys/locale/main.pot`), for rendering the shipped copy on v15/v16 pages. Responses are
+  never cached (`private, no-store` where Frappe exposes response headers; Frappe v15 does not,
+  and the client fetches with `no-store`), because the request's language can change without
+  changing the URL. Rate limit: 30 / 60 s / IP.
 
 ---
 

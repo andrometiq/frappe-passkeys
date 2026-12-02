@@ -25,6 +25,7 @@ from passkeys.errors import (
 	refuse_if_core_native,
 )
 from passkeys.request_security import rate_limit
+from passkeys.shims import guest_translations
 
 PASSKEY_DOCTYPES = ("WebAuthn User Handle", "WebAuthn Credential")
 
@@ -565,18 +566,16 @@ def _require_rp(settings) -> tuple[str, list]:
 @frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep: guest-whitelisted-method
 @rate_limit(limit=30, seconds=60)
 def get_app_translations():
-	"""This app's translation catalog for the request language. The language is not in
-	the URL, so the response is never cacheable."""
+	"""This app's translation catalog for the request language: its shipped translations and
+	the site's Translation rows for its own strings. The language is not in the URL, so the
+	response is never cacheable."""
 	refuse_if_core_native()
-	from frappe.translate import get_translations_from_apps, get_user_translations
-
 	# Frappe v15 has no response_headers; the client also fetches with no-store.
 	headers = getattr(frappe.local, "response_headers", None)
 	if headers is not None:
 		headers.set("Cache-Control", "private, no-store")
 	lang = getattr(frappe.local, "lang", None) or "en"
-	# Site Translation rows let an operator add a language without a shipped CSV.
-	return {**get_translations_from_apps(lang, apps=["passkeys"]), **get_user_translations(lang)}
+	return guest_translations.get_guest_catalog(lang)
 
 
 # ===========================================================================

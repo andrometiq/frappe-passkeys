@@ -243,6 +243,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - A confirmation `action` must be one line of printable text: `begin_confirmation` and
   `reauth_password` refuse one with a line break, a tab or another non-printing character, so it
   can't add lines to the `passkeys` audit log.
+- The guest translations endpoint now sends the site's Translation rows only for this app's own
+  strings. Before, it sent every Translation row of the request language, including other apps'
+  custom labels. A site that relied on it to translate other text on the sign-in or portal pages
+  sees that text in English.
 
 ### Fixed
 
