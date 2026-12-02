@@ -351,9 +351,9 @@ Mint UV-required assertion options bound to an action (+ optional payload).
   `params`, the exact values the grant binds: one key per `bind_params` name, valued as the
   protected method receives it, written as JSON (a number for a numeric parameter; a date, datetime
   or time as text in Frappe's form, `"2026-12-01"`, `"2026-12-01 10:30:00"`), defaults included, no
-  other keys, **or**
-  `payload_hash`, the `payload_fingerprint` from the protected call's 401 (64 lowercase hex digits),
-  echoed verbatim (prefer it; never compute it client-side). The two are mutually exclusive.
+  other keys, **or** `payload_hash`, the `payload_fingerprint` from the protected call's 401 (64
+  lowercase hex digits), echoed verbatim (prefer it; never compute it client-side). The two are
+  mutually exclusive.
 - **Success** `200`: `{"message": {"state_id": "…", "options": <RequestOptionsJSON>,
   "payload_fingerprint": "…", "methods": ["passkey"],
   "action_label": "Release payment", "parameter_summary": [{"label":"Payment","value":"PAY-1"}]}}`.
@@ -423,12 +423,11 @@ permit password sign-in or change a passkey-only switch without a passkey grant.
   cadence depends on both. Rate limit: 30 / 3600 s / user.
 - **`passkeys.passkey.record_enforcement`** (`event`) — records `"defer"` or `"incapable"` and
   returns `{"enforcement_state": …}`. For both endpoints an unknown event is `ValidationError`, and
-  an impersonated session is refused (`ImpersonatedSessionRefused`). A defer spends
-  at most one skip per user/session, atomically across tabs and workers, and across a cache
-  restart, while the server's
-  current verdict allows skips. Events from users who are exempt, not covered, or already have a
-  passkey leave enforcement state unchanged. Incapability alerts require the applicable Block + Notify
-  Admin policy. Rate limit: 30 / 3600 s / user.
+  an impersonated session is refused (`ImpersonatedSessionRefused`). A defer spends at most one skip
+  per user/session, atomically across tabs and workers, and across a cache restart, while the
+  server's current verdict allows skips. Events from users who are exempt, not covered, or already
+  have a passkey leave enforcement state unchanged. Incapability alerts require the applicable
+  Block + Notify Admin policy. Rate limit: 30 / 3600 s / user.
 - **`passkeys.passkey.get_app_translations`** (`GET`) — the app's i18n catalog: its shipped
   translations plus the site's Translation rows for the app's own strings (those in
   `passkeys/locale/main.pot`), for rendering the shipped copy on v15/v16 pages. Responses are

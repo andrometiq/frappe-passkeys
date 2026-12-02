@@ -431,8 +431,9 @@ await frappe.passkeys.call("myapp.api.release_payment", { payment_id, amount });
 const grant = await frappe.passkeys.confirm("myapp.release_payment", { payment_id, amount });
 ```
 
-With `confirm()`, send typed values as JSON the same way (see
-[the REST reference](rest-api.md#passkeysconfirmbegin_confirmation)); `call()` needs nothing, it
+With `confirm()`, send each bound value in its JSON form: a number for a numeric parameter, and a
+date, datetime or time as Frappe's text (`"2026-12-01 10:30:00"`); see
+[the REST reference](rest-api.md#passkeysconfirmbegin_confirmation). `call()` needs nothing: it
 echoes the server's fingerprint.
 
 Prefer `call()` for decorated third-party methods. Its initial 401 publishes the action policy to

@@ -18,12 +18,11 @@ This matters for every backup, restore, and deploy.
   credentials first, including disabled ones: a credential without its handle can no
   longer sign in without a password.
 - `Passkey Settings` — every knob.
-- Per-user prompt state, skip counters (with the sessions that spent each skip),
-  passkey-requirement exemptions and incapable-device notification markers (DefaultValue rows
-  under `__passkeys`). User renames
-  carry these values forward; merges retain each existing target value and otherwise
-  carry the source value. The old keys are removed. Merging a user who has passkeys into another
-  is refused, so a merge never hands one account's passkeys to another: delete the source user's
+- Per-user prompt state, skip counters (with the sessions that spent each skip), passkey-requirement
+  exemptions and incapable-device notification markers (DefaultValue rows under `__passkeys`). User
+  renames carry these values forward; merges retain each existing target value and otherwise carry
+  the source value. The old keys are removed. Merging a user who has passkeys into another is
+  refused, so a merge never hands one account's passkeys to another: delete the source user's
   passkeys first. The source's WebAuthn User Handle, which signs nobody in without them, is deleted
   by the merge; while it has Passkey-only sign-in on, the merge is refused: turn that off first.
 
@@ -226,17 +225,19 @@ Changes to **Passkey Settings** (who, when, old and new value) are in the form's
 
 Structured errors are in **Error Log**; filter its `method` (title) field for `passkeys:`. Rows
 logged by a refused request, Desk boot or a page render appear after up to 15 minutes, once the
-scheduler runs. A database deadlock while writing a passkey notice's Activity Log row or email, or
-a confirmation grant's audit row, is not passed over: the request fails as a whole, keeps nothing it
+scheduler runs. A database deadlock while writing a passkey notice's Activity Log row or email, or a
+confirmation grant's audit row, is not passed over: the request fails as a whole, keeps nothing it
 wrote, and is logged as a server error. A blocked user's Contact administrator report is sent again
-on their next try. A passkey's revocation is saved before its owner's sign-out runs, so an error in
-the sign-out never fails the request or stops other work that runs once the change is saved: it is
-logged with the owner's User as its reference (`passkeys: sign-out failed`,
-`passkeys: sign-out report failed` or `passkeys: sign-out warning failed`), and the sign-out is
-reported as incomplete as far as it can be. An error from other work after a session ended is logged
-as `passkeys: error after ending a session`; that session did end. Two errors go to
-`logs/passkeys.log` (the `passkeys` logger, at ERROR) instead of Error Log: a failed publication of
-a `@passkey_protected` action's policy to the cache, and an ended-session check that fails after the
+on their next try. A deadlock in the opt-in password sign-in notice is logged as
+`passkeys: sudo-window seed failed` instead, and the sign-in goes on. A passkey's revocation is
+saved before its owner's sign-out runs, so an error in the sign-out never fails the request or stops
+other work that runs once the change is saved: it is logged with the owner's User as its reference
+(`passkeys: sign-out failed`, `passkeys: sign-out report failed` or
+`passkeys: sign-out warning failed`), and the sign-out is reported as incomplete as far as it can
+be. An error from other work after a session ended is logged as
+`passkeys: error after ending a session`; that session did end. Two errors go to `logs/passkeys.log`
+(the `passkeys` logger, at ERROR) instead of Error Log: a failed publication of a
+`@passkey_protected` action's policy to the cache, and an ended-session check that fails after the
 response (it logs only the error's class). A check skipped because the cache is unreachable is a
 WARNING there, once per worker, and so is each request refused for an address outside the configured
 origins, and each registration whose verification raised an error that isn't the WebAuthn library's

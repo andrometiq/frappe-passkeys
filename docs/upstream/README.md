@@ -45,7 +45,8 @@ Any native proposal must preserve or deliberately supersede these app guarantees
 - Credential verification/counters, UV setup, registration/caps, passkey-only floors, and settings
   transitions are transactionally locked.
 - Uninstall export v2 is site-bound HMAC-SHA256, atomically written at mode `0600`; default import
-  requires empty tables and `allow_existing=True` is a reviewed merge.
+  requires empty tables and `allow_existing=True` is a reviewed merge; rows bind to the exported
+  account (`user_creation`), not the user name.
 - Android fingerprints are exact SHA-256 values; association responses cache for one hour.
 - Enrollment grace defer is recorded once per session in the database.
 - Installed-app dormancy requires exactly
