@@ -2,9 +2,9 @@
  "_meta": {
   "source": "https://github.com/passkeydeveloper/passkey-authenticator-aaguids (combined_aaguid.json)",
   "license": "MIT (upstream repository license)",
-  "upstream_ref": "cd4f847a6144acb2281e6b7bd98326e3bac3fdc7",
-  "upstream_date": "2026-11-15",
-  "entries": 417,
+  "upstream_ref": "cbe87dc633b8738b0af3d024055203d585e82071",
+  "upstream_date": "2026-12-02",
+  "entries": 419,
   "refresh": "see docs/aaguid-map.md"
  },
  "005b20e1-f146-4b87-8f3a-36848ff60ea6": "SECORA ID V2 by Infineon Pay Edition M",
@@ -57,6 +57,7 @@
  "22682ee5-4f0e-4c19-be3e-797d5770ebfe": "Precision InnaIT Key FIDO 2 Level 2 certified",
  "23195a52-62d9-40fa-8ee5-23b173f4fb52": "Hyper FIDO Pro NFC",
  "23315ad0-6aca-4ba1-952e-f044f1e36976": "Clife Key 2 NFC",
+ "23485084-2d0d-49e1-9b7d-b1a63cd8c891": "IDEMIA Cosmo FIDO R2 USB-C FIPS E",
  "234cd403-35a2-4cc2-8015-77ea280c77f5": "Feitian ePass FIDO2-NFC Series (CTAP2.1, CTAP2.0, U2F)",
  "23786452-f02d-4344-87ed-aaf703726881": "SafeNet eToken Fusion CC",
  "238ab2f5-b57f-4917-b3c6-3d3c6c0c350f": "FEITIAN FT-JCOS BioCard",
@@ -284,6 +285,7 @@
  "a1f52be5-dfab-4364-b51c-2bd496b14a56": "OCTATCO EzFinger2 FIDO2 AUTHENTICATOR",
  "a25342c0-3cdc-4414-8e46-f4807fca511c": "YubiKey 5 Series with NFC",
  "a3975549-b191-fd67-b8fb-017e2917fdb3": "Excelsecu eSecu FIDO2 NFC Security Key",
+ "a3b129e7-c506-4636-93af-f263c305f1dd": "KeltKey for Android, passkeys bound to the phone, with every key kept in its StrongBox security chip or trusted…",
  "a4a2d88e-9796-4356-9164-e2a5a8bd019c": "Avast Password Manager",
  "a4e9fc6d-4cbe-4758-b8ba-37598bb5bbaa": "Security Key NFC by Yubico",
  "a63ac290-c20f-4048-8e84-f1565222be28": "Codebook Password Manager FIDO2 passkey authenticator",
