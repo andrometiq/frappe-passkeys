@@ -74,7 +74,10 @@ def guard_reset_key_on_password_login(doc, method=None):
 	two-step sign-in starts it after the passkey (``reset_expired_password``)."""
 	if not doc.reset_password_key or not doc.has_value_changed("reset_password_key"):
 		return
-	if not (_is_core_login_request() or _is_guest_password_login(doc.name)) or install.dormant():
+	if (
+		not (_is_core_login_request() or _is_password_login_from_another_session(doc.name))
+		or install.dormant()
+	):
 		return
 	_refuse_password_login(get_password_login_restrictions(doc.name))
 
@@ -104,13 +107,16 @@ def _is_core_login_request() -> bool:
 	) == "/api/method/login"
 
 
-def _is_guest_password_login(user: str) -> bool:
-	"""A guest's request whose ``LoginManager`` holds ``user``, outside the app's passkey legs: another
-	endpoint running core's ``login()``. Forgot Password and sign-up leave it at Guest."""
-	session = getattr(frappe.local, "session", None)
+def _is_password_login_from_another_session(user: str) -> bool:
+	"""The request's ``LoginManager`` holds ``user`` though its session is not theirs, outside the
+	app's passkey legs: another endpoint running core's ``login()``, from a guest, someone else's
+	session or an API key (whose session stays Guest). The session is read from ``session_obj``,
+	which ``frappe.set_user`` leaves alone. Forgot Password, sign-up and resets from the User form
+	leave the login manager at the session's user."""
+	session = getattr(frappe.local, "session_obj", None)
 	login_manager = getattr(frappe.local, "login_manager", None)
 	return (
-		getattr(session, "user", None) == "Guest"
+		getattr(session, "user", None) != user
 		and getattr(login_manager, "user", None) == user
 		and not frappe.local.flags.get("passkey_login")
 	)

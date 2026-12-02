@@ -20,10 +20,11 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 import frappe
-from frappe.auth import CookieManager, LoginManager, get_cached_user_pass
+from frappe.auth import CookieManager, LoginManager, get_cached_user_pass, validate_auth
 from frappe.core.doctype.user.user import update_password as complete_password_reset
+from frappe.sessions import Session
 from frappe.utils import set_request
-from frappe.utils.password import check_password, update_password
+from frappe.utils.password import check_password, set_encrypted_password, update_password
 
 from passkeys import auth_hooks, passkey, session, state
 from passkeys.api import registration
@@ -69,13 +70,34 @@ def _login_emailing_the_reset_link(self):
 	raise AssertionError("no forced reset")
 
 
-def _guest_request(path, **form):
+def _guest_request(path, *, headers=None, **form):
 	frappe.set_user("Guest")  # before the form: it empties form_dict
-	set_request(method="POST", path=path)
+	set_request(method="POST", path=path, headers=headers)
 	frappe.local.cookie_manager = CookieManager()
 	frappe.local.request_ip = frappe.generate_hash(length=12)
 	frappe.local.form_dict = frappe._dict({key: value for key, value in form.items() if value is not None})
 	frappe.local.response = frappe._dict()
+
+
+def _resumed_request(path, *, headers=None, **form):
+	"""A request as core starts it: the session resumed from its cookie, then the
+	``Authorization`` header checked."""
+	_guest_request(path, headers=headers, **form)
+	frappe.local.login_manager = LoginManager()
+	validate_auth()
+
+
+def _session_cookie(user) -> dict:
+	"""The cookie of a session started for ``user`` as a sign-in starts one."""
+	_guest_request("/api/method/frappe.auth.get_logged_user")
+	return {"Cookie": f"sid={Session(user=user, user_type='System User').sid}"}
+
+
+def _api_key_header(user) -> dict:
+	api_key, api_secret = frappe.generate_hash(length=15), frappe.generate_hash(length=15)
+	frappe.db.set_value("User", user, "api_key", api_key)
+	set_encrypted_password("User", user, api_secret, "api_secret")
+	return {"Authorization": f"token {api_key}:{api_secret}"}
 
 
 def assert_no_reset_from_the_password(
@@ -1152,31 +1174,77 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 					)
 
 	def test_another_endpoint_running_core_login_starts_no_reset_for_a_passkey_holder(self):
-		"""Another app's guest sign-in endpoint that runs the request's ``LoginManager.login()``, given
-		only the password of a passkey holder whose password expired, is refused with the veto's
-		message: no reset key, link or email. Forgot Password for the same user still writes a key."""
-		from frappe.core.doctype.user import user as user_module
-
-		user = self._user()
+		"""Another app's sign-in endpoint that runs the request's ``LoginManager.login()``, given only the
+		password of a passkey holder whose password expired, is refused with the veto's message, from a
+		guest and from another user's session or API key: no reset key, link or email."""
+		user, other = self._user(), self._user()
 		self._enroll(user)
 		sendmail = self._expire_password(user)
+		callers = {
+			"guest": None,
+			"another user's session": _session_cookie(other),
+			"another user's API key": _api_key_header(other),
+		}
 		for core_login in (None, _login_returning_the_reset_link, _login_emailing_the_reset_link):
-			stand_in = patch.object(LoginManager, "login", core_login) if core_login else nullcontext()
-			with self.subTest(core_login.__name__ if core_login else "core login"), stand_in:
-				_guest_request("/api/method/myapp.api.sign_in", cmd="myapp.api.sign_in", usr=user, pwd=PWD)
-				frappe.local.login_manager = LoginManager()
-				with self.assertRaisesRegex(
-					frappe.AuthenticationError, "This account requires a passkey after the password."
-				):
-					frappe.local.login_manager.login()
-				self.assertNotIn("redirect_to", frappe.local.response)
-				self.assertFalse(frappe.db.get_value("User", user, "reset_password_key"))
-				sendmail.assert_not_called()
-		method = "frappe.core.doctype.user.user.reset_password"
-		_guest_request(f"/api/method/{method}", cmd=method, user=user)
-		frappe.local.login_manager = LoginManager()
-		user_module.reset_password(user=user)
-		self.assertTrue(frappe.db.get_value("User", user, "reset_password_key"))
+			name = core_login.__name__ if core_login else "core login"
+			for caller, headers in callers.items():
+				stand_in = patch.object(LoginManager, "login", core_login) if core_login else nullcontext()
+				with self.subTest(name, caller=caller), stand_in:
+					frappe.db.set_value("User", user, "reset_password_key", "")
+					sendmail.reset_mock()
+					_resumed_request(
+						"/api/method/myapp.api.sign_in",
+						headers=headers,
+						cmd="myapp.api.sign_in",
+						usr=user,
+						pwd=PWD,
+					)
+					with self.assertRaisesRegex(
+						frappe.AuthenticationError, "This account requires a passkey after the password."
+					):
+						frappe.local.login_manager.login()
+					self.assertNotIn("redirect_to", frappe.local.response)
+					self.assertFalse(frappe.db.get_value("User", user, "reset_password_key"))
+					sendmail.assert_not_called()
+
+	def test_a_reset_no_password_sign_in_starts_still_writes_its_key(self):
+		"""For a passkey holder: Forgot Password from a guest or the user's own session, a System
+		Manager's reset of that user or of their own account (by session or API key), and server code
+		in the user's request that resets their password as Administrator. Sign-up writes its new
+		user's key even were a passkey required of every user."""
+		from frappe.core.doctype.user import user as user_module
+
+		user, admin = self._user(), self._user()
+		frappe.get_doc("User", admin).add_roles("System Manager")
+		self._enroll(user)
+		self._enroll(admin, seed="admin")
+		self.addCleanup((sendmail := patch("frappe.sendmail")).stop)
+		sendmail.start()
+		cases = (
+			("Forgot Password, guest", None, user, False),
+			("Forgot Password, signed in", _session_cookie(user), user, False),
+			("System Manager resets another user", _session_cookie(admin), user, False),
+			("System Manager resets their own", _session_cookie(admin), admin, False),
+			("System Manager's API key, their own", _api_key_header(admin), admin, False),
+			("as Administrator in the user's request", _session_cookie(user), user, True),
+		)
+		for name, headers, target, as_administrator in cases:
+			with self.subTest(name):
+				frappe.db.set_value("User", target, "reset_password_key", "")
+				method = "frappe.core.doctype.user.user.reset_password"
+				_resumed_request(f"/api/method/{method}", headers=headers, cmd=method, user=target)
+				if as_administrator:
+					frappe.set_user("Administrator")
+				user_module.reset_password(user=target)
+				self.assertTrue(frappe.db.get_value("User", target, "reset_password_key"))
+		email = f"passkey-test-{frappe.generate_hash(length=8)}@example.com"
+		_resumed_request("/api/method/frappe.core.doctype.user.user.sign_up")
+		with (
+			patch.object(user_module, "is_signup_disabled", return_value=False),
+			patch.object(auth_hooks, "get_password_login_restrictions", return_value={"second_factor"}),
+		):
+			user_module.sign_up(email, "Passkey Test", "")
+		self.assertTrue(frappe.db.get_value("User", email, "reset_password_key"))
 
 	# ======================================================================
 	# a failed leg-2 passkey feeds core's LoginAttemptTracker
