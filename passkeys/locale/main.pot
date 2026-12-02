@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-12-02 11:10+0553\n"
-"PO-Revision-Date: 2026-12-02 11:10+0553\n"
+"POT-Creation-Date: 2026-12-02 11:30+0553\n"
+"PO-Revision-Date: 2026-12-02 11:30+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -542,7 +542,7 @@ msgstr ""
 msgid "Confirm it's you to continue."
 msgstr ""
 
-#: passkeys/session.py:599
+#: passkeys/session.py:611
 msgid "Confirm it's you to manage passkeys."
 msgstr ""
 

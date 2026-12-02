@@ -353,6 +353,10 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - "Remind me later" spends at most one skip per sign-in even after the cache restarts or evicts: the
   sessions that spent one are kept with the skip count in the database, not in the cache. A session
   that spent a skip just before the upgrade can spend one more.
+- A `@passkey_protected` method with a typed bound parameter now accepts its grant. A grant binds
+  each value as Frappe writes it in JSON, so a `float` parameter matches a whole number sent from
+  the browser (`250`), and a `date`, `datetime`, `time` or `Decimal` parameter no longer fails with
+  a server error.
 
 ### Documentation
 

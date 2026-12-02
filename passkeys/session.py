@@ -491,8 +491,20 @@ def require_management_sudo(user: str) -> None:
 
 
 def canonical_json(payload: dict) -> str:
-	"""Pinned server-only canonicalization. JS never computes a hash."""
-	return json.dumps(payload or {}, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+	"""Pinned server-only canonicalization over each value as Frappe writes it in JSON, a whole
+	number without ``.0``, so a sent value and the typed argument it becomes hash the same. JS never
+	computes a hash."""
+	from frappe.utils.response import json_handler
+
+	plain = json.loads(
+		json.dumps(payload or {}, sort_keys=True, default=json_handler), parse_float=_parse_number
+	)
+	return json.dumps(plain, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _parse_number(text: str) -> int | float:
+	number = float(text)
+	return int(number) if number.is_integer() else number
 
 
 def payload_hash(params: dict) -> str:

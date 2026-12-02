@@ -200,9 +200,12 @@ gesture.
 Tokens are returned once and stored
 only as SHA-256, so a cache snapshot yields nothing usable. The grant is consumed
 *before* the protected function runs (one gesture = one attempt), and the payload
-hash is always computed server-side with a pinned canonicalization — the client
-never computes a hash. A presented grant is consumed before checking its payload binding:
-a mismatched payload spends the token and cannot authorize the action through that grant.
+hash is always computed server-side with a pinned canonicalization over each value as Frappe
+writes it in JSON: a whole number is the same with or without `.0`, a `Decimal` binds as a JSON
+number (at float precision, about 15 significant digits), and a date, datetime or time as its text
+(`2026-12-01`, `2026-12-01 10:30:00`). The client never computes a hash. A presented grant is
+consumed before checking its payload binding: a mismatched payload spends the token and cannot
+authorize the action through that grant.
 A live sudo window can still authorize it when `allow_sudo_window=True`; otherwise, confirm again
 before retrying. The signature-validation refusals described above happen before consumption.
 The action↔challenge binding replaces the retired

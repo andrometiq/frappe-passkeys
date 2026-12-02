@@ -430,6 +430,10 @@ await frappe.passkeys.call("myapp.api.release_payment", { payment_id, amount });
 const grant = await frappe.passkeys.confirm("myapp.release_payment", { payment_id, amount });
 ```
 
+With `confirm()`, send typed values as JSON the same way (see
+[the REST reference](rest-api.md#passkeysconfirmbegin_confirmation)); `call()` needs nothing, it
+echoes the server's fingerprint.
+
 Prefer `call()` for decorated third-party methods. Its initial 401 publishes the action policy to
 site-scoped Redis, so the confirmation and password-fallback requests behave identically if they
 land on another worker. A direct `confirm()` is appropriate when the action policy is eagerly loaded

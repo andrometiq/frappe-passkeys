@@ -348,10 +348,11 @@ window that registration and removal check. Source:
 Mint UV-required assertion options bound to an action (+ optional payload).
 
 - **Args**: `action` (stable, globally unique action ID), and **either** `params`, the exact values
-  the grant binds: one key per `bind_params` name, valued as the protected method receives it
-  (defaults included, no other keys), **or** `payload_hash`, the `payload_fingerprint` from the
-  protected call's 401, echoed verbatim (prefer it; never compute it client-side). The two are
-  mutually exclusive.
+  the grant binds: one key per `bind_params` name, valued as the protected method receives it,
+  written as JSON (a number for a numeric parameter; a date, datetime or time as text in Frappe's
+  form, `"2026-12-01"`, `"2026-12-01 10:30:00"`), defaults included, no other keys, **or**
+  `payload_hash`, the `payload_fingerprint` from the protected call's 401, echoed verbatim (prefer
+  it; never compute it client-side). The two are mutually exclusive.
 - **Success** `200`: `{"message": {"state_id": "…", "options": <RequestOptionsJSON>,
   "payload_fingerprint": "…", "methods": ["passkey"],
   "action_label": "Release payment", "parameter_summary": [{"label":"Payment","value":"PAY-1"}]}}`.

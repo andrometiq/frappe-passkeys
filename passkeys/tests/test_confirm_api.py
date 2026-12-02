@@ -9,8 +9,10 @@ user+sid+action+payload bound, server-computed hash authority, UV-required), the
 public ``@passkey_protected`` decorator + 401 retry contract, and the
 ``reauth_password`` password-fallback reconciliation (improvisation 1)."""
 
+import datetime
 import hashlib
 import json
+from decimal import Decimal
 from unittest.mock import patch
 
 import frappe
@@ -46,6 +48,8 @@ from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_
 RP_ID = "example.com"
 ORIGIN = "https://example.com"
 PWD = "Secret_passw0rd_9x!"
+# As JSON sends them: the protected method types each one.
+TYPED_RAW_PARAMS = {"amount": 250, "day": "2026-12-01", "at": "2026-12-01 10:30:00", "price": 250.75}
 
 
 class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
@@ -757,6 +761,67 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		self.assertEqual(
 			frappe.local.response.get("payload_fingerprint"), session.payload_hash({"amount": 10})
 		)
+
+	def _typed_release(self):
+		"""A protected method with typed bound parameters, cast by hint as a whitelisted call is."""
+		from frappe.utils.typing_validations import validate_argument_types
+
+		def release(amount: float, day: datetime.date, at: datetime.datetime, price: Decimal):
+			return "released"
+
+		return validate_argument_types(
+			confirm.passkey_protected(action="myapp.typed", bind_params=["amount", "day", "at", "price"])(
+				release
+			)
+		)
+
+	def test_typed_bound_params_match_a_grant_from_raw_params(self):
+		user = self._user()
+		auth = self._enroll(user)
+		sign_in(user)
+		release = self._typed_release()
+		begun = self._begin("myapp.typed", params=TYPED_RAW_PARAMS)
+		token = self._verify(begun["state_id"], self._assert(auth, begun["options"]))["grant"]
+		self._request("/api/method/myapp.typed", grant_header=token)
+		self.assertEqual(release(**TYPED_RAW_PARAMS), "released")
+
+	def test_typed_bound_params_get_a_fingerprint_not_a_server_error(self):
+		user = self._user()
+		sign_in(user)
+		release = self._typed_release()
+		begun = self._begin("myapp.typed", params=TYPED_RAW_PARAMS)
+		self._request("/api/method/myapp.typed")
+		with self.assertRaises(PasskeyConfirmationRequired):
+			release(**TYPED_RAW_PARAMS)
+		self.assertEqual(frappe.local.response["payload_fingerprint"], begun["payload_fingerprint"])
+
+	def test_float_bound_param_matches_a_grant_for_a_whole_number(self):
+		from frappe.utils.typing_validations import validate_argument_types
+
+		user = self._user()
+		auth = self._enroll(user)
+		sign_in(user)
+
+		def release(amount: float):
+			return "released"
+
+		protected = validate_argument_types(
+			confirm.passkey_protected(action="myapp.float", bind_params=["amount"])(release)
+		)
+		begun = self._begin("myapp.float", params={"amount": 250})
+		token = self._verify(begun["state_id"], self._assert(auth, begun["options"]))["grant"]
+		self._request("/api/method/myapp.float", grant_header=token)
+		self.assertEqual(protected(amount=250), "released")
+
+	def test_canonical_form_pins_value_types(self):
+		whole = session.payload_hash({"a": 250})
+		self.assertEqual(session.payload_hash({"a": 250.0}), whole)
+		self.assertEqual(session.payload_hash({"a": Decimal("250")}), whole)
+		for other in ("250", 250.5, True, None):
+			with self.subTest(other=other):
+				self.assertNotEqual(session.payload_hash({"a": other}), whole)
+		with self.assertRaises(TypeError):
+			session.payload_hash({"a": {1: "x", "1": "y"}})
 
 	def test_binding_the_kwargs_parameter_binds_the_whole_mapping(self):
 		def pay(**kwargs):
