@@ -27,6 +27,14 @@ function installNavigator(value) {
 	Object.defineProperty(globalThis, "navigator", { configurable: true, enumerable: true, value, writable: true });
 }
 
+// Node 18 has no global CustomEvent (Node 19 added it); every browser does, and the bundle fires
+// `passkey:changed` with one after a passkey change.
+if (typeof globalThis.CustomEvent !== "function") {
+	globalThis.CustomEvent = class CustomEvent {
+		constructor(type, init) { this.type = type; this.detail = init && init.detail; }
+	};
+}
+
 // Swallow load-time timers (the bundle schedules onReady via setTimeout at boot).
 global.setTimeout = function () { return 0; };
 global.clearTimeout = function () {};
