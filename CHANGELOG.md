@@ -378,8 +378,7 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - `begin_confirmation` and `reauth_password` refuse an `action` longer than 140 characters and a
   payload fingerprint that is not the 64 lowercase hex digits the server issued, before storing
   anything; before, a value of any length was stored for up to three minutes. `@passkey_protected`
-  refuses a longer action when it decorates the method, with a `ValueError` that names the limit,
-  so the method can't be left with an action no confirmation accepts.
+  refuses a longer action when it decorates the method, with a `ValueError` that names the limit.
 
 ### Documentation
 
