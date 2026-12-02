@@ -472,8 +472,8 @@ def _password_reauth_allowed(user: str) -> bool:
 
 
 def _require_action(action) -> str:
-	action = (action or "").strip() if isinstance(action, str) else action
-	if not action or not isinstance(action, str):
+	action = action.strip() if isinstance(action, str) else ""
+	if not (action and action.isprintable()):
 		frappe.throw(_("A confirmation action is required."), frappe.ValidationError)
 	return action
 

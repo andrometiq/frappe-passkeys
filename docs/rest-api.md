@@ -364,8 +364,8 @@ Mint UV-required assertion options bound to an action (+ optional payload).
 	  subsequent begin/reauth request may land on another worker. Unknown action IDs fail closed and
 	  do not offer password fallback.
 - **Errors**: `CeremonyFailed` (401) when the site has no working RP ID or the page origin isn't
-  configured; `ValidationError` for an empty `action` or both `params` and `payload_hash`; `429`
-  past 30 / 300 s.
+  configured; `ValidationError` for an empty `action`, one that is not a single line of printable
+  text, or both `params` and `payload_hash`; `429` past 30 / 300 s.
 
 ### `passkeys.confirm.verify_confirmation`
 
@@ -392,8 +392,8 @@ fallback). Rate limit: **5 / 300 s / user**.
   and the answer is `{"message": {"seeded": true}}`.
 - **Errors**: `CeremonyFailed` (401) for a wrong password, the 15-minute lockout after 5 wrong
   passwords, password re-auth turned off for this account, or an action that needs a passkey;
-  the reason is in `_server_messages`. `ValidationError` for an `action` without
-  `payload_fingerprint`. `429` past 5 / 300 s.
+  the reason is in `_server_messages`. `ValidationError` for an `action` that is not a single line
+  of printable text, or an `action` without `payload_fingerprint`. `429` past 5 / 300 s.
 
 Confirmation offers passkeys only when the user has usable credentials. Password re-auth is
 refused under site-wide password disable only while a usable credential exists; a signed-in

@@ -431,6 +431,27 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			self._begin("myapp.pay", params={"a": 1}, payload_hash="deadbeef")
 
+	def test_confirmation_action_must_be_one_printable_line(self):
+		user = self._user(with_password=True)
+		self._enroll(user)
+		sign_in(user)
+		for action in (
+			"myapp.act\n2026-12-01 09:00:00,000 INFO passkeys passkey grant consumed: action=x user=y method=passkey",
+			"myapp.act\rx",
+			"myapp.act\x00",
+			"myapp.act\u2028x",
+			"myapp.act\x85x",
+			"myapp.act\u202ex",
+			"myapp.act\tx",
+		):
+			with self.subTest(action=action), self.assertRaises(frappe.ValidationError):
+				self._begin(action, params={"x": 1})
+		with self.assertRaises(frappe.ValidationError):
+			self._reauth(PWD, action="myapp.act\nx", payload_fingerprint="f")
+		self.assertIn("state_id", self._begin(" myapp.act ", params={"x": 1}))
+		contents = frappe.get_all("Activity Log", filters={"user": user}, pluck="content")
+		self.assertNotIn("passkeys:grant_issued", contents)
+
 	def test_confirmation_params_must_be_a_mapping(self):
 		user = self._user()
 		self._enroll(user)

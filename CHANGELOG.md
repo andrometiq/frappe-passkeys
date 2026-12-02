@@ -240,6 +240,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - The well-known documents (`assetlinks.json`, `apple-app-site-association`, `passkey-endpoints`)
   never carry a cookie, so a proxy that caches them can't hand one visitor's session cookie to
   another.
+- A confirmation `action` must be one line of printable text: `begin_confirmation` and
+  `reauth_password` refuse one with a line break, a tab or another non-printing character, so it
+  can't add lines to the `passkeys` audit log.
 
 ### Fixed
 
