@@ -3,6 +3,9 @@
 
 """Data patches listed in patches.txt."""
 
+from contextlib import contextmanager
+from unittest.mock import patch
+
 import frappe
 from frappe.utils import cint
 
@@ -16,6 +19,20 @@ from passkeys.patches.v15_0 import store_defaults_for_zero_limits as zero_limits
 from passkeys.tests.committed_state import SETTINGS_SCOPES, delete_fixture, restore_rows
 from passkeys.tests.compat import IntegrationTestCase, flush_settings_cache
 from passkeys.tests.factories import make_credential, make_user
+
+
+@contextmanager
+def past_the_write_cap():
+	"""Put the next write past the site's per-transaction cap, with the commit stubbed so the
+	test keeps its own rollback."""
+	frappe.db.auto_commit_on_many_writes = 0  # as a patch run leaves it
+	cap = frappe.db.transaction_writes
+	with (
+		patch.dict(frappe.local.conf, {"max_writes_per_transaction": cap}),
+		patch.object(frappe.db, "MAX_WRITES_PER_TRANSACTION", cap),
+		patch.object(frappe.db, "commit") as commit,
+	):
+		yield commit
 
 
 class TestRenameFirstEnrollmentSetting(IntegrationTestCase):
@@ -241,12 +258,15 @@ class TestCleanStoredTransports(IntegrationTestCase):
 			frappe.db.set_value("WebAuthn Credential", name, "transports", stored, update_modified=False)
 			names[stored] = name
 		modified = frappe.db.get_value("WebAuthn Credential", names['["usb"]'], "modified")
-		for _run in range(2):
-			transports_patch.execute()
-			for stored, expected in rows.items():
-				self.assertEqual(
-					frappe.db.get_value("WebAuthn Credential", names[stored], "transports"), expected
-				)
+		with past_the_write_cap() as commit:
+			for _run in range(2):
+				transports_patch.execute()
+				for stored, expected in rows.items():
+					self.assertEqual(
+						frappe.db.get_value("WebAuthn Credential", names[stored], "transports"), expected
+					)
+		self.assertTrue(commit.called)
+		self.assertFalse(frappe.db.auto_commit_on_many_writes)
 		self.assertEqual(frappe.db.get_value("WebAuthn Credential", names['["usb"]'], "modified"), modified)
 
 
@@ -260,10 +280,15 @@ class TestCleanStoredLabels(IntegrationTestCase):
 			frappe.db.set_value("WebAuthn Credential", name, "label", stored, update_modified=False)
 			names[stored] = name
 		modified = frappe.db.get_value("WebAuthn Credential", names["Laptop"], "modified")
-		for _run in range(2):
-			labels_patch.execute()
-			for stored, expected in rows.items():
-				self.assertEqual(frappe.db.get_value("WebAuthn Credential", names[stored], "label"), expected)
+		with past_the_write_cap() as commit:
+			for _run in range(2):
+				labels_patch.execute()
+				for stored, expected in rows.items():
+					self.assertEqual(
+						frappe.db.get_value("WebAuthn Credential", names[stored], "label"), expected
+					)
+		self.assertTrue(commit.called)
+		self.assertFalse(frappe.db.auto_commit_on_many_writes)
 		self.assertEqual(frappe.db.get_value("WebAuthn Credential", names["Laptop"], "modified"), modified)
 
 
@@ -288,12 +313,15 @@ class TestCleanStoredLastUsedIp(IntegrationTestCase):
 		modified = frappe.db.get_value(
 			"WebAuthn Credential", names["<img src=x onerror=alert(1)>"], "modified"
 		)
-		for _run in range(2):
-			last_used_ip_patch.execute()
-			for stored, expected in rows.items():
-				self.assertEqual(
-					frappe.db.get_value("WebAuthn Credential", names[stored], "last_used_ip"), expected
-				)
+		with past_the_write_cap() as commit:
+			for _run in range(2):
+				last_used_ip_patch.execute()
+				for stored, expected in rows.items():
+					self.assertEqual(
+						frappe.db.get_value("WebAuthn Credential", names[stored], "last_used_ip"), expected
+					)
+		self.assertTrue(commit.called)
+		self.assertFalse(frappe.db.auto_commit_on_many_writes)
 		self.assertEqual(
 			frappe.db.get_value("WebAuthn Credential", names["<img src=x onerror=alert(1)>"], "modified"),
 			modified,
