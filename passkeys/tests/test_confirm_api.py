@@ -457,8 +457,11 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		):
 			with self.subTest(action=action), self.assertRaises(frappe.ValidationError):
 				self._begin(action, params={"x": 1})
-		with self.assertRaises(frappe.ValidationError):
-			self._reauth(PWD, action="myapp.act\nx", payload_fingerprint="f")
+		forged = "myapp.act\nx"  # a policy that takes the password, so only the action check refuses
+		confirm.register_action(confirm.ActionPolicy(action=forged, allow_password_fallback=True))
+		self.addCleanup(confirm._ACTION_POLICIES.pop, forged, None)
+		with self.subTest(action=forged, path="reauth"), self.assertRaises(frappe.ValidationError):
+			self._reauth(PWD, action=forged, payload_fingerprint=session.payload_hash({"x": 1}))
 		self.assertIn("state_id", self._begin(" myapp.act ", params={"x": 1}))
 		contents = frappe.get_all("Activity Log", filters={"user": user}, pluck="content")
 		self.assertNotIn("passkeys:grant_issued", contents)
