@@ -86,7 +86,7 @@ def list_credentials():
 @frappe.whitelist(methods=["POST"])
 def rename_credential(name: str, label: str | None):
 	"""Rename the caller's own credential. Display-only, so no sudo gate;
-	the DocType label sanitizer is applied before the narrow column update."""
+	the label is saved like a Desk edit, so the passkey's history records it."""
 	refuse_if_core_native()
 	user = session.require_authed_user()
 	session.refuse_impersonated_session()
@@ -98,7 +98,7 @@ def rename_credential(name: str, label: str | None):
 	doc._sanitize_label()
 	if not doc.label:
 		frappe.throw(_("A passkey name cannot be empty."), frappe.ValidationError)
-	frappe.db.set_value(CREDENTIAL_DOCTYPE, doc.name, "label", doc.label, update_modified=True)
+	doc.save(ignore_permissions=True, ignore_version=False)
 	return {"name": doc.name, "label": doc.label}
 
 

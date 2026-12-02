@@ -335,6 +335,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - A passkey restored from Deleted Document, or added in Desk or through the REST API, now emails its
   owner and writes `passkeys:passkey_enabled` or `passkeys:passkey_added`, as a re-enable or a
   registration does.
+- Renaming a passkey on My Passkeys is now saved like a Desk edit: the passkey's history records it,
+  and Webhooks, Notifications and other apps' document events on WebAuthn Credential see it.
 
 ### Documentation
 

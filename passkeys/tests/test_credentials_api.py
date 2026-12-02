@@ -7,6 +7,7 @@ delete, the last-credential guard for passkey-only users, rename validation,
 and the passkey-grant-only ``set_passkey_only_login`` gate."""
 
 import hashlib
+import json
 from unittest.mock import patch
 
 import frappe
@@ -205,6 +206,19 @@ class CredentialManagementTest(PinnedSiteRp, IntegrationTestCase):
 			"WebAuthn Credential", cred.name, ["label", "flagged", "sign_count"], as_dict=True
 		)
 		self.assertEqual((values.label, values.flagged, values.sign_count), ("Renamed", 1, 9))
+
+	def test_rename_is_recorded_in_the_passkey_history(self):
+		user = self._user()
+		cred = make_credential(user, label="Old")
+		sign_in(user)
+		credentials.rename_credential(cred.name, "Work laptop")
+		versions = frappe.get_all(
+			"Version",
+			filters={"ref_doctype": "WebAuthn Credential", "docname": cred.name},
+			fields=["data", "owner"],
+		)
+		self.assertEqual([version.owner for version in versions], [user])
+		self.assertIn(["label", "Old", "Work laptop"], json.loads(versions[0].data)["changed"])
 
 	def test_rename_cross_user_is_uniform_not_found(self):
 		user_a, user_b = self._user(), self._user()

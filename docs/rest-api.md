@@ -297,7 +297,8 @@ The stored `passkey_only_login` flag is not a statement that its login veto curr
 
 ### `passkeys.api.credentials.rename_credential`
 
-Display-only; no sudo. Rate limit: **20 / 3600 s / user**.
+Display-only; no sudo. Rate limit: **20 / 3600 s / user**. Saved like a Desk edit: recorded in the
+passkey's version history.
 
 - **Args**: `name`, `label` (non-empty; cleaned as at registration).
 - **Success** `200`: `{"message": {"name": "…", "label": "…"}}`, with the label as stored.
