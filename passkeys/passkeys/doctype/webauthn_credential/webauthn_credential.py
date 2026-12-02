@@ -97,7 +97,10 @@ def _report_incomplete_sign_out(user: str, *, warn_in_reply: bool) -> None:
 	Managers, and a warning to the acting user."""
 	from passkeys import notifications
 
-	notifications.record_sign_out_incomplete(user)
+	try:
+		notifications.record_sign_out_incomplete(user)
+	except frappe.QueryDeadlockError:  # after the revocation committed: log it and still warn
+		frappe.log_error(title="passkeys: sign-out report failed", message=frappe.get_traceback())
 	try:
 		if "System Manager" in frappe.get_roles():
 			message = _(

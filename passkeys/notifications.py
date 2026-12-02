@@ -8,7 +8,7 @@ must not import ``webauthn``.
 The add/remove/flag email is the compensating control for registration hijack
 (``passkey_notify_on_change``); every change also writes an Activity Log row. Every
 sender is exception-hardened: a mail or log failure never breaks a ceremony, a delete
-or an admin save."""
+or an admin save, except a database deadlock (``log_failure``)."""
 
 from urllib.parse import urlsplit
 
@@ -159,8 +159,8 @@ def record_risk_event(event: str, user: str, detail: str | None = None) -> None:
 	``passkey_notify_password_fallback`` is on."""
 	try:
 		_activity_log(user, event, detail or event)
-	except Exception:
-		frappe.log_error(title="passkeys: risk-event audit failed")
+	except Exception as error:
+		log_failure(error, title="passkeys: risk-event audit failed")
 	try:
 		if event == RISK_FALLBACK_USED and cint(
 			frappe.db.get_single_value("Passkey Settings", "passkey_notify_password_fallback")
@@ -174,8 +174,8 @@ def record_risk_event(event: str, user: str, detail: str | None = None) -> None:
 					" your account security."
 				).format(_site_label()),
 			)
-	except Exception:
-		frappe.log_error(title="passkeys: risk-event email failed")
+	except Exception as error:
+		log_failure(error, title="passkeys: risk-event email failed")
 
 
 def record_enforcement_incapable(user: str, *, notify_admins: bool = True) -> None:
@@ -185,8 +185,8 @@ def record_enforcement_incapable(user: str, *, notify_admins: bool = True) -> No
 		_activity_log(
 			user, RISK_ENFORCE_INCAPABLE, f"Passkey enforcement: {user}'s device cannot create a passkey"
 		)
-	except Exception:
-		frappe.log_error(title="passkeys: enforcement-incapable audit failed")
+	except Exception as error:
+		log_failure(error, title="passkeys: enforcement-incapable audit failed")
 	if not notify_admins:
 		return
 	try:
@@ -205,8 +205,8 @@ def record_enforcement_incapable(user: str, *, notify_admins: bool = True) -> No
 				).format(user),
 			)
 			_mark_incapable_notified(user)  # only after a dispatch — a manager-less site retries
-	except Exception:
-		frappe.log_error(title="passkeys: enforcement-incapable email failed")
+	except Exception as error:
+		log_failure(error, title="passkeys: enforcement-incapable email failed")
 
 
 def record_sign_out_incomplete(user: str) -> None:
@@ -226,8 +226,17 @@ def record_sign_out_incomplete(user: str) -> None:
 					" still be signed in. Clear the site cache once it can be reached: see {2}."
 				).format(escape_html(user), _site_label(), sign_out_recovery_link()),
 			)
-	except Exception:
-		frappe.log_error(title="passkeys: sign-out-incomplete email failed")
+	except Exception as error:
+		log_failure(error, title="passkeys: sign-out-incomplete email failed")
+
+
+def log_failure(error: Exception, title: str) -> None:
+	"""Log a failed audit row or email and carry on, except a deadlock: the database has then rolled
+	back the whole transaction, so the request fails instead of answering as if its earlier writes
+	stood."""
+	if isinstance(error, frappe.QueryDeadlockError):
+		raise error
+	frappe.log_error(title=title)
 
 
 def sign_out_recovery_link() -> str:
@@ -266,13 +275,13 @@ def _safe(user: str, *, activity: tuple, subject: str, body: str) -> None:
 	independently exception-hardened."""
 	try:
 		_activity_log(user, activity[0], activity[1])
-	except Exception:
-		frappe.log_error(title="passkeys: change-notification audit failed")
+	except Exception as error:
+		log_failure(error, title="passkeys: change-notification audit failed")
 	try:
 		if cint(frappe.db.get_single_value("Passkey Settings", "passkey_notify_on_change")):
 			_send(user, subject, body)
-	except Exception:
-		frappe.log_error(title="passkeys: change-notification email failed")
+	except Exception as error:
+		log_failure(error, title="passkeys: change-notification email failed")
 
 
 def _send(user: str, subject: str, message: str) -> None:

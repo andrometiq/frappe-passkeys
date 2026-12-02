@@ -559,14 +559,14 @@ def consume_action_grant(
 
 def _audit_grant(event: str, action: str, user: str, method: str) -> None:
 	"""An Activity Log row plus a ``passkeys`` logger line per grant issue/consume — the
-	logger keeps independent evidence if the row insert fails or rolls back. Never raises
-	into a ceremony."""
-	try:
-		from passkeys import notifications
+	logger keeps independent evidence if the row insert fails or rolls back. Raises into the
+	ceremony only a database deadlock, which has already rolled the request back."""
+	from passkeys import notifications
 
+	try:
 		notifications._activity_log(user, f"grant_{event}", f"Passkey grant {event}: {action} ({method})")
-	except Exception:
-		frappe.log_error(title="passkeys: grant-audit log failed")
+	except Exception as error:
+		notifications.log_failure(error, title="passkeys: grant-audit log failed")
 	try:
 		frappe.logger("passkeys").info(f"passkey grant {event}: action={action} user={user} method={method}")
 	except Exception:

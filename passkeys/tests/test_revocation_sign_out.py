@@ -825,6 +825,37 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 				self.assertEqual({log.method for log in result.logs}, {"passkeys: sign-out failed"})
 				self._assert_completed_and_reported(action, cred, result, (signed_in,))
 
+	def test_a_deadlock_while_reporting_an_incomplete_sign_out_is_logged_and_still_warns(self):
+		"""The revocation has committed when its sign-out runs: a report the database rolled back
+		is logged, not raised out of the commit, and the acting user is still warned."""
+		real_audit = notifications._activity_log
+
+		def audit(user, operation, subject):
+			if operation == notifications.RISK_SIGN_OUT_INCOMPLETE:
+				raise frappe.QueryDeadlockError("Deadlock found when trying to get lock")
+			return real_audit(user, operation, subject)
+
+		for action in ("disable", "delete"):
+			with self.subTest(action=action):
+				cred = make_credential(self.owner)
+				self._sign_in_for_real(self.owner)
+				self._sign_in_for_real(self.actor)
+				with (
+					patch.object(
+						session, "_get_session_keys", side_effect=RuntimeError("database read failed")
+					),
+					patch.object(notifications, "_activity_log", audit),
+				):
+					result = self._revoke_and_collect(action, cred)
+				self.assertEqual(
+					{log.method for log in result.logs},
+					{"passkeys: sign-out failed", "passkeys: sign-out report failed"},
+				)
+				self.assertEqual((result.audit_rows, result.risk_events), (1, 0))
+				self.assertEqual([mail["recipients"] for mail in result.mails], [[self.owner]])
+				self.assertEqual(len(result.warnings), 1)
+				self.assertIn(f"some of {self.owner}'s sessions may still be signed in", result.warnings[0])
+
 	def test_a_failed_session_delete_leaves_none_of_its_writes_and_the_rest_still_runs(self):
 		"""As a lock wait timeout fails it (its earlier writes stay in the transaction) and as a
 		deadlock does (the whole transaction is rolled back): each failure is logged once."""

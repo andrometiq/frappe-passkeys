@@ -400,6 +400,24 @@ class EnforcementVerdictTest(PinnedSiteRp, IntegrationTestCase):
 		sign_in("Administrator")
 		self.assertTrue(activity_log_count({"user": user, "content": "passkeys:enforce_incapable_device"}))
 
+	def test_a_report_the_database_rolled_back_fails_instead_of_answering_as_recorded(self):
+		"""A deadlock on the advisory's mark has rolled back the report's audit row and email: the
+		request fails, so the client sends the report again, instead of answering with the state."""
+		arrange_settings(self, passkey_enforce_incapable="Block + Notify Admin")
+		user = self._user()
+		sign_in(user)
+		with (
+			patch.object(notifications, "_system_manager_emails", return_value=["mgr@example.com"]),
+			patch("frappe.sendmail"),
+			patch.object(
+				notifications, "_mark_incapable_notified", side_effect=frappe.QueryDeadlockError("deadlock")
+			),
+			patch("frappe.log_error") as log_error,
+			self.assertRaises(frappe.QueryDeadlockError),
+		):
+			passkey.record_enforcement("incapable")
+		log_error.assert_not_called()
+
 	def test_incapable_admin_advisory_is_deduped_within_the_window(self):
 		# A single incapable user must not flood admins: the client once-guard resets per
 		# browser session, so the server dedups the email to one per user per 24h — but the

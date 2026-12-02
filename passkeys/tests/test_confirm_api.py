@@ -18,7 +18,7 @@ import redis
 from frappe.auth import CookieManager
 from frappe.utils import set_request
 
-from passkeys import confirm, session, state
+from passkeys import confirm, notifications, session, state
 from passkeys.api import registration
 from passkeys.errors import (
 	BrowserSessionRequired,
@@ -266,6 +266,36 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		contents = set(frappe.get_all("Activity Log", filters={"user": user}, pluck="content"))
 		self.assertIn("passkeys:grant_issued", contents)
 		self.assertIn("passkeys:grant_consumed", contents)
+
+	def test_a_deadlock_on_the_grant_audit_row_fails_the_ceremony(self):
+		"""The database has rolled the request back: issuing or consuming a grant raises the
+		deadlock, so the confirmed action never runs on its own fresh transaction. Any other audit
+		failure is logged and the grant still works."""
+		user = self._user()
+		sign_in(user)
+		params = {"x": 1}
+
+		def mint():
+			return session.mint_action_grant(
+				user, "myapp.act", session.payload_hash(params), method="passkey"
+			)
+
+		def audit_fails(error):
+			return patch.object(notifications, "_activity_log", side_effect=error)
+
+		deadlock = frappe.QueryDeadlockError("Deadlock found when trying to get lock")
+		with patch("frappe.log_error") as log_error:
+			with audit_fails(deadlock), self.assertRaises(frappe.QueryDeadlockError):
+				mint()
+			self._attach_grant(mint())
+			with audit_fails(deadlock), self.assertRaises(frappe.QueryDeadlockError):
+				session.consume_action_grant(user, "myapp.act", params)
+			log_error.assert_not_called()
+
+			with audit_fails(RuntimeError("audit down")):
+				self._attach_grant(mint())
+				self.assertTrue(session.consume_action_grant(user, "myapp.act", params))
+			self.assertEqual(log_error.call_count, 2)
 
 	def test_the_store_holds_no_raw_session_id(self):
 		"""Reading the app's Redis keys (a SCAN, a backup, a monitoring tool) reveals no live

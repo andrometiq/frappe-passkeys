@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-12-02 10:34+0553\n"
-"PO-Revision-Date: 2026-12-02 10:34+0553\n"
+"POT-Creation-Date: 2026-12-02 11:08+0553\n"
+"PO-Revision-Date: 2026-12-02 11:08+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -37,7 +37,7 @@ msgstr ""
 msgid "(empty)"
 msgstr ""
 
-#: passkeys/notifications.py:318
+#: passkeys/notifications.py:327
 #, python-brace-format
 msgid "(from IP {0})"
 msgstr ""
@@ -452,12 +452,12 @@ msgstr ""
 msgid "Cannot uninstall passkeys: username/password login is disabled and no other login method (Social Login, LDAP, Login with Email Link) is enabled. Enable one in System Settings first."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:260
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:263
 #, python-brace-format
 msgid "Cannot {0} the only enabled passkey of {1}: Disable Username/Password Login is on in System Settings. Add another enabled passkey or turn off Disable Username/Password Login in System Settings, then retry."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:254
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:257
 #, python-brace-format
 msgid "Cannot {0} the only enabled passkey of {1}: passkey-only sign-in is on for that account, so this would lock them out. Turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 msgstr ""
@@ -1273,7 +1273,7 @@ msgstr ""
 msgid "One or more stock authentication settings could not be read."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:232
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:235
 #, python-brace-format
 msgid "Only Label and Enabled of a WebAuthn Credential can be changed, not {0}."
 msgstr ""
@@ -1985,7 +1985,7 @@ msgstr ""
 msgid "Some sessions may still be signed in after a passkey was revoked"
 msgstr ""
 
-#: passkeys/notifications.py:235
+#: passkeys/notifications.py:244
 msgid "Someone may be using the account right now"
 msgstr ""
 
@@ -2112,12 +2112,12 @@ msgstr ""
 msgid "The action couldn't be confirmed — please try again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:108
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:111
 #, python-brace-format
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Ask an administrator to clear the site cache: see {1}."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:104
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:107
 #, python-brace-format
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {1}."
 msgstr ""
@@ -2611,7 +2611,7 @@ msgstr ""
 msgid "You just signed in from another device. Add a passkey here to sign in directly next time."
 msgstr ""
 
-#: passkeys/notifications.py:322
+#: passkeys/notifications.py:331
 msgid "You may need to sign in again."
 msgstr ""
 
@@ -2795,7 +2795,7 @@ msgstr ""
 msgid "{0} has no supported export signature."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:163
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:166
 #, python-brace-format
 msgid "{0} is disabled and can't be used to sign in."
 msgstr ""

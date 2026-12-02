@@ -226,7 +226,11 @@ Changes to **Passkey Settings** (who, when, old and new value) are in the form's
 
 Structured errors are in **Error Log**; filter its `method` (title) field for `passkeys:`. Rows
 logged by a refused request, Desk boot or a page render appear after up to 15 minutes, once the
-scheduler runs. Two errors go to `logs/passkeys.log` (the `passkeys` logger, at ERROR) instead of
+scheduler runs. A database deadlock while writing a passkey notice's Activity Log row or email, or
+a confirmation grant's audit row, is not passed over: the request fails as a whole, keeps nothing it
+wrote, and is logged as a server error. A blocked user's Contact administrator report is sent again
+on their next try. After a passkey's revocation is saved, a deadlock in its incomplete sign-out
+report is logged as `passkeys: sign-out report failed` instead, and the warning still shows. Two errors go to `logs/passkeys.log` (the `passkeys` logger, at ERROR) instead of
 Error Log: a failed publication of a `@passkey_protected` action's policy to the cache, and an
 ended-session check that fails after the response (it logs only the error's class). A check skipped
 because the cache is unreachable is a WARNING there, once per worker, and so is each request refused

@@ -341,6 +341,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   and Webhooks, Notifications and other apps' document events on WebAuthn Credential see it.
 - On Frappe v16 and later, Sign out on a website page's required-passkey prompt signs you out; it
   showed Not Permitted and left you signed in.
+- When two users report at the same moment that their device can't create a passkey, neither report
+  is lost: one that the database had to roll back now fails, and the user's next try sends it, where
+  before it answered as sent with no Activity Log row and no email to the System Managers.
 
 ### Documentation
 

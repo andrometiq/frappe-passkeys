@@ -404,6 +404,31 @@ class NotificationTest(PinnedSiteRp, IntegrationTestCase):
 				self.assertEqual(frappe.local.message_log, before)
 				log_error.assert_called_with(title=f"passkeys: {kind} email failed")
 
+	def test_a_deadlock_while_writing_a_notice_fails_the_request_instead_of_being_logged(self):
+		"""The database has rolled the whole transaction back: the sender raises the deadlock
+		rather than logging it and returning as if the request's earlier writes stood."""
+		user = self._user()
+		senders = {
+			"risk event": lambda: notifications.record_risk_event(
+				notifications.RISK_FALLBACK_USED, user, "otp"
+			),
+			"enforcement incapable": lambda: notifications.record_enforcement_incapable(user),
+			"change notice": lambda: notifications.notify_credential_disabled(user, "Phone"),
+			"sign-out incomplete": lambda: notifications.record_sign_out_incomplete(user),
+		}
+		deadlock = frappe.QueryDeadlockError("Deadlock found when trying to get lock")
+		for failing in ("passkeys.notifications._activity_log", "frappe.sendmail"):
+			for kind, send in senders.items():
+				with self.subTest(kind, failing=failing):
+					with (
+						patch("frappe.utils.user.get_system_managers", return_value=["manager@example.com"]),
+						patch("frappe.log_error") as log_error,
+						patch(failing, side_effect=deadlock),
+						self.assertRaises(frappe.QueryDeadlockError),
+					):
+						send()
+					log_error.assert_not_called()
+
 	def test_enforcement_email_survives_audit_failure_and_excludes_reporter(self):
 		user = self._user()
 		with (
