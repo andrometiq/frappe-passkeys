@@ -22,10 +22,8 @@ from frappe.utils import cint, now_datetime
 from passkeys import auth_hooks, ceremony, policy, session, state
 from passkeys.errors import CeremonyExpired, CeremonyFailed, refuse_if_core_native
 
-# Per-action policy registry. A protected call also publishes its policy to the shared
-# cache before the 401, so the begin/reauth round-trip can land on another worker. The
-# security boundary stays the consumer, which re-derives the payload hash from the real
-# call and enforces the method binding.
+# A protected call publishes its policy to the shared cache before the 401, so begin/reauth can
+# land on another worker. The consumer, re-deriving the payload hash, stays the boundary.
 
 
 @dataclass(frozen=True)
@@ -121,8 +119,7 @@ def _read_shared_action_policy(action: str) -> ActionPolicy | None:
 		return None
 
 
-# Built-in actions, registered eagerly so the minter serves them before the consuming
-# endpoint module is imported.
+# Built-in actions, registered before their consuming endpoint module is imported.
 register_action(
 	ActionPolicy(
 		action=session.MANAGE_ACTION,  # the management surface
@@ -160,7 +157,8 @@ def passkey_protected(
 	    @passkey_protected(action="myapp.release_payment", bind_params=["payment_id"])
 	    def release_payment(payment_id): ...
 
-	* ``action`` — a stable, app-namespaced id; the grant, ceremony and dialog key on it.
+	* ``action`` — a stable, app-namespaced id of at most 140 characters; the grant, ceremony
+	  and dialog key on it.
 	* ``bind_params`` — the arguments the grant commits to (``sha256`` of their canonical
 	  JSON, docs/security.md): a grant for ``payment_id="PAY-1"`` cannot authorize
 	  ``"PAY-2"``. Omitted, the grant still binds action + session.
@@ -177,6 +175,8 @@ def passkey_protected(
 	wrapped function runs, so a failed action still spends the gesture. An impersonated
 	session is refused with ``ImpersonatedSessionRefused`` (403): it can never confirm as the
 	user."""
+	if not 0 < len(action) <= ACTION_MAX_LENGTH:
+		raise ValueError(f"action must be 1 to {ACTION_MAX_LENGTH} characters long")
 	bound_names = tuple(bind_params or ())
 	display_items = tuple((display_params or {}).items())
 	if any(name not in bound_names for name, _label in display_items):

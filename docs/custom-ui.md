@@ -413,16 +413,17 @@ passkey by default; set `allow_password_fallback=True` to also let a user confir
 `allow_sudo_window` defaults to false; set it true to let a live management sudo window satisfy the
 gate with no new gesture.
 
-`display_params` must be a subset of `bind_params`, and every `bind_params` name must be a parameter
-of the method (or reach its `**kwargs`) — decoration raises `ValueError` otherwise. A call that does
-not bind to the signature (missing or unexpected arguments), or whose bound name also arrives as a
-`**kwargs` key, is refused with `PasskeyConfirmationRequired` and no payload fingerprint, before any
-grant is consumed. Undeclared
-arguments are never returned to the client. The server emits `action_label` and `parameter_summary`, translating labels and rendering
-booleans/nulls as safe display values. The 401's top-level `parameter_summary` is an array
-of `{label, value}` rows (for example `[{label: "Amount", value: "250"}]`), passed to the
-controller as `parameterSummary`; render it as text, never HTML. These fields are presentation only: the grant remains bound
-to the canonical server-side payload fingerprint. Call the method with:
+`action` is at most 140 characters, `display_params` must be a subset of `bind_params`, and every
+`bind_params` name must be a parameter of the method (or reach its `**kwargs`) — decoration raises
+`ValueError` otherwise. A call that does not bind to the signature (missing or unexpected
+arguments), or whose bound name also arrives as a `**kwargs` key, is refused with
+`PasskeyConfirmationRequired` and no payload fingerprint, before any grant is consumed. Undeclared
+arguments are never returned to the client. The server emits `action_label` and `parameter_summary`,
+translating labels and rendering booleans/nulls as safe display values. The 401's top-level
+`parameter_summary` is an array of `{label, value}` rows (for example
+`[{label: "Amount", value: "250"}]`), passed to the controller as `parameterSummary`; render it as
+text, never HTML. These fields are presentation only: the grant remains bound to the canonical
+server-side payload fingerprint. Call the method with:
 
 ```js
 await frappe.passkeys.call("myapp.api.release_payment", { payment_id, amount });

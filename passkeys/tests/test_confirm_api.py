@@ -800,6 +800,16 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 				display_params={"secret": "Secret"},
 			)
 
+	def test_an_action_past_the_length_limit_is_refused_when_decorating(self):
+		longest = "myapp." + "a" * 134  # 140 characters
+		self.addCleanup(confirm._ACTION_POLICIES.pop, longest, None)
+		confirm.passkey_protected(action=longest)
+		for action in (longest + "a", ""):
+			with self.subTest(length=len(action)):
+				with self.assertRaisesRegex(ValueError, "1 to 140 characters"):
+					confirm.passkey_protected(action=action)
+				self.assertNotIn(action, confirm._ACTION_POLICIES)
+
 	def test_bind_params_must_name_function_parameters(self):
 		decorator = confirm.passkey_protected(action="myapp.misbound", bind_params=["payment_id"])
 		with self.assertRaisesRegex(ValueError, "payment_id"):

@@ -46,6 +46,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   `recalculate_enforcement_preview` and `get_enforcement_preview` are removed; `bench migrate` drops
   the job rows. Nothing to do unless a script called those endpoints: the form now counts in the
   request (`count_enforcement_draft`).
+- A `@passkey_protected` action is at most 140 characters: a longer one raises `ValueError` when its
+  module is imported. Shorten the action; a grant is bound to the new name.
 - `frappe.passkeys.manage.openManagerDialog()` is deprecated and logs a console warning; it goes in
   the next release that raises the middle number (see Deprecated).
 - A WebAuthn Credential save now changes only **Label** and **Enabled**. A script that changed
@@ -373,7 +375,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   any other malformed one, instead of failing with a server error.
 - `begin_confirmation` and `reauth_password` refuse an `action` longer than 140 characters and a
   payload fingerprint that is not the 64 lowercase hex digits the server issued, before storing
-  anything; before, a value of any length was stored for up to three minutes.
+  anything; before, a value of any length was stored for up to three minutes. `@passkey_protected`
+  refuses a longer action when it decorates the method, with a `ValueError` that names the limit,
+  so the method can't be left with an action no confirmation accepts.
 
 ### Documentation
 
