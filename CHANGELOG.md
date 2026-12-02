@@ -247,6 +247,11 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   strings. Before, it sent every Translation row of the request language, including other apps'
   custom labels. A site that relied on it to translate other text on the sign-in or portal pages
   sees that text in English.
+- A credential import gives a user's passkeys back only to the account they were exported from.
+  Before, it gave them to whichever account held the user name at import, such as a User deleted and
+  created again under that name, or another User renamed to it, while the app was uninstalled. The
+  export now records each user's account creation time; a file written before this release is
+  checked against its export time instead, which catches a re-created account but not a renamed one.
 
 ### Fixed
 

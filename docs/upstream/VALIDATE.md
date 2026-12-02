@@ -117,7 +117,8 @@ these checks, on top of the gates below.
 - [ ] Re-run the adoption patch to prove idempotency.
 - [ ] Test backup restore, rollback to app authority, and recovery from a failed mid-upgrade migration.
 - [ ] Verify export v2 HMAC/site binding, `0600` atomic output, empty-table default import, rejection
-      reporting, and an explicitly reviewed `allow_existing=True` merge.
+      reporting (rows bound to another account under an exported user name included), and an
+      explicitly reviewed `allow_existing=True` merge.
 
 ## 6. Native association and browser surfaces
 

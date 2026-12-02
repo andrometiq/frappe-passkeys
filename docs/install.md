@@ -251,10 +251,11 @@ passkeys:   from passkeys.install import import_credentials; import_credentials(
 `site_config.json` before enrolling production users.
 - **What it contains.** Public-key material and metadata — the credential
   public keys, signature counters, backup flags, labels, transports, AAGUID, and
-  the opaque user handles with each user's *Passkey-only sign-in* flag. **No server
-  secret exists in either table**, but labels, user references, and authenticator metadata may still
-  be sensitive. Protect and retain the file like the matching site backup; the matching
-  `encryption_key` is required to verify it.
+  the opaque user handles with each user's *Passkey-only sign-in* flag, and the account creation
+  time of each user it names, so a restore can tell that account from a later one under the same
+  name. **No server secret exists in either table**, but labels, user references, and
+  authenticator metadata may still be sensitive. Protect and retain the file like the matching
+  site backup; the matching `encryption_key` is required to verify it.
 
 **Restore (reinstall on the same site).** The export holds only the WebAuthn Credential and
 WebAuthn User Handle rows, and a passkey only works under the RP ID it was created for. Uninstall
@@ -289,9 +290,15 @@ Factor, turning on Login with Passkey here adds passwordless sign-in it never ha
 are not optional: rows restored under a different RP ID are stale and cannot authenticate there.
 A passkey-only handle cannot be restored unless it has a usable credential under the destination
 RP; the handle floor fails closed. If a row raises an error (for example the handle floor), the
-import restores nothing; fix the configuration and run it again. Rows of a missing or disabled user
-are listed under `rejected` while the other rows are restored, so check `credentials_rejected` and
-`handles_rejected`. Restoring the original RP/origins makes retained enabled rows usable again. Blank stored RP IDs remain stale; there is no backfill or RP rewrite. By default,
+import restores nothing; fix the configuration and run it again. Rows of a missing or disabled user,
+or of a user that is not the account the file was taken from (deleted and created again, or another
+account renamed to that name since), are listed under `rejected` while the other rows are restored,
+so check `credentials_rejected` and `handles_rejected`. A user restored from Deleted Document is the
+same account and gets its passkeys back. A user renamed since the export counts as missing and adds
+a passkey again after the restore. A file written before this release has no account times: for it,
+only an account created after the export is told apart, so check that no older account was renamed
+to a name in that file before importing it.
+Restoring the original RP/origins makes retained enabled rows usable again. Blank stored RP IDs remain stale; there is no backfill or RP rewrite. By default,
 `import_credentials` requires **both passkey tables to be empty**. This makes an
 accidental import into a live credential set fail before merging anything. `allow_existing=True` is
 an explicit, operator-reviewed merge mode, not an idempotency convenience: inspect handle ownership

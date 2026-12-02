@@ -22,7 +22,7 @@ from passkeys.tests.compat import (
 	arrange_settings,
 	flush_settings_cache,
 )
-from passkeys.tests.factories import make_credential, make_handle, make_user
+from passkeys.tests.factories import delete_test_user, make_credential, make_handle, make_user
 
 
 class TestFrappeVersionFloor(unittest.TestCase):
@@ -555,6 +555,72 @@ class TestCredentialExportImport(PinnedSiteRp, IntegrationTestCase):
 		self.assertEqual(summary["credentials_created"], 0)
 		self.assertGreaterEqual(summary["credentials_rejected"], 1)
 		self.assertFalse(frappe.db.exists("WebAuthn Credential", {"user": user}))
+
+	def _drop_rows(self, *users: str) -> None:
+		for user in users:
+			frappe.db.delete("WebAuthn Credential", {"user": user})
+			frappe.db.delete("WebAuthn User Handle", {"user": user})
+
+	def _assert_rejected_as_another_account(self, summary: dict, user: str) -> None:
+		self.assertGreaterEqual(summary["credentials_rejected"], 1)
+		self.assertGreaterEqual(summary["handles_rejected"], 1)
+		reasons = [line for line in summary["rejected"] if f"user={user!r}" in line]
+		self.assertTrue(reasons)
+		for line in reasons:
+			self.assertTrue(line.endswith("not the account the export was taken from"), line)
+		self.assertFalse(frappe.db.exists("WebAuthn Credential", {"user": user}))
+		self.assertFalse(frappe.db.exists("WebAuthn User Handle", {"user": user}))
+
+	def test_import_rejects_rows_of_a_user_created_again_after_the_export(self):
+		user = self._make_user()
+		make_credential(user)
+		make_handle(user)
+		path = install.export_credentials(self._export_path())
+		self._drop_rows(user)
+		delete_test_user(user)
+		make_user(self, email=user)  # same name, another account
+
+		summary = install.import_credentials(path, allow_existing=True)
+		self.assertEqual(summary["credentials_created"], 0)
+		self.assertEqual(summary["handles_created"], 0)
+		self._assert_rejected_as_another_account(summary, user)
+
+	def test_import_rejects_rows_of_an_older_account_renamed_to_the_exported_name(self):
+		user = self._make_user()
+		older = self._make_user()
+		make_credential(user)
+		make_handle(user)
+		path = install.export_credentials(self._export_path())
+		self._drop_rows(user)
+		delete_test_user(user)
+		frappe.rename_doc("User", older, user)
+
+		summary = install.import_credentials(path, allow_existing=True)
+		self.assertEqual(summary["credentials_created"], 0)
+		self.assertEqual(summary["handles_created"], 0)
+		self._assert_rejected_as_another_account(summary, user)
+
+	def test_an_import_of_a_file_without_account_times_checks_the_export_time(self):
+		"""A file written before the export recorded account times is checked against its own
+		export time: an account created after it is told apart, and the rest restore."""
+		kept = self._make_user()
+		user = self._make_user()
+		for owner in (kept, user):
+			make_credential(owner)
+			make_handle(owner)
+		path = install.export_credentials(self._export_path())
+		with open(path) as fh:
+			data = json.load(fh)
+		data.pop("user_creation", None)
+		self._dump(data, path)
+		self._drop_rows(kept, user)
+		delete_test_user(user)
+		make_user(self, email=user)
+
+		summary = install.import_credentials(path, allow_existing=True)
+		self.assertTrue(frappe.db.exists("WebAuthn Credential", {"user": kept}))
+		self.assertTrue(frappe.db.exists("WebAuthn User Handle", {"user": kept}))
+		self._assert_rejected_as_another_account(summary, user)
 
 	def test_import_rejects_user_handle_substitution(self):
 		# The victim already enrolled a passkey (live handle H1). A crafted export claims a

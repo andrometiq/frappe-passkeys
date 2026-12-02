@@ -16,7 +16,7 @@ import tempfile
 
 import frappe
 from frappe import _
-from frappe.utils import cint, now, now_datetime
+from frappe.utils import cint, get_datetime, now, now_datetime
 
 DEFAULTS_PARENT = "__passkeys"
 CORE_HANDOVER_CAPABILITY = "frappe-passkeys-app-handover-v1"
@@ -81,11 +81,6 @@ def before_uninstall():
 	_export_credentials_on_uninstall()
 	frappe.db.delete("DefaultValue", {"parent": DEFAULTS_PARENT})
 	_remove_user_form_section()
-
-
-# ---------------------------------------------------------------------------
-# Native-core handover
-# ---------------------------------------------------------------------------
 
 
 def core_module_present() -> bool:
@@ -165,9 +160,6 @@ def _block_uninstall_lockout():
 		)
 
 
-# ---------------------------------------------------------------------------
-# User-form "Passkeys" section
-# ---------------------------------------------------------------------------
 # Programmatic Custom Fields rather than a fixture, because a core-native site must
 # drop them. user_passkeys.js renders into the HTML field.
 
@@ -219,9 +211,6 @@ def _remove_user_form_section():
 		frappe.clear_cache(doctype="User")
 
 
-# ---------------------------------------------------------------------------
-# Credential export / import — uninstall is never destructive
-# ---------------------------------------------------------------------------
 # Restore steps: docs/install.md.
 
 
@@ -262,6 +251,15 @@ def export_credentials(path: str | None = None) -> str | None:
 		"exported_at": now(),
 		"site": frappe.local.site,
 		"counts": {"credentials": len(credentials), "user_handles": len(handles)},
+		"user_creation": {
+			user: str(creation)
+			for user, creation in frappe.get_all(
+				"User",
+				filters={"name": ("in", list({row.user for row in credentials + handles}))},
+				fields=["name", "creation"],
+				as_list=True,
+			)
+		},
 		"credentials": credentials,
 		"user_handles": handles,
 	}
@@ -289,10 +287,10 @@ def import_credentials(path: str, *, allow_existing: bool = False) -> dict:
 	The destination must hold no passkey rows unless ``allow_existing=True`` (an
 	operator-reviewed merge: identical rows are skipped, conflicting ones rejected).
 	Console-only, but a crafted file must not bind a key to an account of its choosing,
-	so a row is rejected when its user is missing or disabled, or when the user's handle
-	disagrees with the site (or belongs to another user); every row for such a user is
-	rejected. Credentials go in before handles so a passkey-only handle finds its
-	enabled credential."""
+	so a row is rejected when its user is missing, disabled or not the account the file was
+	taken from, or when the user's handle disagrees with the site (or belongs to another
+	user); every row for such a user is rejected. Credentials go in before handles so a
+	passkey-only handle finds its enabled credential."""
 	with open(path, encoding="utf-8") as fh:  # nosemgrep: frappe-security-file-traversal
 		data = json.load(fh)
 	_validate_export(data, path)
@@ -323,9 +321,6 @@ def import_credentials(path: str, *, allow_existing: bool = False) -> dict:
 		summary[f"{kind}_rejected"] += 1
 		summary["rejected"].append(f"{kind}: user={user!r}: {reason}")
 
-	def _user_enabled(user) -> bool:
-		return bool(user) and bool(frappe.db.get_value("User", user, "enabled"))
-
 	# A handle that differs from the user's live one, or that belongs to another user,
 	# is a substitution attempt.
 	export_handle = {row.get("user"): row.get("handle") for row in handle_rows}
@@ -340,15 +335,26 @@ def import_credentials(path: str, *, allow_existing: bool = False) -> dict:
 		if other and other != user:
 			mismatched_users.add(user)
 
+	def _user_problem(user):
+		account = user and frappe.db.get_value("User", user, ["enabled", "creation"], as_dict=True)
+		if not (account and account.enabled):
+			return "no such enabled User"
+		stamps = data.get("user_creation")  # absent from a file written before it was added
+		if (
+			stamps.get(user) != str(account.creation)
+			if stamps is not None
+			else account.creation > get_datetime(data["exported_at"])
+		):
+			return "not the account the export was taken from"
+		if user in mismatched_users:
+			return "user handle mismatch"
+
 	frappe.db.savepoint(IMPORT_SAVEPOINT)
 	try:
 		for row in credential_rows:
 			user = row.get("user")
-			if not _user_enabled(user):
-				_reject("credentials", user, "no such enabled User")
-				continue
-			if user in mismatched_users:
-				_reject("credentials", user, "user handle mismatch")
+			if problem := _user_problem(user):
+				_reject("credentials", user, problem)
 				continue
 			if user not in handle_users and not frappe.db.exists("WebAuthn User Handle", {"user": user}):
 				_reject("credentials", user, "no matching WebAuthn User Handle")
@@ -367,11 +373,8 @@ def import_credentials(path: str, *, allow_existing: bool = False) -> dict:
 
 		for row in handle_rows:
 			user = row.get("user")
-			if not _user_enabled(user):
-				_reject("handles", user, "no such enabled User")
-				continue
-			if user in mismatched_users:
-				_reject("handles", user, "user handle mismatch")
+			if problem := _user_problem(user):
+				_reject("handles", user, problem)
 				continue
 			existing_name = frappe.db.get_value("WebAuthn User Handle", {"user": user}, "name")
 			if existing_name:
