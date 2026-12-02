@@ -325,6 +325,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - Portal pages now publish `frappe.ui.passkey.confirm` and `.call`, as Custom UI documents.
 - Passkey Settings no longer says an empty "Selected roles" list applies to nobody while "Always
   require a passkey from System Managers" is on; System Managers are still required.
+- Deleting a User who has passkeys with the User form's Delete All linked documents no longer fails
+  or removes one passkey per try without a record: revoking a passkey now ends its owner's sessions
+  once the change is saved, not part-way through it.
 
 ### Documentation
 

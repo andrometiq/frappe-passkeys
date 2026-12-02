@@ -121,9 +121,12 @@ def delete_credential(name: str):
 	session.require_management_sudo(user)
 	doc = _own_credential(user, name)
 	_guard_last_credential(user, doc)
-	frappe.delete_doc(CREDENTIAL_DOCTYPE, doc.name, ignore_permissions=True)
-	# the out-of-band "passkey removed" notification + Activity Log row are owned by
-	# notifications.py, fired off this delete via the WebAuthn Credential after_delete hook.
+	frappe.delete_doc(
+		CREDENTIAL_DOCTYPE, doc.name, ignore_permissions=True, flags={"passkeys_warn_in_reply": True}
+	)
+	# The after_delete hook sends the notice and queues the sign-out; committing here runs it in this
+	# request, so a warning that it could not finish rides in this reply.
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit
 	return {"deleted": name}
 
 

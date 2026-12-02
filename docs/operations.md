@@ -163,16 +163,16 @@ credential revoked after the backup was taken returns with the backup and may wo
   [account recovery](recovery.md#a-user-lost-their-passkey) for the correct order; the
   site-wide case requires its own recovery path.
 
-  **Disabling or deleting a passkey signs its owner out.** When it is someone else's, the app
-  ends every session of the owner (all of them, not 100 at a time), and the change email tells
-  them they may need to sign in again; your own session stays. When it is
+  **Disabling or deleting a passkey signs its owner out.** When it is someone else's, once the
+  change is saved the app ends every session of the owner (all of them, not 100 at a time), and
+  the change email tells them they may need to sign in again; your own session stays. When it is
   your own, every other session of yours ends and the one you are using in the browser stays, so a
   lost device's session ends too (a bulk action, an API token or the console has no such session,
   so all of yours end). A session ended this way stays ended: its browser has to sign in again.
   If the sign-out can't be completed (for example, the site cache can't be reached at that
   moment), the passkey is still revoked, but some of the owner's sessions may still be signed in:
-  the app records a `passkeys:sign_out_incomplete` risk event, emails the System Managers, and a
-  save in the Desk form shows a warning. Clear the site cache once it is reachable. If a session
+  the app records a `passkeys:sign_out_incomplete` risk event, emails the System Managers, and
+  Desk shows the acting user a warning. Clear the site cache once it is reachable. If a session
   couldn't be ended (Error Log `passkeys: ending a session failed`, `passkeys: sign-out failed` or
   `passkeys: sign-out stopped at its round limit`), clearing the cache doesn't end it: untick **Enabled** on the owner's **User** record and save, as
   below.

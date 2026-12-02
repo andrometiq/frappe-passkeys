@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-11-30 03:01+0553\n"
-"PO-Revision-Date: 2026-11-30 03:01+0553\n"
+"POT-Creation-Date: 2026-12-02 08:37+0553\n"
+"PO-Revision-Date: 2026-12-02 08:37+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -183,7 +183,7 @@ msgstr ""
 msgid "Add a passkey and skip the password next time — sign in with your fingerprint, face, or screen lock instead."
 msgstr ""
 
-#: passkeys/api/credentials.py:245
+#: passkeys/api/credentials.py:248
 msgid "Add a passkey before turning on passkey-only sign-in."
 msgstr ""
 
@@ -403,11 +403,11 @@ msgstr ""
 msgid "Cancel sign-in"
 msgstr ""
 
-#: passkeys/auth_hooks.py:249
+#: passkeys/auth_hooks.py:255
 msgid "Cannot disable Two Factor Authentication: it is the structural backstop for Passkey as Second Factor. The final login veto remains fail-closed, but the required defence-in-depth floor would be lost. Disable 'Passkey as Second Factor' in Passkey Settings first."
 msgstr ""
 
-#: passkeys/auth_hooks.py:234
+#: passkeys/auth_hooks.py:240
 msgid "Cannot disable username/password login while Passkey as Second Factor is the only passkey mode: enrolled users would have no way to sign in. Enable Login with Passkey or turn off Passkey as Second Factor in Passkey Settings first."
 msgstr ""
 
@@ -452,12 +452,12 @@ msgstr ""
 msgid "Cannot uninstall passkeys: username/password login is disabled and no other login method (Social Login, LDAP, Login with Email Link) is enabled. Enable one in System Settings first."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:185
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:236
 #, python-brace-format
 msgid "Cannot {0} the only enabled passkey of {1}: Disable Username/Password Login is on in System Settings. Add another enabled passkey or turn off Disable Username/Password Login in System Settings, then retry."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:179
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:230
 #, python-brace-format
 msgid "Cannot {0} the only enabled passkey of {1}: passkey-only sign-in is on for that account, so this would lock them out. Turn off Passkey-only sign-in on their User record (Passkeys section), or on their WebAuthn User Handle, then retry."
 msgstr ""
@@ -542,7 +542,7 @@ msgstr ""
 msgid "Confirm it's you to continue."
 msgstr ""
 
-#: passkeys/session.py:586
+#: passkeys/session.py:599
 msgid "Confirm it's you to manage passkeys."
 msgstr ""
 
@@ -796,7 +796,7 @@ msgstr ""
 msgid "Email people when a passkey is added, removed, disabled or flagged on their account, so they can spot one they didn't add. Keep this on unless the site can't send email."
 msgstr ""
 
-#: passkeys/api/credentials.py:198
+#: passkeys/api/credentials.py:201
 msgid "Enable a passkey login mode before turning on passkey-only sign-in."
 msgstr ""
 
@@ -1206,7 +1206,7 @@ msgstr ""
 msgid "Not now"
 msgstr ""
 
-#: passkeys/session.py:413
+#: passkeys/session.py:426
 msgid "Not permitted."
 msgstr ""
 
@@ -1246,7 +1246,7 @@ msgid "OTP fallback is enabled for passkey second factor."
 msgstr ""
 
 #. Option for the 'Everyone else' (Select) field in DocType 'Passkey Settings'
-#: passkeys/api/credentials.py:189 passkeys/confirm.py:290
+#: passkeys/api/credentials.py:192 passkeys/confirm.py:290
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json:201
 msgid "Off"
 msgstr ""
@@ -1257,7 +1257,7 @@ msgstr ""
 msgid "Off: the sign-in goes through and the passkey is flagged for review. On: the sign-in is refused. A sign-in counter that goes backwards can mean a passkey was copied."
 msgstr ""
 
-#: passkeys/api/credentials.py:189 passkeys/confirm.py:290
+#: passkeys/api/credentials.py:192 passkeys/confirm.py:290
 msgid "On"
 msgstr ""
 
@@ -1273,7 +1273,7 @@ msgstr ""
 msgid "One or more stock authentication settings could not be read."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:158
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:209
 #, python-brace-format
 msgid "Only Label and Enabled of a WebAuthn Credential can be changed, not {0}."
 msgstr ""
@@ -1421,7 +1421,7 @@ msgstr ""
 msgid "Passkey flagged: {0} ({1})"
 msgstr ""
 
-#: passkeys/session.py:385 passkeys/session.py:415
+#: passkeys/session.py:398 passkeys/session.py:428
 msgid "Passkey management requires a signed-in browser session."
 msgstr ""
 
@@ -1429,7 +1429,7 @@ msgstr ""
 msgid "Passkey management stays authorized for this long after a sign-in or re-auth."
 msgstr ""
 
-#: passkeys/api/credentials.py:237
+#: passkeys/api/credentials.py:240
 msgid "Passkey not found."
 msgstr ""
 
@@ -1656,7 +1656,7 @@ msgstr ""
 msgid "Passkeys aren't supported on this device. Use a verification code to finish signing in."
 msgstr ""
 
-#: passkeys/session.py:435
+#: passkeys/session.py:448
 msgid "Passkeys can't be changed or used while impersonating a user."
 msgstr ""
 
@@ -1705,7 +1705,7 @@ msgstr ""
 msgid "Password sign-in is enabled."
 msgstr ""
 
-#: passkeys/auth_hooks.py:131
+#: passkeys/auth_hooks.py:137
 msgid "Password sign-in is not allowed for this account. Sign in using the site's login page."
 msgstr ""
 
@@ -2112,12 +2112,12 @@ msgstr ""
 msgid "The action couldn't be confirmed — please try again."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:230
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:105
 #, python-brace-format
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Ask an administrator to clear the site cache: see {1}."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:226
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:101
 #, python-brace-format
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {1}."
 msgstr ""
@@ -2178,7 +2178,7 @@ msgstr ""
 msgid "This action requires a passkey — a password can't confirm it."
 msgstr ""
 
-#: passkeys/confirm.py:429 passkeys/session.py:442
+#: passkeys/confirm.py:429 passkeys/session.py:455
 msgid "This action requires a signed-in browser session."
 msgstr ""
 
@@ -2214,11 +2214,11 @@ msgstr ""
 msgid "This is the required core floor behind the app's final-login veto."
 msgstr ""
 
-#: passkeys/api/credentials.py:152
+#: passkeys/api/credentials.py:155
 msgid "This is your only passkey and Disable Username/Password Login is on in System Settings — add another enabled passkey or turn off Disable Username/Password Login in System Settings before removing it."
 msgstr ""
 
-#: passkeys/api/credentials.py:147
+#: passkeys/api/credentials.py:150
 msgid "This is your only passkey and passkey-only sign-in is on for your account — add another passkey (or turn off passkey-only sign-in) before removing it."
 msgstr ""
 
@@ -2330,7 +2330,7 @@ msgstr ""
 msgid "Turn off 'Login with email link' in System Settings."
 msgstr ""
 
-#: passkeys/api/credentials.py:188
+#: passkeys/api/credentials.py:191
 #: passkeys/public/js/passkey_desk.bundle.js:164
 #: passkeys/public/js/passkey_portal.bundle.js:291
 msgid "Turn off passkey-only sign-in"
@@ -2357,7 +2357,7 @@ msgstr ""
 msgid "Turn on 'Login with Passkey' or 'Passkey as Second Factor' above to start."
 msgstr ""
 
-#: passkeys/api/credentials.py:186
+#: passkeys/api/credentials.py:189
 msgid "Turn on passkey-only sign-in"
 msgstr ""
 
@@ -2365,7 +2365,7 @@ msgstr ""
 msgid "Turning off change notifications removes the main safeguard against a hijacked session silently adding a passkey."
 msgstr ""
 
-#: passkeys/api/credentials.py:210
+#: passkeys/api/credentials.py:213
 msgid "Turning on passkey-only sign-in needs at least two passkeys that work on this site, so a lost device never locks you out."
 msgstr ""
 
@@ -2791,7 +2791,7 @@ msgstr ""
 msgid "{0} has no supported export signature."
 msgstr ""
 
-#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:89
+#: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:140
 #, python-brace-format
 msgid "{0} is disabled and can't be used to sign in."
 msgstr ""

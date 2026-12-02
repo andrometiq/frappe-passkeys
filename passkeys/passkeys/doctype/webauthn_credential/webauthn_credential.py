@@ -2,6 +2,7 @@
 # License: MIT. See LICENSE
 
 import base64
+import functools
 import re
 
 import frappe
@@ -64,6 +65,53 @@ def as_inserted(row: dict) -> dict:
 	}
 
 
+def sign_out_revoked_owner(name: str, user: str, *, by_owner: bool, warn_in_reply: bool) -> None:
+	"""End the owner's sessions for good once passkey ``name``'s revocation commits
+	(session.end_sessions): all of them when someone else revoked it (the actor's sessions belong
+	to another user and stay), all but the current one when the owner did, so a lost device's
+	session ends too. It reads after the commit, so a sign-in that committed before it is listed
+	and any later one reads the revoked row and fails. Nothing happens when the passkey is enabled
+	again: its revocation was rolled back. A sign-out that could not end and mark every session is
+	reported, the warning in the reply with ``warn_in_reply`` and over the socket otherwise.
+	Frappe runs it after a commit, ahead of the rest of that commit's queue, so it catches what
+	fails in it and commits its own writes."""
+	if cint(frappe.db.get_value("WebAuthn Credential", name, "enabled")):
+		return
+	message_count = len(frappe.local.message_log)
+	try:
+		is_complete = end_sessions(user, keep_current=by_owner)
+	except Exception:
+		del frappe.local.message_log[message_count:]  # Frappe would show it instead of the warning
+		frappe.log_error(title="passkeys: sign-out failed", message=frappe.get_traceback())
+		is_complete = False
+	if not is_complete:
+		_report_incomplete_sign_out(user, warn_in_reply=warn_in_reply)
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit
+
+
+def _report_incomplete_sign_out(user: str, *, warn_in_reply: bool) -> None:
+	"""A sign-out that could not end and mark every session: a risk event, an email to the System
+	Managers, and a warning to the acting user."""
+	from passkeys import notifications
+
+	notifications.record_sign_out_incomplete(user)
+	try:
+		if "System Manager" in frappe.get_roles():
+			message = _(
+				"The passkey no longer works, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {1}."
+			)
+		else:
+			message = _(
+				"The passkey no longer works, but some of {0}'s sessions may still be signed in. Ask an administrator to clear the site cache: see {1}."
+			)
+		link = notifications.sign_out_recovery_link()
+		frappe.msgprint(
+			message.format(escape_html(user), link), indicator="orange", realtime=not warn_in_reply
+		)
+	except Exception:
+		frappe.log_error(title="passkeys: sign-out warning failed", message=frappe.get_traceback())
+
+
 class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 	def validate(self):
 		super().validate()
@@ -79,23 +127,22 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 			self._guard_last_login_method("disable")
 
 	def on_update(self):
-		# A disable (preferred to a delete, for forensics) ends the owner's sessions, then tells
-		# the owner. Fires after the write persisted. A re-enable is told too.
+		# A disable (preferred to a delete, for forensics) tells the owner and signs them out once
+		# it commits. A re-enable is told too.
 		if self._is_enabling():
 			from passkeys import notifications
 
 			notifications.notify_credential_enabled(self.user, self.label or self.name)
 		if self._is_disabling():
-			self._notify(removed=False, is_signed_out=self._sign_out_owner())
-			self._report_incomplete_sign_out()
-			if not self.flags.passkeys_sign_out_incomplete:
-				frappe.msgprint(
-					_("{0} is disabled and can't be used to sign in.").format(
-						escape_html(self.label or self.name)
-					),
-					alert=True,
-					indicator="green",
-				)
+			self._notify(removed=False)
+			self._queue_sign_out()
+			frappe.msgprint(
+				_("{0} is disabled and can't be used to sign in.").format(
+					escape_html(self.label or self.name)
+				),
+				alert=True,
+				indicator="green",
+			)
 
 	def on_trash(self):
 		super().on_trash()
@@ -118,8 +165,8 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 
 	def after_delete(self):
 		# Single source for the endpoint delete and a form delete.
-		self._notify(removed=True, is_signed_out=self._sign_out_owner())
-		self._report_incomplete_sign_out()
+		self._notify(removed=True)
+		self._queue_sign_out()
 
 	def _is_disabling(self) -> bool:
 		"""True iff this save flips ``enabled`` 1→0 (disable direction)."""
@@ -193,56 +240,30 @@ class WebAuthnCredential(ReadOnlyWhileImpersonated, Document):
 				frappe.ValidationError,
 			)
 
-	def _sign_out_owner(self) -> bool:
-		"""End the owner's sessions for good (session.end_sessions): all of them when someone
-		else revoked this passkey (the actor's sessions belong to another user and stay), all but
-		the current one when the owner did, so a lost device's session ends too. The stale-passkey
-		bulk removal is left out: a stale passkey cannot sign in here, and the commits would
-		release the RP lock that removal holds. Returns whether the owner was signed out
-		everywhere; flags a sign-out that could not end and mark every session. A failure past the
-		commit is logged and flagged instead of raised, so the emails and audit rows still go."""
+	def _queue_sign_out(self):
+		"""Sign the owner out once this revocation commits (:func:`sign_out_revoked_owner`). Not
+		on Remove stale passkeys: a stale passkey cannot sign in here."""
 		if self.flags.passkeys_remove_stale:
-			return False
-		by_owner = self._is_by_owner()
-		# A fresh snapshot: a sign-in that committed while this request waited on the row lock
-		# is listed too; any later one reads the revoked row and fails.
-		frappe.db.commit()  # nosemgrep: frappe-manual-commit
-		message_count = len(frappe.local.message_log)
-		try:
-			is_complete = end_sessions(self.user, keep_current=by_owner)
-		except Exception:
-			del frappe.local.message_log[message_count:]  # Frappe would show it instead of the warning
-			frappe.log_error(title="passkeys: sign-out failed", message=frappe.get_traceback())
-			is_complete = False
-		self.flags.passkeys_sign_out_incomplete = not is_complete
-		return not by_owner
-
-	def _report_incomplete_sign_out(self):
-		"""A sign-out that could not end and mark every session: a risk event, an email to the System
-		Managers, and a warning to the acting user."""
-		if not self.flags.passkeys_sign_out_incomplete:
 			return
-		from passkeys import notifications
-
-		notifications.record_sign_out_incomplete(self.user)
-		if "System Manager" in frappe.get_roles():
-			message = _(
-				"The passkey no longer works, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {1}."
+		frappe.db.after_commit.add(
+			functools.partial(
+				sign_out_revoked_owner,
+				self.name,
+				self.user,
+				by_owner=self._is_by_owner(),
+				warn_in_reply=bool(self.flags.passkeys_warn_in_reply),
 			)
-		else:
-			message = _(
-				"The passkey no longer works, but some of {0}'s sessions may still be signed in. Ask an administrator to clear the site cache: see {1}."
-			)
-		link = notifications.sign_out_recovery_link()
-		frappe.msgprint(message.format(escape_html(self.user), link), indicator="orange")
+		)
 
 	def _is_by_owner(self) -> bool:
 		return frappe.session.user == self.user
 
-	def _notify(self, *, removed: bool, is_signed_out: bool):
+	def _notify(self, *, removed: bool):
 		from passkeys import notifications
 
 		label = self.label or self.name
+		# someone else revoked it, so the queued sign-out ends every session of the owner
+		is_signed_out = not (self.flags.passkeys_remove_stale or self._is_by_owner())
 		if removed:
 			notifications.notify_credential_removed(
 				self.user, label, by_owner=self._is_by_owner(), is_signed_out=is_signed_out

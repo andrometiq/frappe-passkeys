@@ -39,10 +39,11 @@ FULL_SUDO_METHODS = ("password", "passkey", "reauth")
 GRANT_HEADER = "X-Passkey-Grant"
 
 # Ending a user's sessions: rounds before it stops, pauses between marking tries while the cache
-# can't be reached, and the cache read chunk.
+# can't be reached, the cache read chunk, and the savepoint each session's end rolls back to.
 MAX_SIGN_OUT_ROUNDS = 20
 MARKING_PAUSES = (0.1, 0.3)
 CACHE_READ_CHUNK = 500
+SESSION_END_SAVEPOINT = "passkeys_session_end"
 
 # The form of a session id core issues (frappe.generate_hash).
 ISSUED_SESSION_ID = re.compile("[0-9a-f]{56}")
@@ -113,8 +114,9 @@ def end_sessions(user: str, *, keep_current: bool) -> bool:
 	ended even when a mark can't be written. Returns False (logged) when a session could not be
 	marked or some are left when it stops (a session that fails to end, or the round limit), True
 	otherwise. A session that fails to end isn't tried again: each try can take the database's
-	whole lock wait. Commits as it goes, and rolls back a failed delete's writes, so call it only
-	after the caller's own writes are committed."""
+	whole lock wait. Commits as it goes, so call it only after the caller's own writes are
+	committed. A failed delete's writes are rolled back to a savepoint, so the work queued for after
+	the caller's commit stays."""
 	kept_key = get_stored_session_id(frappe.session.sid) if keep_current else None
 	is_complete, previous_keys, skipped_keys = True, None, {kept_key}
 	for round_number in range(MAX_SIGN_OUT_ROUNDS):
@@ -191,13 +193,14 @@ def _delete_sessions(user: str, listed_keys: set, cached_by_key: dict) -> set:
 	failed_keys = set()
 	for key in listed_keys:
 		message_count = len(frappe.local.message_log)
+		frappe.db.savepoint(SESSION_END_SAVEPOINT)
 		try:
 			if by_stored_id:
 				delete_session(user=user, reason="Force Logged out by the user", sid_hash=key)
 			else:
 				delete_session(key, user=user, reason="Force Logged out by the user")
 		except Exception:
-			frappe.db.rollback()  # a lock wait timeout leaves the delete's earlier writes in
+			_roll_back_failed_delete()
 			del frappe.local.message_log[message_count:]
 			frappe.log_error(title="passkeys: ending a session failed", message=frappe.get_traceback())
 			frappe.db.commit()  # the log stays even if a later delete rolls back
@@ -205,6 +208,16 @@ def _delete_sessions(user: str, listed_keys: set, cached_by_key: dict) -> set:
 	for key in cached_by_key:
 		drop_cached_session(key)
 	return failed_keys
+
+
+def _roll_back_failed_delete() -> None:
+	"""Drop a failed delete's writes (a lock wait timeout leaves its earlier ones in) back to its
+	savepoint. A deadlock has already rolled the whole transaction back, savepoint included: then
+	roll back in full."""
+	try:
+		frappe.db.rollback(save_point=SESSION_END_SAVEPOINT)
+	except frappe.db.OperationalError:
+		frappe.db.rollback()
 
 
 def _get_cached_sessions(user: str, skipped_keys: set) -> dict[str, dict]:

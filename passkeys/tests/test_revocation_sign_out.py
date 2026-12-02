@@ -99,6 +99,7 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 		doc.enabled = 0
 		with patch.object(frappe.local, "message_log", []):
 			doc.save(ignore_permissions=True)
+			frappe.db.commit()
 			self._assert_nothing_reported(frappe.local.message_log)
 		self.assertEqual((self._sessions(self.owner), self._sessions(self.actor)), (0, 1))
 		self.assertEqual(frappe.session.user, self.actor)
@@ -114,6 +115,7 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 		self._two_owner_sessions_then_actor()
 		with patch.object(frappe.local, "message_log", []):
 			frappe.delete_doc("WebAuthn Credential", cred.name, ignore_permissions=True)
+			frappe.db.commit()
 			self._assert_nothing_reported(frappe.local.message_log)
 		self.assertEqual((self._sessions(self.owner), self._sessions(self.actor)), (0, 1))
 		self.assertEqual(frappe.session.user, self.actor)
@@ -124,6 +126,87 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 			" password manager still lists it, delete it there too. If you didn't expect this, contact"
 			" your administrator.",
 		)
+
+	def _commit_fixtures(self) -> None:
+		"""Commit the users, passkeys and sessions made so far, so a full rollback in the test keeps
+		them; their sessions are deleted again after the test."""
+		users = [self.owner, self.actor]
+		self.addCleanup(frappe.db.commit)
+		self.addCleanup(frappe.db.delete, "Sessions", {"user": ["in", users]})
+		frappe.db.commit()
+
+	def test_a_revocation_inside_a_callers_savepoint_leaves_it_whole(self):
+		"""Rolled back with the caller's whole transaction or only to its savepoint: the passkey is as
+		it was, nothing is recorded, and the owner keeps every session."""
+		events = ("passkey_removed", "passkey_disabled", notifications.RISK_SIGN_OUT_INCOMPLETE)
+		for action, rollback in itertools.product(("disable", "delete"), ("whole", "savepoint")):
+			with self.subTest(action=action, rollback=rollback):
+				cred = make_credential(self.owner)
+				self._sign_in_for_real(self.owner)
+				self._sign_in_for_real(self.actor)
+				self._commit_fixtures()
+				sessions = self._sessions(self.owner)
+				frappe.db.savepoint("caller")
+				self._revoke(action, cred)
+				if rollback == "whole":
+					frappe.db.release_savepoint("caller")
+					frappe.db.rollback()
+				else:
+					frappe.db.rollback(save_point="caller")
+				frappe.db.commit()  # runs whatever is still queued for after it
+				self.assertEqual(frappe.db.get_value(cred.doctype, cred.name, "enabled"), 1)
+				deleted = {"deleted_doctype": cred.doctype, "deleted_name": cred.name}
+				self.assertFalse(frappe.db.exists("Deleted Document", deleted))
+				for event in events:
+					self.assertEqual(
+						activity_log_count({"user": self.owner, "content": f"passkeys:{event}"}), 0
+					)
+				self.assertEqual(self._sessions(self.owner), sessions)
+
+	def test_the_owner_is_signed_out_once_the_revocation_commits(self):
+		for action in ("disable", "delete"):
+			with self.subTest(action=action):
+				cred = make_credential(self.owner)
+				self._sign_in_for_real(self.owner)
+				self._sign_in_for_real(self.actor)
+				actor_sessions = self._sessions(self.actor)
+				self._revoke(action, cred)
+				self.assertEqual(self._sessions(self.owner), 1)
+				frappe.db.commit()
+				self.assertEqual(
+					(self._sessions(self.owner), self._sessions(self.actor)), (0, actor_sessions)
+				)
+
+	def test_a_failed_session_delete_keeps_the_rest_of_the_commits_queue(self):
+		"""Its writes are rolled back to a savepoint, not with the whole transaction, so another
+		owner's sign-out and other work queued for after the same commit still run."""
+		second_owner = self._user()
+		creds = [make_credential(owner) for owner in (self.owner, second_owner)]
+		for owner in (self.owner, second_owner, self.owner, second_owner):
+			self._sign_in_for_real(owner)
+		self._sign_in_for_real(self.actor)
+		real_delete = frappe.sessions.delete_session
+		failed, ran, partial = [], [], f"partial write {frappe.generate_hash()}"
+		self.addCleanup(frappe.db.commit)
+		self.addCleanup(frappe.db.delete, "ToDo", {"description": partial})
+
+		@functools.wraps(real_delete)
+		def fail_the_first_owners_first(sid=None, user=None, reason="Session Expired", **kwargs):
+			if user != self.owner or failed:
+				return real_delete(sid, user, reason, **kwargs)
+			failed.append(kwargs.get("sid_hash") or sid)
+			frappe.get_doc({"doctype": "ToDo", "description": partial}).insert(ignore_permissions=True)
+			raise RuntimeError("Lock wait timeout exceeded")  # its earlier writes stay in
+
+		with patch("frappe.sessions.delete_session", fail_the_first_owners_first), patch("frappe.log_error"):
+			for cred in creds:
+				self._revoke("disable", cred)
+			frappe.db.after_commit.add(lambda: ran.append(True))
+			frappe.db.commit()
+		self.assertEqual(set(self._session_ids(self.owner)), set(failed))
+		self.assertEqual(self._sessions(second_owner), 0)
+		self.assertEqual(ran, [True])
+		self.assertFalse(frappe.db.exists("ToDo", {"description": partial}))
 
 	def _sign_in_on_another_connection(self, user: str) -> None:
 		"""A sign-in committed by another request, as a login holding the credential lock does
@@ -180,12 +263,8 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 				self._sign_in_for_real(self.owner)  # the lost device
 				self._sign_in_for_real(self.owner)  # the device in hand
 				current = self._current_session_id()
-				if action == "disable":
-					doc = frappe.get_doc("WebAuthn Credential", cred.name)
-					doc.enabled = 0
-					doc.save(ignore_permissions=True)
-				else:
-					frappe.delete_doc("WebAuthn Credential", cred.name, ignore_permissions=True)
+				self._revoke(action, cred)
+				frappe.db.commit()
 				self.assertEqual(self._session_ids(self.owner), [current])
 				self.assertEqual(frappe.session.user, self.owner)
 		self.assertEqual(
@@ -236,6 +315,7 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 				self.sent.clear()
 				with patch.object(frappe.local, "message_log", []):
 					self._revoke(action, cred)
+					frappe.db.commit()
 					self._assert_nothing_reported(frappe.local.message_log)
 				self.assertEqual(self._sessions(self.owner), 0)
 				self.assertTrue(self._is_ended(first) and self._is_ended(second))
@@ -276,6 +356,7 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 				second = frappe.session.sid
 				self._sign_in_for_real(self.actor)
 				self._revoke(action, cred)
+				frappe.db.commit()
 				self.assertEqual(self._sessions(self.owner), 0)
 				for sid in (first, second):
 					self.assertFalse(self._is_cached(sid))
@@ -465,6 +546,7 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 		self._sign_in_for_real(self.owner)  # the device in hand
 		current = frappe.session.sid
 		frappe.delete_doc("WebAuthn Credential", cred.name, ignore_permissions=True)
+		frappe.db.commit()
 		self._next_request(current)
 		refuse_ended_session()
 		self.assertEqual(frappe.session.user, self.owner)
@@ -517,7 +599,8 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 	def test_a_revocation_the_cache_cannot_mark_still_completes_and_is_reported(self):
 		"""Tried three times; the sessions end, the owner is emailed, the save or delete runs to the
 		end, a risk event is recorded, the System Managers are emailed, and the acting user is told
-		to clear the site cache, or to ask an administrator to when they can't."""
+		over the socket to clear the site cache, or to ask an administrator to when they can't. The
+		reply to a disable still says the passkey is disabled."""
 		down = redis.exceptions.ConnectionError("cache down")
 		records = {
 			"disable": lambda cred: ("Version", {"ref_doctype": cred.doctype, "docname": cred.name}),
@@ -547,6 +630,7 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 					patch.object(session.time, "sleep") as sleep,
 					patch.object(frappe.local, "message_log", []),
 					patch("frappe.utils.user.get_system_managers", return_value=["manager@example.com"]),
+					patch("frappe.publish_realtime") as publish,
 				):
 					if action == "disable":  # tests skip version history unless asked
 						doc = frappe.get_doc("WebAuthn Credential", cred.name)
@@ -554,7 +638,11 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 						doc.save(ignore_permissions=True, ignore_version=False)
 					else:
 						self._revoke(action, cred)
-					warnings = [message.message for message in frappe.local.message_log]
+					frappe.db.commit()
+					replies = [message.message for message in frappe.local.message_log]
+					warnings = self._socket_warnings(publish)
+				disabled = ["Test Passkey is disabled and can't be used to sign in."]
+				self.assertEqual(replies, disabled if action == "disable" else [])
 				self.assertEqual(mark.call_count, 3)
 				self.assertEqual([call.args for call in sleep.call_args_list], [(0.1,), (0.3,)])
 				self.assertEqual(self._sessions(self.owner), 0)
@@ -601,9 +689,18 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 		self.addCleanup(setattr, frappe.conf, "developer_mode", frappe.conf.get("developer_mode"))
 		frappe.conf.developer_mode = 1
 
+	@staticmethod
+	def _socket_warnings(publish) -> list[str]:
+		"""The messages sent to the acting user over the socket, as Desk shows them."""
+		return [
+			sent.kwargs["message"]["message"]
+			for sent in publish.call_args_list
+			if sent.kwargs.get("event") == "msgprint"
+		]
+
 	def _revoke_and_collect(self, action: str, cred) -> frappe._dict:
-		"""Revoke as the Desk form does, version history on: what it showed, mailed, logged and
-		recorded."""
+		"""Revoke as the Desk form does, version history on, and commit: what it showed, mailed,
+		logged and recorded."""
 		risk = {"user": self.owner, "content": f"passkeys:{notifications.RISK_SIGN_OUT_INCOMPLETE}"}
 		operation = {"disable": "passkey_disabled", "delete": "passkey_removed"}[action]
 		audit = {"user": self.owner, "content": f"passkeys:{operation}"}
@@ -612,6 +709,7 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 		with (
 			patch.object(frappe.local, "message_log", []),
 			patch("frappe.utils.user.get_system_managers", return_value=["manager@example.com"]),
+			patch("frappe.publish_realtime") as publish,
 		):
 			if action == "disable":  # tests skip version history unless asked
 				doc = frappe.get_doc("WebAuthn Credential", cred.name)
@@ -619,7 +717,8 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 				doc.save(ignore_permissions=True, ignore_version=False)
 			else:
 				frappe.delete_doc("WebAuthn Credential", cred.name, ignore_permissions=True)
-			warnings = [message.message for message in frappe.local.message_log]
+			frappe.db.commit()
+			warnings = self._socket_warnings(publish)
 		logs = frappe.get_all(
 			"Error Log",
 			filters={"name": ["not in", list(before) or [""]]},
@@ -1055,6 +1154,7 @@ class RevocationSignOutTest(PinnedSiteRp, IntegrationTestCase):
 		self._sign_in_for_real(self.actor)
 		with patch("frappe.sessions.get_expiry_period", return_value="00:01:00"):  # shortened since
 			frappe.delete_doc("WebAuthn Credential", cred.name, ignore_permissions=True)
+			frappe.db.commit()
 		marks = {frappe.safe_decode(field): int(until) for field, until in self._ended_marks().items()}
 		until = marks[state.sid_hash(stored_id)]
 		expected = time.time() + own_expiry + state.ENDED_SESSION_MARGIN
