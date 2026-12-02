@@ -375,7 +375,8 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   float (`1e-400`, `Infinity`) is refused as malformed.
 - A credential, a confirmation parameter (sent to `begin_confirmation` or bound by
   `@passkey_protected`) or an enforcement draft nested too deeply to parse or encode is refused like
-  any other malformed one, instead of failing with a server error.
+  any other malformed one, instead of failing with a server error. So is a confirmation parameter
+  holding a lone surrogate or a value with no JSON form (an `Enum`).
 - `begin_confirmation` and `reauth_password` refuse an `action` longer than 140 characters and a
   payload fingerprint that is not the 64 lowercase hex digits the server issued, before storing
   anything; before, a value of any length was stored for up to three minutes. `@passkey_protected`

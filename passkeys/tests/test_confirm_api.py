@@ -10,6 +10,7 @@ public ``@passkey_protected`` decorator + 401 retry contract, and the
 ``reauth_password`` password-fallback reconciliation (improvisation 1)."""
 
 import datetime
+import enum
 import hashlib
 import json
 from decimal import Decimal
@@ -519,6 +520,8 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 			("decoded scalar", 1),
 			("encoded, nested too deeply to parse", make_too_deep_json()),
 			("decoded, nested too deeply to hash", make_too_deep_mapping()),
+			("encoded, a lone surrogate", '{"a": "\\ud800"}'),
+			("decoded, a lone surrogate", {"a": "\ud800"}),
 		):
 			with self.subTest(label=label):
 				with self.assertRaises(frappe.ValidationError):
@@ -685,19 +688,24 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		)
 		self.assertEqual(frappe.local.response.get("action"), "myapp.ship")
 
-	def test_a_bound_parameter_nested_too_deeply_to_hash_is_refused(self):
+	def test_a_bound_parameter_that_cannot_be_hashed_is_refused(self):
 		user = self._user()
 		self._enroll(user)
 		sign_in(user)
 
-		@confirm.passkey_protected(action="myapp.deep", bind_params=["data"])
-		def deep(data=None):
+		@confirm.passkey_protected(action="myapp.unhashable", bind_params=["data"])
+		def unhashable(data=None):
 			self.fail("A parameter that cannot be hashed must not run the action")
 
-		self._request("/api/method/myapp.deep")
-		with self.assertRaises(frappe.ValidationError):
-			deep(data=make_too_deep_mapping())
-		self.assertIsNone(frappe.local.response.get("payload_fingerprint"))
+		for label, data in (
+			("nested too deeply", make_too_deep_mapping()),
+			("an Enum", enum.Enum("Mode", ["FAST"]).FAST),
+		):
+			with self.subTest(label=label):
+				self._request("/api/method/myapp.unhashable")
+				with self.assertRaises(frappe.ValidationError):
+					unhashable(data=data)
+				self.assertIsNone(frappe.local.response.get("payload_fingerprint"))
 
 	def test_browser_session_refusal_matches_the_surface(self):
 		user = self._user()
@@ -898,7 +906,7 @@ class ConfirmationTest(WebAuthnAssertMixin, IntegrationTestCase):
 		for other in ("250", 250.5, True, None):
 			with self.subTest(other=other):
 				self.assertNotEqual(session.payload_hash({"a": other}), whole)
-		with self.assertRaises(TypeError):
+		with self.assertRaises(frappe.ValidationError):
 			session.payload_hash({"a": {1: "x", "1": "y"}})
 
 	def test_a_decimal_binds_its_exact_value(self):

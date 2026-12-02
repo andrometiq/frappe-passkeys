@@ -408,7 +408,8 @@ def release_payment(payment_id, amount):
 
 Only the arguments named in `bind_params` are bound to the grant: a named parameter binds its value
 (defaults applied), naming the `*args` / `**kwargs` parameter binds the whole tuple / mapping, and any
-other name binds that `**kwargs` key only when the call passes it. A protected action requires a
+other name binds that `**kwargs` key only when the call passes it. A bound parameter hinted `bytes`,
+`set` or an `Enum` is not supported. A protected action requires a
 passkey by default; set `allow_password_fallback=True` to also let a user confirm with their password.
 `allow_sudo_window` defaults to false; set it true to let a live management sudo window satisfy the
 gate with no new gesture.

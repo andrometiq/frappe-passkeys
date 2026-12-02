@@ -541,13 +541,12 @@ def _parse_number(text: str) -> int | float:
 
 
 def payload_hash(params: dict) -> str:
-	"""``sha256`` of :func:`canonical_json`; a payload nested too deeply to encode, or holding a
-	``Decimal`` no JSON number equals, is refused as malformed."""
+	"""``sha256`` of :func:`canonical_json`; a payload it can't encode (nested too deeply, a value
+	with no JSON form, a lone surrogate, a ``Decimal`` no JSON number equals) is refused as malformed."""
 	try:
-		text = canonical_json(params)
-	except (RecursionError, ValueError):
+		return hashlib.sha256(canonical_json(params).encode("utf-8")).hexdigest()
+	except (RecursionError, TypeError, ValueError):  # ValueError covers UnicodeEncodeError
 		frappe.throw(_("Confirmation parameters must be an object."), frappe.ValidationError)
-	return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def require_payload_hash(value) -> str:
