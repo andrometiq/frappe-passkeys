@@ -30,13 +30,14 @@ class NudgeStateConcurrencyTest(IntegrationTestCase):
 		delete_fixture("User", self.user, force=1, ignore_permissions=True, delete_permanently=True)
 		frappe.db.commit()
 
-	def _race(self, *writers):
+	def _race(self, *writers, snapshot_isolation=False):
 		"""Run each writer on its own connection. Each worker first reads the row
 		without locking, pinning its REPEATABLE READ snapshot to the pre-race state:
 		a writer that folds into that snapshot instead of a locked current read loses
 		the other worker's update. ``innodb_snapshot_isolation`` (MariaDB ≥ 11.8
 		default) is switched off per session so the engine does not turn that lost
-		update into an error and hide it."""
+		update into an error and hide it, unless ``snapshot_isolation`` keeps the
+		server's setting, as a request meets it."""
 		barrier = threading.Barrier(len(writers))
 		outcomes = queue.Queue()
 
@@ -44,7 +45,9 @@ class NudgeStateConcurrencyTest(IntegrationTestCase):
 			frappe.init(self.site, sites_path=self.sites_path)
 			frappe.connect()
 			try:
-				if frappe.db.sql("show variables like 'innodb_snapshot_isolation'"):
+				if not snapshot_isolation and frappe.db.sql(
+					"show variables like 'innodb_snapshot_isolation'"
+				):
 					frappe.db.sql("set session innodb_snapshot_isolation = OFF")
 				frappe.db.rollback()
 				for key in boot.get_user_state_keys(self.user):
@@ -89,12 +92,19 @@ class NudgeStateConcurrencyTest(IntegrationTestCase):
 		self.assertEqual(boot.get_enforcement_state(self.user)["grace_used"], 3)
 
 	def test_concurrent_defers_from_one_session_spend_one(self):
-		"""The User row lock, not a cache claim, makes one session's racing defers spend once."""
-		boot.record_enforcement_defer(self.user, frappe.generate_hash())
-		frappe.db.commit()
-		sid = frappe.generate_hash()
-		self._race(
-			lambda: boot.record_enforcement_defer(self.user, sid),
-			lambda: boot.record_enforcement_defer(self.user, sid),
-		)
-		self.assertEqual(boot.get_enforcement_state(self.user)["grace_used"], 2)
+		"""The User row lock, not a cache claim, makes one session's racing defers spend once,
+		and the second answers as the first did, also where the database refuses a locking read
+		of a row changed since the request's snapshot (MariaDB 11.8's default)."""
+		for snapshot_isolation in (False, True):
+			with self.subTest(snapshot_isolation=snapshot_isolation):
+				boot.clear_enforcement_state(self.user)
+				boot.record_enforcement_defer(self.user, frappe.generate_hash())
+				frappe.db.commit()
+				sid, answers = frappe.generate_hash(), []
+				self._race(
+					lambda: answers.append(boot.record_enforcement_defer(self.user, sid)),
+					lambda: answers.append(boot.record_enforcement_defer(self.user, sid)),
+					snapshot_isolation=snapshot_isolation,
+				)
+				self.assertEqual(answers, [{"grace_used": 2}] * 2)
+				self.assertEqual(boot.get_enforcement_state(self.user)["grace_used"], 2)

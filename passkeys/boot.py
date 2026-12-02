@@ -150,8 +150,15 @@ def get_enforcement_state(user: str) -> dict:
 def record_enforcement_defer(user: str, sid: str) -> dict:
 	"""Spend one grace login for this session ("Remind me later"): a session that already
 	spent one spends nothing. The row keeps a digest of each session that spent one. Returns
-	``{grace_used}``."""
-	row = _lock_state(user, _enforce_key(user), _EMPTY_ENFORCE)
+	``{grace_used}``. Call it before the request writes anything: when the database refuses the
+	locking read because another request changed the row after this one's snapshot (MariaDB
+	11.8's default snapshot isolation), it rolls back and reads again, so a second request from
+	the same session answers as the first did."""
+	try:
+		row = _lock_state(user, _enforce_key(user), _EMPTY_ENFORCE)
+	except frappe.QueryDeadlockError:
+		frappe.db.rollback()
+		row = _lock_state(user, _enforce_key(user), _EMPTY_ENFORCE)
 	spent = row.get("deferred_sessions") or []
 	digest = sid_hash(sid)
 	if digest not in spent:
