@@ -174,7 +174,9 @@ credential revoked after the backup was taken returns with the backup and may wo
   Desk shows the acting user a warning. Clear the site cache once it is reachable. If a session
   couldn't be ended (Error Log `passkeys: ending a session failed`, `passkeys: sign-out failed` or
   `passkeys: sign-out stopped at its round limit`), clearing the cache doesn't end it: untick **Enabled** on the owner's **User** record and save, as
-  below.
+  below. The sign-out runs once the change commits, after any other work the same request queued
+  for that moment; if a request that disabled or deleted a passkey ends in a server error, its owner
+  may still be signed in: end their sessions as below.
   **Remove stale passkeys** signs nobody out: a stale passkey cannot sign in on this site.
 
   For an account you believe someone is using right now, follow

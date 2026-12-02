@@ -298,7 +298,10 @@ same account: it comes back disabled, and once it is enabled again the import gi
 back. A user renamed since the export counts as missing and adds a passkey again after the restore.
 A file without `user_creation` (every file written by 15.0.10 / 16.0.10 or earlier) has no account
 times: for it, only an account created after the export is told apart, so check that no older
-account was renamed to a name in that file before importing it.
+account was renamed to a name in that file before importing it. Telling such an account apart
+compares the site's local times, so a time-zone change or a clock step between the export and the
+account's creation can let that file's rows through for it: check by hand the users created around
+the time of the export.
 Restoring the original RP/origins makes retained enabled rows usable again. Blank stored RP IDs remain stale; there is no backfill or RP rewrite. By default,
 `import_credentials` requires **both passkey tables to be empty**. This makes an
 accidental import into a live credential set fail before merging anything. `allow_existing=True` is
