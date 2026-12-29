@@ -7,6 +7,12 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ## [Unreleased]
 
+### Fixed
+
+- Sign-in with a passkey asks the browser for user verification (`required`, was `preferred`), which
+  the server always demanded. Chrome on Linux skipped the PIN for `preferred`, so every sign-in with a
+  passkey from Google Password Manager was refused there.
+
 ## [15.0.11] / [16.0.11] — 2026-12-02
 
 ### Upgrade notes

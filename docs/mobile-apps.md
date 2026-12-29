@@ -311,7 +311,7 @@ final req = AuthenticateRequestType(
   mediation: MediationType.Optional, // discoverable — no allowCredentials
   preferImmediatelyAvailableCredentials: false,
   timeout: begin['options']['timeout'],
-  userVerification: 'preferred',
+  userVerification: 'required',
   allowCredentials: const [],
 );
 final res = await authenticator.authenticate(req); // {id, rawId, clientDataJSON,

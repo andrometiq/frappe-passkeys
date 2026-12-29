@@ -334,9 +334,10 @@ def app_origin_error(origin: str) -> str | None:
 
 
 # Wire ``userVerification`` per assertion ceremony. Advisory only: each ceremony enforces
-# UV on the verified result, never on the wire string.
+# UV on the verified result, never on the wire string. First factor asks for what it enforces:
+# with "preferred", Chrome on Linux skips the PIN and the assertion is refused.
 UV_WIRE = {
-	"first_factor": "preferred",
+	"first_factor": "required",
 	"second_factor": "discouraged",
 	"confirmation": "required",
 }
