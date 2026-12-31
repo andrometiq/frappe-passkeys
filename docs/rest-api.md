@@ -527,6 +527,20 @@ permit password sign-in or change a passkey-only switch without a passkey grant.
 
 ---
 
+## Any visitor — what a page must show
+
+### `passkeys.passkey.get_page_state`
+
+`GET`, guest or signed in. **300 / 60 s / IP**. Behind `passkey_embed.js`
+([custom UI](custom-ui.md#one-line-for-your-own-page)); reads only, never cached.
+
+- **Args**: none.
+- **Success**: `{js, css, boot}`: the asset URLs to load, in order, and for a signed-in user who is
+  asked for a passkey `boot = {passkeys, csrf_token}`, the same verdict Desk gets. All empty when
+  there is nothing to show, and for an API key or OAuth token.
+
+---
+
 ## Authenticated — supporting endpoints
 
 - **`passkeys.passkey.get_signal_data`** — returns `{rp_id, user_handle,

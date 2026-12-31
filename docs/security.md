@@ -385,6 +385,7 @@ password attempt.
 | `begin_setup` | 20 / 60 s |
 | `verify_setup` | 10 / 60 s |
 | `get_app_translations` | 30 / 60 s |
+| `get_page_state` | 300 / 60 s |
 | `assetlinks` / `apple_app_site_association` / `passkey_endpoints` | 120 / 60 s |
 
 The second-factor password step counts each login name separately under the address limit, so an

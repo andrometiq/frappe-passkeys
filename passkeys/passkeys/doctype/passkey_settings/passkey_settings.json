@@ -323,7 +323,7 @@
   },
   {
    "depends_on": "eval:doc.passkey_only_system_managers || (doc.passkey_only_roles || []).length",
-   "description": "Also gets an email when a covered person adds their first passkey. The person always gets one. Blank: only the person.",
+   "description": "Also gets an email when a covered person adds their first passkey, and when a setup link for a lost passkey is made or used. The person always gets one.",
    "fieldname": "passkey_only_notify_address",
    "fieldtype": "Data",
    "label": "Also tell this address",

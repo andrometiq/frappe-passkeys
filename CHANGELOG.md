@@ -25,6 +25,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - **Create a passkey setup link** on another user's record: a one-time link, valid for 30 minutes, for a
   user who lost their passkey. Only a System Manager who confirms with their own passkey can make
   one, and it only adds a passkey (`docs/recovery.md`).
+- One line, `<script src="/assets/passkeys/js/passkey_embed.js" defer></script>`, brings the reminder
+  to a page with its own HTML, and a `<passkey-login>` element puts the sign-in button there
+  (`docs/custom-ui.md`).
 - A sign-in refused because the user signs in only with a passkey writes an Activity Log row,
   `passkeys:sign_in_refused`.
 

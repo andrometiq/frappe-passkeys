@@ -1,0 +1,70 @@
+/* passkey_embed.bundle.css — the button, the reminder and the dialog on a page this app doesn't render,
+ * which may have no Bootstrap or Frappe styles. A page can set --passkey-accent to its own colour. */
+.passkey-login-button,
+.passkey-embed .passkey-btn {
+	box-sizing: border-box;
+	min-height: 40px;
+	padding: 8px 14px;
+	border: 1px solid #d5dbe0;
+	border-radius: 8px;
+	background: #fff;
+	color: #1f272e;
+	font: 500 14px/1.4 system-ui, sans-serif;
+	cursor: pointer;
+}
+.passkey-login-button { width: 100%; }
+.passkey-login-button:disabled { opacity: 0.6; cursor: default; }
+.passkey-embed .passkey-btn.btn-primary {
+	border-color: var(--passkey-accent, #171717);
+	background: var(--passkey-accent, #171717);
+	color: #fff;
+}
+.passkey-login-button:focus-visible,
+.passkey-embed .passkey-btn:focus-visible {
+	outline: 2px solid var(--passkey-accent, #2490ef);
+	outline-offset: 2px;
+}
+.passkey-login-status {
+	margin: 8px 0 0;
+	color: #6b7280;
+	font: 400 13px/1.4 system-ui, sans-serif;
+}
+
+/* The reminder: a card at the bottom, over the page without moving it. */
+#passkey-portal-nudge.passkey-embed {
+	position: fixed;
+	right: 16px;
+	bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+	z-index: 2147483000;
+	box-sizing: border-box;
+	width: min(380px, calc(100vw - 32px));
+	margin: 0;
+	padding: 16px;
+	border: 1px solid #e2e6ea;
+	border-radius: 12px;
+	background: #fff;
+	color: #1f272e;
+	font: 400 14px/1.5 system-ui, sans-serif;
+	box-shadow: 0 10px 40px rgba(0, 0, 0, 0.18);
+}
+#passkey-portal-nudge.passkey-embed > strong {
+	display: block;
+	font-weight: 600;
+}
+
+.passkey-portal-overlay.passkey-embed {
+	z-index: 2147483000;
+	font: 400 14px/1.5 system-ui, sans-serif;
+}
+.passkey-portal-overlay.passkey-embed .passkey-dialog { box-sizing: border-box; }
+.passkey-portal-overlay.passkey-embed p { margin: 0 0 12px; }
+.passkey-portal-overlay.passkey-embed input {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 40px;
+	margin-top: 6px;
+	padding: 8px 10px;
+	border: 1px solid #d5dbe0;
+	border-radius: 8px;
+	font: inherit;
+}

@@ -57,6 +57,7 @@
       "state_id"
     ],
     "passkeys.passkey.get_app_translations": [],
+    "passkeys.passkey.get_page_state": [],
     "passkeys.passkey.get_signal_data": [],
     "passkeys.passkey.login_with_password": [
       "usr",
@@ -178,6 +179,7 @@
     "frappe.passkeys.headless",
     "frappe.passkeys.manage",
     "frappe.passkeys_common",
+    "frappe.passkeys_embed",
     "frappe.passkeys_manage_common",
     "frappe.ui.passkey.call",
     "frappe.ui.passkey.confirm",

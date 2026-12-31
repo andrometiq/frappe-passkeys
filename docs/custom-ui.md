@@ -4,10 +4,11 @@ This app ships a complete, ready-to-use passkey experience — a login-page butt
 a `/passkeys` self-service page, and a "Passkeys" section on the User form. You do
 **not** need any of this to build your own.
 
-Three integration levels, from least to most work:
+Four integration levels, from least to most work:
 
 | You want to… | Use | Guide |
 | --- | --- | --- |
+| Put the sign-in button and the reminder on your own page | One `<script>` line | [One line for your own page](#one-line-for-your-own-page) |
 | Ship fast, restyle the app's barebones cards | The shipped cards + your CSS | [Semantic markup contract](#semantic-markup-contract) below |
 | Build your own markup but reuse the ceremony logic | The **headless JS API** (`frappe.passkeys.headless`) | This page |
 | Integrate with no JS asset at all (mobile, SPA) | The **REST endpoints** directly | [`rest-api.md`](rest-api.md) |
@@ -15,6 +16,60 @@ Three integration levels, from least to most work:
 The headless API is the same code the app's own portal card engine calls, so your
 custom UI runs the exact, tested ceremony path the shipped UI does. It carries **no
 markup and no styling** — you supply the DOM, it does the WebAuthn + server dance.
+
+---
+
+## One line for your own page
+
+Desk and every website page that extends Frappe's own template already show the reminder. A page with
+its own HTML (a single-page app, a `www` page with its own `<html>`, a static file on the same site)
+needs one line:
+
+```html
+<script src="/assets/passkeys/js/passkey_embed.js" defer></script>
+```
+
+It asks the server what this visitor needs and loads only that:
+
+| Visitor | What the page shows |
+| --- | --- |
+| Signed in, asked for a passkey, has none | The same request as Desk, with the skips left. Once they are used up it can't be closed. |
+| Signed in, **Everyone else** set to Nudge | A small card that can be closed. |
+| Signed in with a passkey, or **Everyone else** set to Off | Nothing, and nothing more is loaded. |
+| Guest | A button wherever the page has a `<passkey-login>` element, if the browser and the site support passkeys. |
+
+To offer the button, put the element in your sign-in form:
+
+```html
+<passkey-login label="Use passkey" redirect="/my-app"></passkey-login>
+```
+
+| Attribute | Meaning |
+| --- | --- |
+| `label` | The button's text. Default: Use passkey. |
+| `redirect` | Where to go after the sign-in. Without it the page reloads. |
+| `button-class` | Your own button's classes, instead of the plain style. |
+
+- Who is asked, how often and what they can put off come from
+  [Passkey Settings → Enrollment](configuration.md#enrollment). The page decides nothing.
+- Set the CSS variable `--passkey-accent` to your colour for the main button.
+- A single-page app can listen for `passkey:signed-in` (it bubbles) and call `preventDefault()` to
+  move on without a reload. After a sign-in of its own without a page load it calls
+  `frappe.passkeys_embed.check()`, which asks the server again.
+- In a Vue template, tell the compiler that `passkey-login` is a custom element
+  (`compilerOptions.isCustomElement`), or put the element in the page's HTML.
+- If the app is not installed, passkeys are off or the server can't be reached, the page works as if
+  the line weren't there. It is not a security boundary: sign-ins are refused on the server.
+
+Where it can't work:
+
+- **Another site.** A passkey belongs to one site ([RP ID](glossary.md)). Each site needs the app
+  installed and its own passkeys, and the page must be served from that site's address.
+- **Native mobile apps.** They have no page to put the line in and use the
+  [native API](mobile-apps.md#native-apps-that-use-oauth-tokens).
+- **People who sign in without a password** (one-time code, email link) can add a first passkey only
+  within the **Re-authentication Window** after they sign in, 10 minutes by default. Later the request
+  still shows, but adding asks for a password: they sign in again first.
 
 ---
 
@@ -30,6 +85,7 @@ building blocks it (and you, if you go lower-level) are built on.
 | `frappe.passkeys.confirm(action, params)` | Re-auth ("passkey signing") — resolve a single-use grant for a sensitive action. |
 | `frappe.passkeys.call(method, args)` | Call a `@passkey_protected` method, running the confirmation on demand. |
 | `frappe.passkeys.manage` | The **Desk-only** card renderers (`renderCards`, `addPasskey`, …). Not needed for a custom UI. `openManagerDialog` is deprecated and goes in the next release that raises the middle number: link to `/passkeys`, or render `renderCards(container, { root: container })` in your own dialog. |
+| `frappe.passkeys_embed` | On a page with `passkey_embed.js`: `check()` asks the server again what the page must show ([above](#one-line-for-your-own-page)). |
 | `frappe.passkeys_common` | Pure helpers: `detectCapabilities`, base64url, the L3 JSON shim, `mapDomException`, `LOGIN_STATES`, `createConfirmEngine`, … |
 | `frappe.passkeys_manage_common` | Pure helpers: `MANAGE_METHODS`, `credentialViewModel`, `providerFor`, the nudge/enforcement decisions. |
 

@@ -98,7 +98,7 @@ The app is layered, not an object graph. Respect the layers:
 
 1. **Wire** — `passkey.py`, `api/*`, `confirm.py`, `well_known.py`, `enforcement_admin.py`.
    Whitelisted, method-scoped (`POST` for actions; `GET` only for the guest-readable well-known
-   documents and the translations catalog; `allow_guest` only where a guest ceremony needs it), typed
+   documents, the translations catalog and `get_page_state`; `allow_guest` only where a guest ceremony needs it), typed
    errors out. Parse, authorize,
    rate-limit, delegate — no crypto orchestration inline.
 2. **Domain** — `engine` (verify), `ceremony` (shared ceremony steps), `errors` (typed errors),

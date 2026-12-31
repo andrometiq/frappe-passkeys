@@ -13,7 +13,9 @@ import hmac
 
 import frappe
 from frappe import _
+from frappe.sessions import get_csrf_token
 from frappe.utils import cint, now_datetime
+from frappe.utils.jinja_globals import bundled_asset
 from frappe.utils.password import get_encryption_key
 
 from passkeys import auth_hooks, boot, ceremony, install, policy, request_security, session, state
@@ -26,8 +28,13 @@ from passkeys.errors import (
 )
 from passkeys.request_security import rate_limit
 from passkeys.shims import guest_translations
+from passkeys.www.passkeys import PORTAL_CSS, PORTAL_JS
 
 PASSKEY_DOCTYPES = ("WebAuthn User Handle", "WebAuthn Credential")
+
+# What passkey_embed.js loads for a guest; for a signed-in user it loads the portal's bundles.
+EMBED_LOGIN_JS = ("passkey_common.bundle.js", "passkey_headless.bundle.js", "passkey_embed.bundle.js")
+EMBED_CSS = ("passkey_embed.bundle.css",)
 
 
 def cascade_delete_user_artifacts(doc, method=None):
@@ -579,12 +586,46 @@ def get_app_translations():
 	the site's Translation rows for its own strings. The language is not in the URL, so the
 	response is never cacheable."""
 	refuse_if_core_native()
-	# Frappe v15 has no response_headers; the client also fetches with no-store.
+	_forbid_caching()
+	lang = getattr(frappe.local, "lang", None) or "en"
+	return guest_translations.get_guest_catalog(lang)
+
+
+# ===========================================================================
+# Pages this app doesn't render — public/js/passkey_embed.js
+# ===========================================================================
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET"])  # nosemgrep: guest-whitelisted-method
+@rate_limit(limit=300, seconds=60)
+def get_page_state():
+	"""The assets a page with ``passkey_embed.js`` must load now: the sign-in button's for a guest,
+	the reminder's for a signed-in user whom the server's verdict asks for a passkey (with that
+	verdict, as ``boot``), none otherwise."""
+	refuse_if_core_native()
+	_forbid_caching()
+	js, css, page_boot = (), (), None
+	if frappe.session.user == "Guest":
+		if policy.get_login_modes(frappe.get_cached_doc("Passkey Settings"))["modes"]["first_factor"]:
+			js, css = EMBED_LOGIN_JS, EMBED_CSS
+	elif session.is_browser_session():
+		state = boot.build_passkeys_boot(frappe.session.user)
+		is_required = state["enforcement"]["in_scope"] and not state["credential_count"]
+		if is_required or state["nudge_state"]["eligible"]:
+			js, css = PORTAL_JS, (*PORTAL_CSS, *EMBED_CSS)
+			page_boot = {"passkeys": state, "csrf_token": get_csrf_token()}
+	return {
+		"js": [bundled_asset(asset) for asset in js],
+		"css": [bundled_asset(asset) for asset in css],
+		"boot": page_boot,
+	}
+
+
+def _forbid_caching() -> None:
+	# Frappe v15 has no response_headers; the clients also fetch with no-store.
 	headers = getattr(frappe.local, "response_headers", None)
 	if headers is not None:
 		headers.set("Cache-Control", "private, no-store")
-	lang = getattr(frappe.local, "lang", None) or "en"
-	return guest_translations.get_guest_catalog(lang)
 
 
 # ===========================================================================
