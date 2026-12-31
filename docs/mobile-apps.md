@@ -223,9 +223,11 @@ tooling validate the files end to end.
 Call as `POST /api/method/<path>`. Persist cookies across begin and verify: guest
 ceremonies are bound to the HttpOnly `passkey_binder` cookie set by `begin_login`
 and `login_with_password`. Authenticated calls need `X-Frappe-CSRF-Token` and a
-signed-in browser session. API-key (`token` or `Basic`) and OAuth bearer sessions
-are refused with 403 `BrowserSessionRequired` on management and confirmation
-([API keys and OAuth tokens](security.md#api-keys-and-oauth-tokens)).
+signed-in browser session. API-key (`token` or `Basic`) requests are refused with 403
+`BrowserSessionRequired` on management and confirmation
+([API keys and OAuth tokens](security.md#api-keys-and-oauth-tokens)). An OAuth bearer token is
+refused the same way unless you turn on the setting in
+[Native apps that use OAuth tokens](#native-apps-that-use-oauth-tokens).
 Names and shapes are the app's actual whitelisted methods.
 
 **First-factor passwordless login (guest):**
@@ -272,6 +274,32 @@ Every endpoint returns a typed `PasskeyServedByCore` (HTTP 417) only after core 
 `frappe.passkey` module presence blocks a fresh app install but does not make an installed app
 dormant. Treat 417 as an explicit handover signal, not as generic module detection.
 
+### Native apps that use OAuth tokens
+
+A native app that signs in with Frappe OAuth has a bearer token and no cookie session. Turn on
+**Allow Native App (Token) Passkeys** (Relying Party tab, Mobile Apps section; off by default) to let that token manage
+its own user's passkeys:
+
+1. Send `Authorization: Bearer <access token>` on each call. No CSRF token or cookie is needed.
+2. Call `list_credentials` and `rename_credential` directly.
+3. For a first passkey, call `begin_registration` / `verify_registration` with `flow: "explicit"`.
+   This works when **Login with Passkey** and **Allow First Passkey After Email-Link or Social
+   Sign-in** are on.
+4. To add another passkey or to remove one, catch `401 PasskeyConfirmationRequired`, run
+   `begin_confirmation(action="passkeys.manage")` and `verify_confirmation` over the same token
+   (the reply is `{seeded: true}`), then retry the call.
+
+Every ceremony and the confirmation window are bound to that one token. The token rules and the
+endpoints that stay browser-only are in
+[REST API: Native app — OAuth bearer token](rest-api.md#native-app--oauth-bearer-token).
+
+**Passwordless sign-in that returns tokens.** `verify_login` creates a browser session. To give a
+native app its own tokens instead, an installed app calls the Python API
+`passkeys.api.native.begin_authentication()` and `verify_authentication(state_id, credential)`
+from its own guest endpoint. `verify_authentication` returns the verified user name, and that app
+issues its tokens. The same setting and **Login with Passkey** must be on. See
+[REST API: Python API — native passwordless sign-in](rest-api.md#python-api--native-passwordless-sign-in).
+
 ## 5. Flutter walkthrough (Corbado `passkeys`)
 
 The [`passkeys`][pub] package (verified publisher, custom-backend-first) maps 1:1 onto
@@ -311,7 +339,7 @@ final req = AuthenticateRequestType(
   mediation: MediationType.Optional, // discoverable — no allowCredentials
   preferImmediatelyAvailableCredentials: false,
   timeout: begin['options']['timeout'],
-  userVerification: 'preferred',
+  userVerification: 'required',
   allowCredentials: const [],
 );
 final res = await authenticator.authenticate(req); // {id, rawId, clientDataJSON,

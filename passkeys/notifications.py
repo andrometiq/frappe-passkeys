@@ -29,6 +29,10 @@ RISK_ENFORCEMENT_EXEMPTION_REMOVED = "enforcement_exemption_removed"
 RISK_ENFORCEMENT_GRACE_RESET = "enforcement_grace_reset"
 RISK_PASSKEY_ONLY_CLEARED = "passkey_only_cleared"
 RISK_PASSKEY_ONLY_SET = "passkey_only_set"
+RISK_PASSKEY_ONLY_BY_ROLE_STARTED = "passkey_only_by_role_started"
+RISK_SIGN_IN_REFUSED = "sign_in_refused"
+RISK_SETUP_LINK_CREATED = "setup_link_created"
+RISK_SETUP_LINK_USED = "setup_link_used"
 
 SIGN_OUT_RECOVERY_URL = (
 	"https://andrometiq.github.io/frappe-passkeys/recovery.html#someone-may-be-using-the-account-right-now"
@@ -152,6 +156,93 @@ def notify_passkey_only_changed(user: str, *, is_on: bool, by: str) -> None:
 		subject=subject,
 		body=body.format(_site_label()),
 	)
+
+
+def notify_passkey_only_by_role_started(user: str) -> None:
+	"""A user covered by the passkey-only role rule added their first passkey, so from now on nothing
+	else signs them in: an Activity Log row, an email to them, and one to the address Passkey Settings
+	names. Sent whatever ``passkey_notify_on_change`` says."""
+	record_risk_event(
+		RISK_PASSKEY_ONLY_BY_ROLE_STARTED, user, f"{user} added a first passkey and now signs in only with it"
+	)
+	try:
+		_send(
+			user,
+			_("You now sign in with your passkey only"),
+			_(
+				"You added a passkey to your account on {0}. Your role signs in only with a passkey there,"
+				" so your password, one-time codes and email links no longer sign you in. Add a second"
+				" passkey on another device{1}, so that a lost device doesn't lock you out. If this wasn't"
+				" you, contact your administrator immediately."
+			).format(_site_label(), _passkeys_page_link_suffix()),
+		)
+		address = frappe.db.get_single_value("Passkey Settings", "passkey_only_notify_address")
+		if address:
+			_queue_mail(
+				[address],
+				_("{0} now signs in with a passkey only").format(user),
+				_(
+					"{0} added their first passkey on {1}. Their role signs in only with a passkey there. If you"
+					" didn't expect this, check with them, and disable the passkey on their User record."
+				).format(escape_html(user), _site_label()),
+			)
+	except Exception as error:
+		log_failure(error, title="passkeys: passkey-only-by-role email failed")
+
+
+def notify_setup_link_created(user: str, by: str) -> None:
+	"""A System Manager made a one-time setup link: an Activity Log row, and an email to the user and
+	the address Passkey Settings names. The link itself is never emailed."""
+	record_risk_event(
+		RISK_SETUP_LINK_CREATED, user, f"One-time passkey setup link for {user} created by {by}"
+	)
+	body = _(
+		"{0} created a one-time link on {1} that adds a passkey to the account {2}. It works once, for 30"
+		" minutes. If you didn't expect this, contact your administrator immediately."
+	).format(escape_html(by), _site_label(), escape_html(user))
+	_send_setup_link_notice(user, _("A passkey setup link was created"), body)
+
+
+def notify_setup_link_used(user: str, by: str) -> None:
+	"""The link added a passkey: an Activity Log row, and an email to who made it and the address
+	Passkey Settings names. The user gets the "passkey added" email."""
+	record_risk_event(RISK_SETUP_LINK_USED, user, f"Setup link created by {by} added a passkey for {user}")
+	body = _(
+		"The one-time link {0} created on {1} was used: the account {2} has a new passkey. If a device"
+		" was lost, disable its passkey now on the User record."
+	).format(escape_html(by), _site_label(), escape_html(user))
+	_send_setup_link_notice(by, _("A passkey setup link was used"), body)
+
+
+def _send_setup_link_notice(user: str, subject: str, body: str) -> None:
+	try:
+		_send(user, subject, body)
+		if address := frappe.db.get_single_value("Passkey Settings", "passkey_only_notify_address"):
+			_queue_mail([address], subject, body)
+	except Exception as error:
+		log_failure(error, title="passkeys: setup-link email failed")
+
+
+def record_refused_sign_in(user: str) -> None:
+	"""An Activity Log row for a sign-in refused because ``user`` signs in only with a passkey. The
+	refusal rolls the request back, so the row is written again after the rollback."""
+	from passkeys import ceremony
+
+	detail = f"Sign-in without a passkey refused for {user}"
+	ip = ceremony.request_ip()
+
+	def write():
+		try:
+			_activity_log(user, RISK_SIGN_IN_REFUSED, detail, status="Failed", ip_address=ip)
+		except Exception as error:
+			log_failure(error, title="passkeys: refused-sign-in audit failed")
+
+	def write_after_rollback():
+		write()
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit
+
+	write()
+	frappe.db.after_rollback.add(write_after_rollback)
 
 
 def record_risk_event(event: str, user: str, detail: str | None = None) -> None:
@@ -302,7 +393,7 @@ def _queue_mail(recipients: list[str], subject: str, message: str) -> None:
 		raise
 
 
-def _activity_log(user: str, operation: str, subject: str) -> None:
+def _activity_log(user: str, operation: str, subject: str, *, status="Success", ip_address=None) -> None:
 	"""An Activity Log row; ``operation`` rides ``content`` because core's ``operation``
 	field is a closed Select."""
 	frappe.get_doc(
@@ -311,7 +402,8 @@ def _activity_log(user: str, operation: str, subject: str) -> None:
 			"subject": subject,
 			"content": f"passkeys:{operation}",
 			"user": user,
-			"status": "Success",
+			"status": status,
+			"ip_address": ip_address,
 			"communication_date": now_datetime(),
 		}
 	).insert(ignore_permissions=True)

@@ -23,6 +23,17 @@
       "credential",
       "label"
     ],
+    "passkeys.api.setup_link.begin_setup": [
+      "token"
+    ],
+    "passkeys.api.setup_link.create_setup_link": [
+      "user"
+    ],
+    "passkeys.api.setup_link.verify_setup": [
+      "token",
+      "state_id",
+      "credential"
+    ],
     "passkeys.confirm.begin_confirmation": [
       "action",
       "params",
@@ -46,6 +57,7 @@
       "state_id"
     ],
     "passkeys.passkey.get_app_translations": [],
+    "passkeys.passkey.get_page_state": [],
     "passkeys.passkey.get_signal_data": [],
     "passkeys.passkey.login_with_password": [
       "usr",
@@ -77,6 +89,18 @@
     ]
   },
   "decorator": {
+    "passkeys.api.native.begin_authentication": [
+      "client_binding"
+    ],
+    "passkeys.api.native.require_passkey_sign_in": [
+      "user",
+      "exception"
+    ],
+    "passkeys.api.native.verify_authentication": [
+      "state_id",
+      "credential",
+      "client_binding"
+    ],
     "passkeys.confirm.passkey_protected": [
       "action",
       "bind_params",
@@ -101,6 +125,7 @@
     "login_with_passkey",
     "passkey_2fa_allow_otp_fallback",
     "passkey_allow_first_enrollment_on_external_login",
+    "passkey_allow_native_app_tokens",
     "passkey_android_cert_fingerprints",
     "passkey_android_package_name",
     "passkey_app_origins",
@@ -121,6 +146,9 @@
     "passkey_notify_password_login",
     "passkey_nudge_cooldown_days",
     "passkey_nudge_max_prompts",
+    "passkey_only_notify_address",
+    "passkey_only_roles",
+    "passkey_only_system_managers",
     "passkey_origins",
     "passkey_reauth_window",
     "passkey_rp_id",
@@ -139,10 +167,14 @@
     "passkeys:passkey_disabled",
     "passkeys:passkey_enabled",
     "passkeys:passkey_flagged",
+    "passkeys:passkey_only_by_role_started",
     "passkeys:passkey_only_cleared",
     "passkeys:passkey_only_set",
     "passkeys:passkey_removed",
     "passkeys:password_login_by_passkey_holder",
+    "passkeys:setup_link_created",
+    "passkeys:setup_link_used",
+    "passkeys:sign_in_refused",
     "passkeys:sign_out_incomplete"
   ],
   "js_globals": [
@@ -151,6 +183,7 @@
     "frappe.passkeys.headless",
     "frappe.passkeys.manage",
     "frappe.passkeys_common",
+    "frappe.passkeys_embed",
     "frappe.passkeys_manage_common",
     "frappe.ui.passkey.call",
     "frappe.ui.passkey.confirm",

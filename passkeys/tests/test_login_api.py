@@ -138,6 +138,7 @@ class LoginCeremonyTest(WebAuthnAssertMixin, IntegrationTestCase):
 		self.assertTrue(begun["modes"]["first_factor"])
 		self.assertIn("state_id", begun)
 		self.assertEqual(begun["options"]["allowCredentials"], [])  # discoverable-only
+		self.assertEqual(begun["options"]["userVerification"], "required")  # what verify_login enforces
 		self.assertTrue(binder)
 
 		credential = self._assert(auth, begun["options"], sign_count=5)

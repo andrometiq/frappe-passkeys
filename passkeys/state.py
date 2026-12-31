@@ -21,6 +21,7 @@ CEREMONY_TTL = 300
 CONFIRM_CEREMONY_TTL = 180
 UV_SETUP_TTL = 180
 GRANT_TTL = 180
+SETUP_LINK_TTL = 30 * 60
 OTP_FALLBACK_TTL = CEREMONY_TTL
 PASSWORD_FAILURE_TTL = 900
 PASSWORD_FAILURE_LIMIT = 5
@@ -31,6 +32,7 @@ ENDED_SESSION_MARGIN = 24 * 60 * 60
 CEREMONY_PREFIX = "passkeys:ceremony:"
 SUDO_PREFIX = "passkeys:sudo:"
 GRANT_PREFIX = "passkeys:grant:"
+SETUP_LINK_PREFIX = "passkeys:setup-link:"
 UV_SETUP_PREFIX = "passkeys:uvsetup:"
 OTP_FALLBACK_PREFIX = "passkeys:otp-fallback:"
 PASSWORD_FAILURE_PREFIX = "passkeys:pwfail:"
@@ -109,6 +111,25 @@ def store_grant(token_hash: str, record: dict, ttl: int = GRANT_TTL) -> None:
 
 def consume_grant(token_hash: str) -> dict | None:
 	return _consume_json(GRANT_PREFIX + token_hash)
+
+
+def store_setup_link(record: dict) -> str:
+	"""Keep a one-time setup link and return its token; only the token's hash is stored."""
+	token = new_id()
+	_put_json(SETUP_LINK_PREFIX + setup_link_hash(token), record, SETUP_LINK_TTL)
+	return token
+
+
+def get_setup_link(token: str) -> dict | None:
+	return _get_json(SETUP_LINK_PREFIX + setup_link_hash(token))
+
+
+def consume_setup_link(token: str) -> dict | None:
+	return _consume_json(SETUP_LINK_PREFIX + setup_link_hash(token))
+
+
+def setup_link_hash(token: str) -> str:
+	return hashlib.sha256(token.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def sid_hash(sid: str | None) -> str | None:

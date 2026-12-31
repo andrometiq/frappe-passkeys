@@ -52,6 +52,12 @@ If no System Manager can sign in, go to
   switch at `/passkeys` needs a fresh passkey confirmation, so a user who has lost
   every passkey cannot clear it themselves. Clearing it does not create a password;
   the user signs in with whatever other method their account already has.
+- **Create a passkey setup link.** Open the user's **User** record → **Passkeys** section, click
+  **Create a passkey setup link** and confirm with your own passkey. Give the user the link yourself,
+  over a channel you trust. It works once, for 30 minutes, and only adds a passkey: it signs nobody
+  in and opens nothing else. The user is emailed that a link was made (without the link), you are
+  emailed when it is used, and so is the address in **Also tell this address**; the Activity Log has
+  `passkeys:setup_link_created` and `passkeys:setup_link_used`. There is no link for Administrator.
 - **Exempt a user from the enrollment prompt.** Open the user's **User** form →
   **Passkeys** section, click **Exempt from the passkey requirement** and confirm. **Reset
   skips** in the same section gives them their **Skips allowed** budget again.
@@ -80,7 +86,13 @@ themselves. If someone may be using the device right now, also follow
 
 1. If the user still has another working passkey, they sign in with it. Then disable
    the lost one: that signs them out everywhere, and they sign in again with the working one.
-2. Otherwise, if **Passkey-only sign-in** is on for them, turn it off.
+2. If they sign in only with a passkey (their own switch, or
+   [by role](configuration.md#passkey-only-sign-in-by-role)), use a **setup link**: it brings them back
+   without opening their password again. Create the link, let them add the new passkey and sign in
+   with it, then disable the lost one. If the device was stolen, disable the lost passkey first;
+   from then until the new one is added, their password signs them in.
+   Without a passkey of your own you can't create a link: turn off **Passkey-only sign-in** for them
+   instead, and go on with step 3.
 3. Disable each lost passkey.
 4. The user signs in again:
 

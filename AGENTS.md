@@ -50,6 +50,11 @@ commit style, the exact test commands, releases). This guide owns the code map a
 - `passkeys/ceremony.py`: shared ceremony primitives used by every ceremony endpoint (request
   host/origin checks, credential resolve-and-lock, sign-count advance). `webauthn`-free.
 - `passkeys/api/registration.py`: authenticated, sudo-gated registration ceremony endpoints.
+- `passkeys/api/native.py`: the non-whitelisted Python API another app uses to verify a
+  passwordless passkey sign-in and issue its own tokens (`begin_authentication` /
+  `verify_authentication`); off unless Passkey Settings allows native apps.
+- `passkeys/api/setup_link.py`: one-time links that add a passkey for a user who lost theirs; behind a
+  System Manager's own passkey confirmation, never mints a session. Page: `www/passkey-setup.html`.
 - `passkeys/api/credentials.py`: a user's own credential management (list / rename / delete) and the
   per-user `passkey_only_login` switch. Identity comes only from `frappe.session.user`.
 - `passkeys/confirm.py`: the **public API** for other apps — `@passkey_protected` and the
@@ -93,7 +98,7 @@ The app is layered, not an object graph. Respect the layers:
 
 1. **Wire** — `passkey.py`, `api/*`, `confirm.py`, `well_known.py`, `enforcement_admin.py`.
    Whitelisted, method-scoped (`POST` for actions; `GET` only for the guest-readable well-known
-   documents and the translations catalog; `allow_guest` only where a guest ceremony needs it), typed
+   documents, the translations catalog and `get_page_state`; `allow_guest` only where a guest ceremony needs it), typed
    errors out. Parse, authorize,
    rate-limit, delegate — no crypto orchestration inline.
 2. **Domain** — `engine` (verify), `ceremony` (shared ceremony steps), `errors` (typed errors),

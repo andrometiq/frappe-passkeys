@@ -1,0 +1,15 @@
+{% extends "templates/web.html" %}
+
+{% block title %}{{ _("Add a passkey") }}{% endblock %}
+{% block head_include %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block page_content %}
+<div class="passkey-portal-page" id="passkey-setup">
+	<h1 class="passkey-portal-heading">{{ _("Add a passkey") }}</h1>
+	<p class="passkey-portal-sub" id="passkey-setup-text">{{ _("Checking your link…") }}</p>
+	<div id="passkey-setup-status" class="passkey-portal-status" role="status" aria-live="polite" hidden></div>
+	<button type="button" id="passkey-setup-add" class="btn btn-primary" hidden>{{ _("Add a passkey") }}</button>
+	<a id="passkey-setup-login" class="btn btn-primary" href="/login" hidden>{{ _("Go to sign in") }}</a>
+	<noscript><p>{{ _("Managing passkeys needs JavaScript. Please enable it and reload this page.") }}</p></noscript>
+</div>
+{% endblock %}

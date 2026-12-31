@@ -707,7 +707,7 @@ class SecondFactorTest(WebAuthnAssertMixin, IntegrationTestCase):
 		self.assertEqual(frappe.session.user, victim)
 		self.assertEqual(session.get_window(victim)["seeded_by"], "external")
 		with self.assertRaises(PasskeyConfirmationRequired):
-			session.require_management_sudo(victim)
+			session.require_management_sudo(session.require_caller())
 		with self.assertRaises(PasskeyConfirmationRequired):
 			registration.begin_registration(flow="explicit")
 

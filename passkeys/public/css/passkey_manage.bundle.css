@@ -442,6 +442,10 @@
 	margin-top: var(--margin-sm, 10px);
 }
 
+.passkey-admin-setup-link {
+	margin: var(--margin-sm, 10px) 0 var(--margin-md, 15px);
+}
+
 /* ---- phone layout ---- */
 /* The desk prompts stack full-width buttons, main action first. Core lays the footer out as
  * .custom-actions then .standard-actions (secondary, primary) and spaces .standard-actions

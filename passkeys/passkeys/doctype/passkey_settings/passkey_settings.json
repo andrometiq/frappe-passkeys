@@ -15,6 +15,7 @@
   "passkey_origins",
   "resolved_rp_html",
   "mobile_apps_section",
+  "passkey_allow_native_app_tokens",
   "passkey_app_origins",
   "passkey_android_package_name",
   "passkey_android_cert_fingerprints",
@@ -42,6 +43,10 @@
   "column_break_policy",
   "passkey_reauth_window",
   "passkey_allow_first_enrollment_on_external_login",
+  "passkey_only_section",
+  "passkey_only_system_managers",
+  "passkey_only_roles",
+  "passkey_only_notify_address",
   "notifications_tab",
   "notifications_section",
   "passkey_notify_on_change",
@@ -111,10 +116,17 @@
   },
   {
    "collapsible": 1,
-   "collapsible_depends_on": "eval:doc.passkey_app_origins || doc.passkey_android_package_name || doc.passkey_android_cert_fingerprints || doc.passkey_ios_team_id || doc.passkey_ios_bundle_id",
+   "collapsible_depends_on": "eval:doc.passkey_allow_native_app_tokens || doc.passkey_app_origins || doc.passkey_android_package_name || doc.passkey_android_cert_fingerprints || doc.passkey_ios_team_id || doc.passkey_ios_bundle_id",
    "fieldname": "mobile_apps_section",
    "fieldtype": "Section Break",
    "label": "Mobile Apps"
+  },
+  {
+   "default": "0",
+   "description": "Let your own native app work with passkeys through its sign-in token: people can add, rename and remove their passkeys in the app, and an app installed on this site can sign them in with one (needs Login with Passkey). Off: passkeys are managed in a browser only. API keys never work here. See the <a href=\"https://andrometiq.github.io/frappe-passkeys/mobile-apps.html#native-apps-that-use-oauth-tokens\" target=\"_blank\" rel=\"noopener noreferrer\">mobile apps guide</a>.",
+   "fieldname": "passkey_allow_native_app_tokens",
+   "fieldtype": "Check",
+   "label": "Allow Native App (Token) Passkeys"
   },
   {
    "description": "Native Android app origins, one per line, as android:apk-key-hash:&lt;hash&gt;. iOS needs no Trusted App Origin entry here; configure the exact HTTPS origin asserted by the iOS app under Passkey Origins. RP ID is credential scope, not an origin. To let a native app share these passkeys, see the <a href=\"https://andrometiq.github.io/frappe-passkeys/mobile-apps.html\" target=\"_blank\" rel=\"noopener noreferrer\">mobile apps guide</a>.",
@@ -290,6 +302,34 @@
    "label": "Allow First Passkey After Email-Link or Social Sign-in"
   },
   {
+   "description": "Each covered person must first have a passkey that works on this site. Until then their password signs them in as before and they get the request to add one (<b>Enrollment</b> tab). Administrator is never covered. <a href=\"https://andrometiq.github.io/frappe-passkeys/configuration.html#passkey-only-sign-in-by-role\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more</a>",
+   "fieldname": "passkey_only_section",
+   "fieldtype": "Section Break",
+   "label": "Passkey-only sign-in by role"
+  },
+  {
+   "default": "0",
+   "description": "Once a System Manager has a passkey, their password, one-time codes, email links and social sign-in no longer sign them in.",
+   "fieldname": "passkey_only_system_managers",
+   "fieldtype": "Check",
+   "label": "System Managers sign in only with their passkey"
+  },
+  {
+   "description": "The same rule for people with any of these roles.",
+   "fieldname": "passkey_only_roles",
+   "fieldtype": "Table MultiSelect",
+   "label": "Roles that sign in only with their passkey",
+   "options": "Passkey Enforcement Role"
+  },
+  {
+   "depends_on": "eval:doc.passkey_only_system_managers || (doc.passkey_only_roles || []).length",
+   "description": "Also gets an email when a covered person adds their first passkey, and when a setup link for a lost passkey is made or used. The person always gets one.",
+   "fieldname": "passkey_only_notify_address",
+   "fieldtype": "Data",
+   "label": "Also tell this address",
+   "options": "Email"
+  },
+  {
    "fieldname": "notifications_tab",
    "fieldtype": "Tab Break",
    "label": "Notifications"
@@ -324,7 +364,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-29 23:00:00.000000",
+ "modified": "2026-12-31 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Passkeys",
  "name": "Passkey Settings",

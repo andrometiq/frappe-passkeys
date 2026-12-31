@@ -132,7 +132,8 @@ Two completions are not vetoed: core's Impersonate (it has its own permission ch
 a session already signed in as that same user.
 
 **Administrator exemption is narrow.** Administrator remains break-glass exempt from the per-user
-*Passkey-only sign-in* veto. Administrator is **not** exempt from the second-factor rule: while
+*Passkey-only sign-in* veto and from
+[passkey-only sign-in by role](configuration.md#passkey-only-sign-in-by-role). Administrator is **not** exempt from the second-factor rule: while
 Passkey as Second Factor is on and Administrator has a usable passkey (including one added before
 the mode was turned on), the same alternate-path veto applies. Core's site-wide `disable_user_pass_login` also has no
 Administrator exemption. Passkey enrollment enforcement likewise keeps `System Manager` users in
@@ -291,6 +292,21 @@ Password classification and OTP-fallback acceptance follow command dispatch prec
 `/api/method/login` path. Redeeming an email-link key through that URL remains an external login and
 cannot spend an OTP fallback marker.
 
+## One-time setup links
+
+A System Manager can give a user who lost their passkey a link that adds a new one
+([recovery](recovery.md#a-user-lost-their-passkey)). Whoever holds the link can take over the account,
+so it is kept narrow:
+
+- Creating one takes the manager's own passkey, confirmed for that user. A password, a recent sign-in,
+  an API key or an impersonated session is not enough. Administrator can't get a link.
+- The token is random, sits in the URL fragment (browsers never send it to a server), and only its
+  SHA-256 is stored, in Redis, for 30 minutes. It is never emailed by the app.
+- It is consumed atomically when a passkey is saved. Every other link of that user dies at the same
+  moment. Opening the page does not consume it.
+- It mints no session. The new passkey must have verified the user (PIN, fingerprint or face).
+- Making and using one each write an Activity Log row and send email.
+
 ## Locking and lifecycle
 
 **Security invariants are transactionally locked.** Authentication locks the user and credential
@@ -366,7 +382,10 @@ password attempt.
 | `login_with_password` | 60 / 60 s per address, and 10 / 60 s per login name at one address |
 | `verify_second_factor` | 60 / 60 s |
 | `fallback_to_otp` | 5 / 300 s |
+| `begin_setup` | 20 / 60 s |
+| `verify_setup` | 10 / 60 s |
 | `get_app_translations` | 30 / 60 s |
+| `get_page_state` | 300 / 60 s |
 | `assetlinks` / `apple_app_site_association` / `passkey_endpoints` | 120 / 60 s |
 
 The second-factor password step counts each login name separately under the address limit, so an
@@ -400,6 +419,7 @@ the address limit. The login page gets the mode flags with the page, so a rate-l
 | `get_user_enforcement_admin` | 60 / min |
 | `set_user_exemption` | 30 / hour |
 | `reset_enforcement_grace` | 30 / hour |
+| `create_setup_link` | 20 / hour |
 
 The action-confirmation endpoints (`begin_confirmation` / `verify_confirmation` /
 `reauth_password`) require an authenticated caller, so they sit in the per-user
@@ -447,8 +467,9 @@ is disabled. Frappe's own two-factor authentication behaves the same way. Treat 
 privileged credentials: issue them sparingly, rotate them, and revoke them when they are no longer
 needed.
 
-A user's own passkey management and confirmation require a signed-in browser session. A
-token-authenticated request gets a `BrowserSessionRequired` (403) refusal from those endpoints
+A user's own passkey management and confirmation require a signed-in browser session, except for
+the opt-in OAuth bearer path below. A token-authenticated request gets a `BrowserSessionRequired`
+(403) refusal from those endpoints
 (registration, credential list, rename and delete, the passkey-only switch, password re-auth, and
 the confirmation ceremony) and from every `@passkey_protected` action. The System Manager
 administration endpoints (per-user exemption and grace reset, settings reads and stale removal) accept a
@@ -457,6 +478,29 @@ never open a sudo window or obtain or spend a confirmation grant, even with the 
 The server recognizes such a request by its session: core binds a token caller with
 `frappe.set_user`, which creates no session and sets the session id to the user name, whereas a
 real sign-in gets a random session id.
+
+**Native app tokens (opt-in).** With **Allow Native App (Token) Passkeys** on, an active,
+unexpired OAuth bearer token may register, list, rename and remove its own user's passkeys, and
+confirm only the built-in `passkeys.manage` action. API keys stay refused. Each ceremony and the
+confirmation window are bound to the user and to the SHA-256 of the token, so another token or a
+browser session can not finish or use them. Removal and any add after the first need a fresh
+passkey confirmation over the same token; a password can not open that window. Without a window,
+a token may add only a **first** passkey, under the same rule as an email-link or social sign-in
+(`passkey_allow_first_enrollment_on_external_login`). The consequence: a stolen bearer token can
+enroll an attacker's passkey on an account that has no passkey. The "passkey added" email and an
+Activity Log risk event record it. Keep the setting off unless a native app needs it, and keep
+OAuth token lifetimes short.
+
+**Native sign-in API.** The same setting, with **Login with Passkey** on, enables the Python API
+`passkeys.api.native`, which verifies a discoverable passkey assertion and returns the user name
+to the calling app. It adds no guest endpoint of its own. It keeps the first-factor checks:
+single-use expiring challenge, origin, `userHandle` ownership, UV=1 on a UV-initialized
+credential, and the sign-count replay and clone checks. It has a
+per-IP limit as a backstop. There is no binder cookie; an optional `client_binding` value ties
+`begin` to `verify`. The calling app is responsible for its guest endpoint's rate limit and for
+the tokens it issues; no Frappe session, login hook or passkey-only veto runs. Such an app calls
+`require_passkey_sign_in(user)` before it issues a token after any other login; it applies the
+veto's account policy there.
 
 ## What the app trusts
 

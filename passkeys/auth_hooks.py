@@ -13,14 +13,15 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from passkeys import ceremony, install, policy, state
+from passkeys import boot, ceremony, install, notifications, policy, session, state
 from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import lock_passkey_modes
 
 
 def on_login_veto(login_manager=None, **kwargs):
 	"""``on_login`` veto, fired before ``make_session`` on every stock login path (v15 has
 	no ``before_login``): enrolled second-factor users must finish the passkey (or the
-	app-issued OTP fallback) leg, and ``passkey_only_login`` users need a passkey. The
+	app-issued OTP fallback) leg, and passkey-only users, by their own switch or by role, need a
+	passkey. The
 	app's own passkey legs set ``flags.passkey_login`` and pass.
 
 	Impersonation is recognised by dispatch identity, not by a non-Guest session: on the
@@ -43,8 +44,7 @@ def on_login_veto(login_manager=None, **kwargs):
 			return
 
 	# Our own passkey legs flag themselves before login_as — those always pass.
-	flags = getattr(frappe.local, "flags", None)
-	if flags is not None and flags.get("passkey_login"):
+	if session.is_passkey_sign_in(target):
 		return
 
 	if not target or target in ("Guest", ""):
@@ -58,14 +58,14 @@ def on_login_veto(login_manager=None, **kwargs):
 		login_manager.user = "Guest"
 		return
 	if "second_factor" in restrictions and not _consume_allowed_otp_fallback(target):
-		_refuse_password_login({"second_factor"})
+		_refuse_password_login(target, {"second_factor"})
 
 	# Preserve the existing passkey-only break-glass exemption. An Administrator
 	# who explicitly enrolled a second-factor credential was handled above.
 	if target == "Administrator":
 		return
 
-	_refuse_password_login(restrictions & {"passkey_only"})
+	_refuse_password_login(target, restrictions & {"passkey_only"})
 
 
 def guard_reset_key_on_password_login(doc, method=None):
@@ -79,10 +79,10 @@ def guard_reset_key_on_password_login(doc, method=None):
 		or install.dormant()
 	):
 		return
-	_refuse_password_login(get_password_login_restrictions(doc.name))
+	_refuse_password_login(doc.name, get_password_login_restrictions(doc.name))
 
 
-def _refuse_password_login(restrictions: set[str]) -> None:
+def _refuse_password_login(user: str, restrictions: set[str]) -> None:
 	if "second_factor" in restrictions:
 		frappe.throw(
 			_(
@@ -91,6 +91,7 @@ def _refuse_password_login(restrictions: set[str]) -> None:
 			frappe.AuthenticationError,
 		)
 	if "passkey_only" in restrictions:
+		notifications.record_refused_sign_in(user)
 		frappe.throw(
 			_("This account signs in with a passkey. Please use your passkey to continue."),
 			frappe.AuthenticationError,
@@ -113,12 +114,12 @@ def _is_password_login_from_another_session(user: str) -> bool:
 	session or an API key (whose session stays Guest). The session is read from ``session_obj``,
 	which ``frappe.set_user`` leaves alone. Forgot Password, sign-up and resets from the User form
 	leave the login manager at the session's user."""
-	session = getattr(frappe.local, "session_obj", None)
+	current_session = getattr(frappe.local, "session_obj", None)
 	login_manager = getattr(frappe.local, "login_manager", None)
 	return (
-		getattr(session, "user", None) != user
+		getattr(current_session, "user", None) != user
 		and getattr(login_manager, "user", None) == user
-		and not frappe.local.flags.get("passkey_login")
+		and not session.is_passkey_sign_in(user)
 	)
 
 
@@ -127,7 +128,7 @@ def get_password_login_restrictions(user: str) -> set[str]:
 	restrictions = set()
 	if _must_use_passkey_second_factor(user):
 		restrictions.add("second_factor")
-	if user != "Administrator" and _is_passkey_only(user):
+	if _is_passkey_only(user) or is_passkey_only_by_role(user):
 		restrictions.add("passkey_only")
 	if cint(frappe.get_system_settings("disable_user_pass_login")):
 		restrictions.add("site_disabled")
@@ -185,9 +186,28 @@ def guard_oauth_password_grant(doc, method=None):
 
 
 def _is_passkey_only(user: str) -> bool:
-	"""The per-user flag on the ``WebAuthn User Handle`` row."""
+	"""The per-user flag on the ``WebAuthn User Handle`` row. Administrator is exempt."""
+	return (
+		user != "Administrator"
+		and bool(frappe.db.get_value("WebAuthn User Handle", {"user": user}, "passkey_only_login"))
+		and ceremony.has_usable_credential(user)
+	)
+
+
+def is_passkey_only_by_role(user: str) -> bool:
+	"""Whether Passkey Settings makes ``user`` passkey-only through a role, now that they have a
+	usable passkey. Administrator, the emergency way in, is exempt. The assigned roles are read from
+	the database next to the cached ones, so a role added a moment ago counts."""
+	if user == "Administrator":
+		return False
+	settings = frappe.get_cached_doc("Passkey Settings")
+	roles = {row.role for row in settings.get("passkey_only_roles") or []}
+	if cint(settings.get("passkey_only_system_managers")):
+		roles |= boot.PRIVILEGED_ROLES
+	if not roles or not (cint(settings.login_with_passkey) or cint(settings.passkey_as_second_factor)):
+		return False
 	return bool(
-		frappe.db.get_value("WebAuthn User Handle", {"user": user}, "passkey_only_login")
+		roles & (set(frappe.get_roles(user)) | boot.assigned_roles(user))
 	) and ceremony.has_usable_credential(user)
 
 
@@ -209,9 +229,7 @@ def _consume_allowed_otp_fallback(user: str) -> bool:
 	form = getattr(frappe.local, "form_dict", None)
 	if form is None or not form.get("otp"):
 		return False
-	from passkeys.session import _is_core_password_login
-
-	if not _is_core_password_login():
+	if not session._is_core_password_login():
 		return False
 	tmp_id = form.get("tmp_id")
 	if not tmp_id:

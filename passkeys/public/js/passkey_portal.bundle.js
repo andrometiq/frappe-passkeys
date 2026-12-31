@@ -19,6 +19,8 @@
 	var mountRoot = document.getElementById("passkey-portal-root");
 	var statusRoot = document.getElementById("passkey-portal-status");
 	var isPasskeyPage = !!mountRoot;
+	// On a page passkey_embed.js brought this to, the page's own styles can't be relied on.
+	var embedClass = window.frappe.passkeys_embed ? " passkey-embed" : "";
 
 	function headless() { return window.frappe.passkeys.headless; }
 
@@ -28,7 +30,7 @@
 	// starts on the last button (Cancel) for a risky action.
 	function buildModal(cfg) {
 		var restore = C.captureFocus(document);
-		var overlay = el("div", "passkey-portal-overlay");
+		var overlay = el("div", "passkey-portal-overlay" + embedClass);
 		var root = el("div", "passkey-dialog");
 		root.setAttribute("role", "dialog");
 		root.setAttribute("aria-modal", "true");
@@ -459,9 +461,9 @@
 	function renderNudgeBanner(isUpsell) {
 		// /passkeys is the enrollment page itself: its empty state already offers the add.
 		if (isPasskeyPage || document.getElementById("passkey-portal-nudge")) return;
-		var host = document.querySelector(".page_content, main, body");
+		var host = document.querySelector(embedClass ? "body" : ".page_content, main, body");
 		if (!host) return;
-		var bar = el("div", "alert alert-info");
+		var bar = el("div", "alert alert-info" + embedClass);
 		bar.id = "passkey-portal-nudge";
 		bar.setAttribute("role", "region");
 		var title = t(isUpsell ? M.COPY.upsellTitle : M.COPY.nudgeTitle);
@@ -471,7 +473,7 @@
 		var acts = el("div", "passkey-nudge-actions");
 		var optingOut = false, error = null;
 		acts.appendChild(M.button("primary", t(M.COPY.nudgeCta), function () { location.href = "/passkeys"; }));
-		var dismiss = function () { bar.remove(); window.frappe.show_alert({ message: t("You can add a passkey any time in My Account, under Passkeys."), indicator: "blue" }); };
+		var dismiss = function () { bar.remove(); if (window.frappe.show_alert) window.frappe.show_alert({ message: t("You can add a passkey any time in My Account, under Passkeys."), indicator: "blue" }); };
 		acts.appendChild(M.button("default", t(M.COPY.nudgeLater), function () { recordNudge(M.NUDGE_EVENTS.DECLINED); dismiss(); }));
 		// Opt-out is permanent, so the banner stays until the server has saved it; a failure
 		// is shown in place and the buttons stay usable for a retry.

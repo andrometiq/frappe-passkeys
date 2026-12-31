@@ -4,7 +4,8 @@
 """Credential-management endpoints: list / rename / delete a
 user's own passkeys, plus the per-user ``passkey_only_login`` switch.
 Authenticated, JSON bodies only. Identity is resolved strictly from
-``frappe.session.user`` (never a client param); every credential ``name`` is
+``frappe.session.user`` (never a client param); list / rename / delete also accept a
+native app's OAuth bearer token when Passkey Settings allows it. Every credential ``name`` is
 authorized by the ownership ladder with a **uniform not-found** so an
 attacker learns nothing about other users' credentials.
 
@@ -36,7 +37,7 @@ def list_credentials():
 	"""Return the caller's own credentials for the management cards. A
 	read — not sudo-gated; ownership is implicit (filtered to the session user)."""
 	refuse_if_core_native()
-	user = session.require_authed_user()
+	user = session.require_caller().user
 	state.rate_limit_user("list_credentials", 60, 60)  # 60/min/user
 	rows = frappe.get_all(
 		CREDENTIAL_DOCTYPE,
@@ -88,7 +89,7 @@ def rename_credential(name: str, label: str | None):
 	"""Rename the caller's own credential. Display-only, so no sudo gate;
 	the label is saved like a Desk edit, so the passkey's history records it."""
 	refuse_if_core_native()
-	user = session.require_authed_user()
+	user = session.require_caller().user
 	session.refuse_impersonated_session()
 	state.rate_limit_user("rename_credential", 20, 3600)  # 20/hr/user
 	doc = _own_credential(user, name)
@@ -111,14 +112,16 @@ def rename_credential(name: str, label: str | None):
 def delete_credential(name: str):
 	"""Delete the caller's own credential. Sudo-gated: a live
 	full-sudo window is required — a passkey confirmation or password re-auth
-	re-seeds it. Refuses to drop the last passkey-capable credential of a
+	re-seeds it; a bearer-token caller's window comes only from a passkey confirmation
+	over the same token. Refuses to drop the last passkey-capable credential of a
 	``passkey_only_login`` user (or under site ``disable_user_pass_login``), the
 	endpoint enforcement of the handle-row floor."""
 	refuse_if_core_native()
-	user = session.require_authed_user()
+	caller = session.require_caller()
+	user = caller.user
 	session.refuse_impersonated_session()
 	state.rate_limit_user("delete_credential", 10, 3600)  # 10/hr/user
-	session.require_management_sudo(user)
+	session.require_management_sudo(caller)
 	doc = _own_credential(user, name)
 	_guard_last_credential(user, doc)
 	frappe.delete_doc(

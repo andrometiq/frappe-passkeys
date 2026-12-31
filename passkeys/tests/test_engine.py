@@ -289,7 +289,7 @@ class TestUvPolicy(IntegrationTestCase):
 		self.assertEqual(policy.passwordless_uv_outcome(False, False), policy.UV_REJECT)
 
 	def test_wire_userverification_per_ceremony(self):
-		self.assertEqual(policy.UV_WIRE["first_factor"], "preferred")
+		self.assertEqual(policy.UV_WIRE["first_factor"], "required")
 		self.assertEqual(policy.UV_WIRE["second_factor"], "discouraged")
 		self.assertEqual(policy.UV_WIRE["confirmation"], "required")
 

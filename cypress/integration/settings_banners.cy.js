@@ -64,6 +64,7 @@ chromium_only("passkey settings — banners + one-way-door dialog", () => {
 		cy.get(".form-dashboard", { timeout: 20000 }).should("exist");
 		Object.entries(anchors).forEach(([tab, anchor]) => {
 			activate_settings_tab(tab, `#passkey-settings-${tab} .form-section-description a`)
+				.first()
 				.should("have.text", "Learn more")
 				.and("have.attr", "href", `${DOCS}configuration.html#${anchor}`)
 				.and("have.attr", "target", "_blank")
