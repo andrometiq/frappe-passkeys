@@ -26,6 +26,7 @@ class PasskeySettings(ReadOnlyWhileImpersonated, Document):
 		self._validate_numeric_bounds()
 		well_known.validate_association_settings(self)
 		self._validate_second_factor_floor()
+		self._warn_passkey_only_roles_not_asked()
 
 	def _any_mode_enabled(self) -> bool:
 		return bool(cint(self.login_with_passkey) or cint(self.passkey_as_second_factor))
@@ -119,6 +120,27 @@ class PasskeySettings(ReadOnlyWhileImpersonated, Document):
 				_(
 					"No role has Two Factor Authentication enabled, so the two-factor backstop covers nobody. Consider enabling it for role 'All' in the Role list."
 				),
+				indicator="orange",
+			)
+
+	def _warn_passkey_only_roles_not_asked(self):
+		"""The passkey-only rule waits for a first passkey, so a role nobody asks to add one would
+		stay on passwords without anyone noticing."""
+		asked = {row.role for row in self.passkey_enforce_roles or []}
+		is_asked_by_role = self.passkey_enforce_scope == "Selected roles"
+		roles = {row.role for row in self.passkey_only_roles or []}
+		if cint(self.passkey_only_system_managers):
+			roles |= boot.PRIVILEGED_ROLES
+		if self.passkey_enforce_scope == "All users" or not roles:
+			return
+		if cint(self.passkey_enforce_privileged_always):
+			roles -= boot.PRIVILEGED_ROLES
+		if roles := roles - (asked if is_asked_by_role else set()):
+			frappe.msgprint(
+				_(
+					"These roles sign in only with a passkey once they have one, but nobody asks them to add"
+					" one: {0}. Add them on the Enrollment tab."
+				).format(", ".join(sorted(roles))),
 				indicator="orange",
 			)
 

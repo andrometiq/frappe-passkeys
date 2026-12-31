@@ -43,6 +43,10 @@
   "column_break_policy",
   "passkey_reauth_window",
   "passkey_allow_first_enrollment_on_external_login",
+  "passkey_only_section",
+  "passkey_only_system_managers",
+  "passkey_only_roles",
+  "passkey_only_notify_address",
   "notifications_tab",
   "notifications_section",
   "passkey_notify_on_change",
@@ -298,6 +302,34 @@
    "label": "Allow First Passkey After Email-Link or Social Sign-in"
   },
   {
+   "description": "Each covered person must first have a passkey that works on this site. Until then their password signs them in as before and they get the request to add one (<b>Enrollment</b> tab). Administrator is never covered. <a href=\"https://andrometiq.github.io/frappe-passkeys/configuration.html#passkey-only-sign-in-by-role\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more</a>",
+   "fieldname": "passkey_only_section",
+   "fieldtype": "Section Break",
+   "label": "Passkey-only sign-in by role"
+  },
+  {
+   "default": "0",
+   "description": "Once a System Manager has a passkey, their password, one-time codes, email links and social sign-in no longer sign them in.",
+   "fieldname": "passkey_only_system_managers",
+   "fieldtype": "Check",
+   "label": "System Managers sign in only with their passkey"
+  },
+  {
+   "description": "The same rule for people with any of these roles.",
+   "fieldname": "passkey_only_roles",
+   "fieldtype": "Table MultiSelect",
+   "label": "Roles that sign in only with their passkey",
+   "options": "Passkey Enforcement Role"
+  },
+  {
+   "depends_on": "eval:doc.passkey_only_system_managers || (doc.passkey_only_roles || []).length",
+   "description": "Also gets an email when a covered person adds their first passkey. The person always gets one. Blank: only the person.",
+   "fieldname": "passkey_only_notify_address",
+   "fieldtype": "Data",
+   "label": "Also tell this address",
+   "options": "Email"
+  },
+  {
    "fieldname": "notifications_tab",
    "fieldtype": "Tab Break",
    "label": "Notifications"
@@ -332,7 +364,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-31 12:00:00.000000",
+ "modified": "2026-12-31 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Passkeys",
  "name": "Passkey Settings",

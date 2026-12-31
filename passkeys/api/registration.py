@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from passkeys import aaguid, ceremony, policy, session, state
+from passkeys import aaguid, auth_hooks, ceremony, policy, session, state
 from passkeys.errors import CeremonyExpired, CeremonyFailed, refuse_if_core_native
 
 REGISTRATION_INSERT_SAVEPOINT = "passkey_registration_insert"
@@ -147,6 +147,8 @@ def verify_registration(state_id: str, credential: object, label: str | None = N
 	notifications.notify_credential_added(
 		user, doc.label, ip=ceremony.request_ip(), is_conditional_create=flow == "conditional_create"
 	)
+	if ceremony.count_usable_credentials(user) == 1 and auth_hooks.is_passkey_only_by_role(user):
+		notifications.notify_passkey_only_by_role_started(user)
 	return {
 		"name": doc.name,
 		"label": doc.label,

@@ -130,6 +130,9 @@
     "passkey_notify_password_login",
     "passkey_nudge_cooldown_days",
     "passkey_nudge_max_prompts",
+    "passkey_only_notify_address",
+    "passkey_only_roles",
+    "passkey_only_system_managers",
     "passkey_origins",
     "passkey_reauth_window",
     "passkey_rp_id",
@@ -148,10 +151,12 @@
     "passkeys:passkey_disabled",
     "passkeys:passkey_enabled",
     "passkeys:passkey_flagged",
+    "passkeys:passkey_only_by_role_started",
     "passkeys:passkey_only_cleared",
     "passkeys:passkey_only_set",
     "passkeys:passkey_removed",
     "passkeys:password_login_by_passkey_holder",
+    "passkeys:sign_in_refused",
     "passkeys:sign_out_incomplete"
   ],
   "js_globals": [

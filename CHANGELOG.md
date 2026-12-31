@@ -18,6 +18,12 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
   `begin_authentication()` returns `{state_id, options}` and `verify_authentication(state_id,
   credential)` the verified user name, with no session. It needs **Login with Passkey** and the new
   setting, and keeps every first-factor check.
+- Passkey Settings → Security: **Passkey-only sign-in by role** (`passkey_only_system_managers`,
+  `passkey_only_roles`, `passkey_only_notify_address`; all off or empty by default). A covered person
+  who has a usable passkey is refused on every other sign-in; one without a passkey signs in as before
+  (`docs/configuration.md`).
+- A sign-in refused because the user signs in only with a passkey writes an Activity Log row,
+  `passkeys:sign_in_refused`.
 
 ### Changed
 

@@ -125,6 +125,27 @@ API-key and OAuth-token requests are not subject to them (see
 | **Re-authentication Window (Seconds)** (`passkey_reauth_window`) | 600 | Lifetime of the "sudo" window — how long after a fresh password or passkey login (or a password / passkey re-auth) the management surface lets a user add or delete passkeys without confirming again. Longer is more convenient and less strict; shorter re-prompts sooner. Does not affect action-confirmation grants, which are always single-use and short-lived. |
 | **Allow First Passkey After Email-Link or Social Sign-in** (`passkey_allow_first_enrollment_on_external_login`) | On | When **Login with Passkey** is also on, lets a user with no usable passkey who signed in by email link, social/OAuth, LDAP or any other login the app does not classify as a password or passkey login, enroll a **first** passkey within the Re-authentication Window. The app cannot re-verify those sign-ins itself, so they unlock only this one step, and each use records a risk event. It is refused on second-factor-only sites because the same external login would be vetoed after enrollment while no passkey first-factor route exists. Off: social-only accounts with no password cannot bootstrap a passkey. Subsequent adds always need a full sudo window. Shown only while **Login with Passkey** is on. |
 
+### Passkey-only sign-in by role
+
+| Field | Default | What it does / consequence of changing it |
+|---|---|---|
+| **System Managers sign in only with their passkey** (`passkey_only_system_managers`) | Off | Once a System Manager has a usable passkey, every other sign-in is refused: password, one-time code, email link, social login, LDAP, and a custom page that calls `login_as`. |
+| **Roles that sign in only with their passkey** (`passkey_only_roles`) | *empty* | The same rule for anyone who holds one of these roles. |
+| **Also tell this address** (`passkey_only_notify_address`) | *blank* | Gets an email when a covered person adds their first passkey. The person always gets one, whatever **Notify on Passkey Changes** says. Shown while one of the two fields above is set. |
+
+- **No passkey yet: nothing changes.** The person signs in as before. What asks them to add a passkey
+  is the [Enrollment](#enrollment) settings: include the same people there. A save warns when a
+  role here is not asked there.
+- Only an enabled passkey made for this site counts. The rule pauses while both login modes are off.
+- It is checked on the server at every sign-in, so a role added later counts at the next one.
+  Sessions that are already open stay open.
+- **Administrator is exempt**, as the emergency way in. An exemption from the passkey requirement
+  does not lift this rule.
+- A refused sign-in writes an Activity Log row (`passkeys:sign_in_refused`).
+- API keys are not sign-ins and keep working. An app that issues its own tokens must ask
+  [`passkeys.api.native`](rest-api.md#python-api--native-passwordless-sign-in) itself.
+- For one person instead of a role, use [their own switch](#per-user-passkey-only-sign-in).
+
 ## Notifications
 
 | Field | Default | What it does / consequence of changing it |

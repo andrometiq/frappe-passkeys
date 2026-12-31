@@ -40,6 +40,7 @@ A per-user switch that turns off password, email-link and social sign-in for one
 has a usable passkey. It does not apply to Administrator: the Administrator password still signs in.
 Users turn it on in **My Passkeys** and need at least two passkeys to do so. A System Manager can turn it off
 from the user's **User** record (**Passkeys** section) or their **WebAuthn User Handle**.
+Passkey Settings can also apply it by role: [Passkey-only sign-in by role](configuration.md#passkey-only-sign-in-by-role).
 
 ### One more step for this passkey
 Shown when someone signs in without a password using a passkey added without a fingerprint, face,

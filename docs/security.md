@@ -132,7 +132,8 @@ Two completions are not vetoed: core's Impersonate (it has its own permission ch
 a session already signed in as that same user.
 
 **Administrator exemption is narrow.** Administrator remains break-glass exempt from the per-user
-*Passkey-only sign-in* veto. Administrator is **not** exempt from the second-factor rule: while
+*Passkey-only sign-in* veto and from
+[passkey-only sign-in by role](configuration.md#passkey-only-sign-in-by-role). Administrator is **not** exempt from the second-factor rule: while
 Passkey as Second Factor is on and Administrator has a usable passkey (including one added before
 the mode was turned on), the same alternate-path veto applies. Core's site-wide `disable_user_pass_login` also has no
 Administrator exemption. Passkey enrollment enforcement likewise keeps `System Manager` users in
