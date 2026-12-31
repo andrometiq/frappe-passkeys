@@ -498,7 +498,9 @@ single-use expiring challenge, origin, `userHandle` ownership, UV=1 on a UV-init
 credential, and the sign-count replay and clone checks. It has a
 per-IP limit as a backstop. There is no binder cookie; an optional `client_binding` value ties
 `begin` to `verify`. The calling app is responsible for its guest endpoint's rate limit and for
-the tokens it issues; no Frappe session, login hook or Passkey Only veto runs.
+the tokens it issues; no Frappe session, login hook or passkey-only veto runs. Such an app calls
+`require_passkey_sign_in(user)` before it issues a token after any other login; it applies the
+veto's account policy there.
 
 ## What the app trusts
 

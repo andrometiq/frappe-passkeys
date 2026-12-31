@@ -17,7 +17,9 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 - `passkeys.api.native`, a Python API for an installed app that issues its own tokens:
   `begin_authentication()` returns `{state_id, options}` and `verify_authentication(state_id,
   credential)` the verified user name, with no session. It needs **Login with Passkey** and the new
-  setting, and keeps every first-factor check.
+  setting, and keeps every first-factor check. `require_passkey_sign_in(user)` refuses a token login
+  of a user who signs in only with a passkey: an app that issues tokens or API keys after a one-time
+  code must call it, because no login hook runs there.
 - Passkey Settings → Security: **Passkey-only sign-in by role** (`passkey_only_system_managers`,
   `passkey_only_roles`, `passkey_only_notify_address`; all off or empty by default). A covered person
   who has a usable passkey is refused on every other sign-in; one without a passkey signs in as before

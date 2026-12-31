@@ -12,7 +12,7 @@ from frappe.utils import set_request
 from passkeys import auth_hooks, passkey, session, state
 from passkeys.api import native, registration
 from passkeys.errors import CeremonyExpired, UVSetupRequired
-from passkeys.tests.compat import IntegrationTestCase, flush_settings_cache
+from passkeys.tests.compat import IntegrationTestCase, activity_log_count, flush_settings_cache
 from passkeys.tests.factories import make_credential, make_handle, make_user, sign_in
 from passkeys.tests.soft_authenticator import SoftAuthenticator, b64url, b64url_decode
 
@@ -27,6 +27,7 @@ SETTINGS = {
 	"passkey_as_second_factor": 0,
 	"passkey_sign_count_hard_fail": 0,
 	session.NATIVE_APP_SETTING: 1,
+	"passkey_only_system_managers": 0,
 }
 
 
@@ -103,6 +104,35 @@ class NativeLoginTest(IntegrationTestCase):
 			auth_hooks.on_login_veto(login_manager=frappe._dict(user=other))
 		sign_in(self.user)
 		self.assertEqual(session._classify_login_method(), "passkey")
+
+	def test_a_token_login_without_the_passkey_is_refused_for_a_passkey_only_user(self):
+		frappe.db.set_value("WebAuthn User Handle", {"user": self.user}, "passkey_only_login", 1)
+		self.addCleanup(frappe.db.after_rollback.reset)
+		with self.assertRaises(frappe.AuthenticationError):
+			native.require_passkey_sign_in(self.user)
+		with self.assertRaises(frappe.PermissionError):
+			native.require_passkey_sign_in(self.user, frappe.PermissionError)
+		self.assertEqual(activity_log_count({"user": self.user, "content": "passkeys:sign_in_refused"}), 2)
+
+		begun = native.begin_authentication()
+		native.verify_authentication(begun["state_id"], self._assert(begun, sign_count=5))
+		native.require_passkey_sign_in(self.user)  # proved in this request
+
+	def test_a_token_login_by_role_and_second_factor_and_everybody_else(self):
+		self.addCleanup(frappe.db.after_rollback.reset)
+		native.require_passkey_sign_in(self.user)  # a passkey, but free to choose
+		self._set_settings(passkey_only_system_managers=1)
+		native.require_passkey_sign_in(self.user)
+		native.require_passkey_sign_in(make_user(self, roles=["System Manager"]))  # no passkey yet
+		native.require_passkey_sign_in("Administrator")
+		frappe.set_user("Administrator")
+		frappe.get_doc("User", self.user).add_roles("System Manager")
+		self._guest_request()
+		with self.assertRaises(frappe.AuthenticationError):
+			native.require_passkey_sign_in(self.user)
+		self._set_settings(passkey_only_system_managers=0, passkey_as_second_factor=1)
+		with self.assertRaises(frappe.AuthenticationError):
+			native.require_passkey_sign_in(self.user)
 
 	def test_android_origin_and_client_binding(self):
 		begun = native.begin_authentication(client_binding="nonce-1")

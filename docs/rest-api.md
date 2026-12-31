@@ -417,6 +417,7 @@ Passkey** and **Allow Native App (Token) Passkeys** on; otherwise both raise
 |---|---|---|
 | `begin_authentication(client_binding: str \| None = None) -> dict` | `{"state_id": "<opaque>", "options": <RequestOptionsJSON>}`, a discoverable request (empty `allowCredentials`) | 30 / 60 s / IP |
 | `verify_authentication(state_id: str, credential: dict \| str, client_binding: str \| None = None) -> str` | the verified user's name | 10 / 60 s / IP |
+| `require_passkey_sign_in(user: str, exception=frappe.AuthenticationError) -> None` | nothing, or raises `exception` | none |
 
 - `client_binding` is optional. When `begin_authentication` gets one, `verify_authentication`
   must get the same value. Use a per-attempt random value that only the app knows.
@@ -425,6 +426,11 @@ Passkey** and **Allow Native App (Token) Passkeys** on; otherwise both raise
   whose user verification is set up, user enabled,
   sign-count replay refused, regression flagged (refused under **Hard-fail on Sign Count
   Regression**).
+- `require_passkey_sign_in` works without the native setting. Call it wherever your app issues a token
+  or an API key after a password or a one-time code, before you issue it. It refuses a user who signs
+  in only with a passkey (their own switch, [by role](configuration.md#passkey-only-sign-in-by-role), or
+  **Passkey as Second Factor**) unless `verify_authentication` proved it in the same request, and
+  records the refusal. Issuing a token runs no login hook, so nothing else checks this.
 - Errors: `CeremonyExpired` (unknown, used or expired `state_id`), `UnknownCredential`,
   `UVSetupRequired` (the user must finish one browser sign-in with that passkey first),
   `RateLimitExceededError` (429), and a uniform `AuthenticationError` for every other failure.
@@ -448,10 +454,14 @@ def begin_passkey_login():
 def finish_passkey_login(state_id: str, credential: object):
 	user = native.verify_authentication(state_id, credential)
 	return issue_app_tokens(user)  # your app's token issuer
+
+
+def issue_app_tokens(user):
+	native.require_passkey_sign_in(user)  # one-time-code logins end here too
+	...
 ```
 
-Your endpoint owns what it does with the user. Issuing tokens runs no login hook, so apply your own
-account checks first. If your endpoint signs the same user in with `login_as` in that request, the
+Your endpoint owns what it does with the user: apply your own account checks too. If your endpoint signs the same user in with `login_as` in that request, the
 session counts as a passkey sign-in.
 
 ---

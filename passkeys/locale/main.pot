@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-12-31 15:00+0553\n"
-"PO-Revision-Date: 2026-12-31 15:00+0553\n"
+"POT-Creation-Date: 2026-12-31 15:11+0553\n"
+"PO-Revision-Date: 2026-12-31 15:11+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -140,7 +140,7 @@ msgstr ""
 msgid "A passkey was removed from your account"
 msgstr ""
 
-#: passkeys/api/setup_link.py:41
+#: passkeys/api/setup_link.py:45
 msgid "A setup link needs an enabled user other than Administrator."
 msgstr ""
 
@@ -1479,7 +1479,7 @@ msgid "Passkey confirmation isn't available here."
 msgstr ""
 
 #: passkeys/api/native.py:63 passkeys/api/native.py:70
-#: passkeys/api/native.py:96 passkeys/ceremony.py:81 passkeys/ceremony.py:154
+#: passkeys/api/native.py:110 passkeys/ceremony.py:81 passkeys/ceremony.py:154
 #: passkeys/ceremony.py:180 passkeys/ceremony.py:182 passkeys/ceremony.py:185
 #: passkeys/ceremony.py:228 passkeys/ceremony.py:233 passkeys/confirm.py:381
 #: passkeys/confirm.py:388 passkeys/confirm.py:398 passkeys/engine.py:265
@@ -1549,7 +1549,7 @@ msgstr ""
 
 #: passkeys/api/registration.py:99 passkeys/api/registration.py:105
 #: passkeys/api/registration.py:127 passkeys/api/registration.py:258
-#: passkeys/api/setup_link.py:80 passkeys/api/setup_link.py:90
+#: passkeys/api/setup_link.py:84 passkeys/api/setup_link.py:94
 #: passkeys/engine.py:195
 msgid "Passkey registration could not be verified."
 msgstr ""
@@ -1584,7 +1584,7 @@ msgstr ""
 msgid "Passkey second factor is not available."
 msgstr ""
 
-#: passkeys/api/native.py:90
+#: passkeys/api/native.py:104
 msgid "Passkey sign-in is not available."
 msgstr ""
 
@@ -1686,7 +1686,7 @@ msgstr ""
 msgid "Passkeys are not an active login factor."
 msgstr ""
 
-#: passkeys/api/registration.py:60 passkeys/api/setup_link.py:136
+#: passkeys/api/registration.py:60 passkeys/api/setup_link.py:140
 msgid "Passkeys are not configured for this site."
 msgstr ""
 
@@ -2221,7 +2221,7 @@ msgid "That password wasn't right. Try again."
 msgstr ""
 
 #: passkeys/api/native.py:68 passkeys/api/registration.py:103
-#: passkeys/api/setup_link.py:84 passkeys/ceremony.py:141
+#: passkeys/api/setup_link.py:88 passkeys/ceremony.py:141
 #: passkeys/confirm.py:386 passkeys/passkey.py:130 passkeys/passkey.py:244
 #: passkeys/passkey.py:267 passkeys/passkey.py:410 passkeys/passkey.py:510
 #: passkeys/public/js/passkey_common.bundle.js:322
@@ -2325,7 +2325,7 @@ msgstr ""
 msgid "This account requires a passkey after the password. Please sign in from the passkey login form."
 msgstr ""
 
-#: passkeys/auth_hooks.py:96
+#: passkeys/api/native.py:95 passkeys/auth_hooks.py:96
 msgid "This account signs in with a passkey. Please use your passkey to continue."
 msgstr ""
 
@@ -2388,7 +2388,7 @@ msgstr ""
 msgid "This is your only passkey and passkey-only sign-in is on for your account — add another passkey (or turn off passkey-only sign-in) before removing it."
 msgstr ""
 
-#: passkeys/api/setup_link.py:126
+#: passkeys/api/setup_link.py:130
 msgid "This link was already used or has expired. Ask your administrator for a new one."
 msgstr ""
 
@@ -2592,7 +2592,7 @@ msgstr ""
 msgid "Untick to stop this passkey signing in. The record is kept for the audit trail."
 msgstr ""
 
-#: passkeys/api/setup_link.py:97
+#: passkeys/api/setup_link.py:101
 msgid "Use a fingerprint, face, PIN or screen lock when you add the passkey."
 msgstr ""
 
@@ -2779,7 +2779,7 @@ msgstr ""
 msgid "You added a passkey to your account on {0}. Your role signs in only with a passkey there, so your password, one-time codes and email links no longer sign you in. Add a second passkey on another device{1}, so that a lost device doesn't lock you out. If this wasn't you, contact your administrator immediately."
 msgstr ""
 
-#: passkeys/api/setup_link.py:113
+#: passkeys/api/setup_link.py:117
 msgid "You are signed in as someone else. Sign out, then open the link again."
 msgstr ""
 

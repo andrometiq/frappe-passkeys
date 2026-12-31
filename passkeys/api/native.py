@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime
 
-from passkeys import ceremony, passkey, policy, session, state
+from passkeys import auth_hooks, ceremony, install, notifications, passkey, policy, session, state
 from passkeys.errors import CeremonyExpired, UVSetupRequired, refuse_if_core_native
 from passkeys.request_security import rate_limit
 
@@ -80,6 +80,20 @@ def verify_authentication(state_id: str, credential: dict | str, client_binding:
 	ceremony.require_current_rp(record, error=CeremonyExpired)
 	frappe.local.flags.passkeys_verified_user = cred.user
 	return cred.user
+
+
+def require_passkey_sign_in(user: str, exception: type[Exception] = frappe.AuthenticationError) -> None:
+	"""Call this before you issue a token or an API key for ``user``: those run no login hook. It
+	raises ``exception`` and records the refusal when ``user`` signs in only with a passkey (their own
+	switch, by role, or passkey as second factor with a usable passkey) and this request has not
+	proved one through :func:`verify_authentication`. Everybody else passes."""
+	if install.dormant() or session.is_passkey_sign_in(user):
+		return
+	if auth_hooks.get_password_login_restrictions(user) & {"passkey_only", "second_factor"}:
+		notifications.record_refused_sign_in(user)
+		frappe.throw(
+			_("This account signs in with a passkey. Please use your passkey to continue."), exception
+		)
 
 
 def _require_native_login():

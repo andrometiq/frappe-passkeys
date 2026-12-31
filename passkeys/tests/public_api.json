@@ -92,6 +92,10 @@
     "passkeys.api.native.begin_authentication": [
       "client_binding"
     ],
+    "passkeys.api.native.require_passkey_sign_in": [
+      "user",
+      "exception"
+    ],
     "passkeys.api.native.verify_authentication": [
       "state_id",
       "credential",
