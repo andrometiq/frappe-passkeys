@@ -29,3 +29,8 @@ paths = [
   # fingerprints. These are public identifiers, not secrets.
   '''docs/mobile-apps\.md''',
 ]
+regexes = [
+  # The example Android signing-certificate hash of docs/mobile-apps.md, also used in the
+  # native sign-in tests. A public identifier, not a secret.
+  '''apk-key-hash:i785YGGJMKRF89cJHnsbBQ-K_a8k6_HrLj0TiAn8eVk''',
+]
