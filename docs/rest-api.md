@@ -33,13 +33,16 @@ before you build; a native app additionally needs [`mobile-apps.md`](mobile-apps
   (401), `CeremonyFailed` (401 — a signed-in user's registration, confirmation or password
   re-auth was refused; the session stays signed in, so the user can retry),
   `BrowserSessionRequired` (403 — the request was authenticated by an API key (`token` or `Basic`) or an OAuth bearer,
-  not a browser session), `ImpersonatedSessionRefused` (403 — the session is impersonating the user
+  not a browser session; an OAuth bearer passes only on the endpoints in
+  [Native app — OAuth bearer token](#native-app--oauth-bearer-token) and only while that setting is on), `ImpersonatedSessionRefused` (403 — the session is impersonating the user
   through core's Impersonate, open to the Administrator and, on v16, to any role granted the User
   `impersonate` permission; every passkey write, confirmation and re-auth refuses it, while reads
   still answer — match this `exc_type`, not the message),
   `PasskeyServedByCore` (417 — the app has stood down for native core).
 - **Auth / CSRF**: authenticated endpoints need a logged-in browser session **and**
-  `X-Frappe-CSRF-Token: <frappe.csrf_token>` on the POST. Guest login endpoints are
+  `X-Frappe-CSRF-Token: <frappe.csrf_token>` on the POST. The exception is a native app's OAuth
+  bearer token on the endpoints listed under
+  [Native app — OAuth bearer token](#native-app--oauth-bearer-token). Guest login endpoints are
   CSRF-exempt but bound to a `passkey_binder` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`,
   max-age 900 s) the server sets on `begin_login` and `login_with_password` and checks on every
   `verify_*`, on `complete_uv_setup` and on `fallback_to_otp` — run the whole ceremony in one
@@ -333,6 +336,88 @@ Rate limit: **20 / 3600 s / user**.
   `payload_fingerprint` over `{"enabled": <bool>}` — echo it **verbatim** into
   `begin_confirmation` (below); `ValidationError` (`enabled` is any other value, <2 usable
   passkeys, or both login modes off).
+
+---
+
+## Native app — OAuth bearer token
+
+Off by default. When **Allow Native App (Token) Passkeys**
+(`passkey_allow_native_app_tokens`) is on, a request authenticated by an active, unexpired OAuth
+bearer token (`Authorization: Bearer <access token>`) may call these endpoints for the token's
+own user. API keys (`token` / `Basic`) stay refused. The setting is read on every call, so turning
+it off refuses the next call.
+
+| Endpoint | Token rule |
+|---|---|
+| `passkeys.api.registration.begin_registration` / `verify_registration` | `flow` `"explicit"` only. A user with no enabled passkey may add a **first** passkey when **Login with Passkey** and **Allow First Passkey After Email-Link or Social Sign-in** are on (an Activity Log risk event records it). Any other add needs a token sudo window. |
+| `passkeys.api.credentials.list_credentials` | Same reply as the browser call. |
+| `passkeys.api.credentials.rename_credential` | Same reply as the browser call. |
+| `passkeys.api.credentials.delete_credential` | Needs a token sudo window. |
+| `passkeys.confirm.begin_confirmation` | `action` must be `"passkeys.manage"`; any other action is `BrowserSessionRequired`. `methods` is always `["passkey"]`. |
+| `passkeys.confirm.verify_confirmation` | Returns `{"message": {"seeded": true}}` and no grant. It opens a token sudo window for **Re-authentication Window** seconds. |
+
+- **Binding**: each ceremony and each token sudo window is bound to the user and to the SHA-256
+  of the bearer token. Another token of the same user, or a browser session, cannot finish the
+  ceremony or use the window (`CeremonyFailed` or `PasskeyConfirmationRequired`).
+- **Sudo**: a `401 PasskeyConfirmationRequired` carries `methods: ["passkey"]`. Run
+  `begin_confirmation` + `verify_confirmation` over the same token, then retry. A token caller
+  can not use a password (`reauth_password` is refused), so a passkey whose user verification is
+  not yet set up can not confirm over a token.
+- **Not available over a token**: `set_passkey_only_login`, `reauth_password`, `get_signal_data`,
+  `record_nudge`, `record_enforcement`, and every `@passkey_protected` action.
+- Rate limits, user verification, origin checks (Android `android:apk-key-hash:<hash>` origins
+  from **Trusted App Origins**), single-use challenges and their expiry are the same as in the
+  browser.
+
+---
+
+## Python API — native passwordless sign-in
+
+For an installed app that signs a native app in and issues its **own** tokens (OAuth, JWT). The
+functions are Python only: they are not whitelisted and mint no session. Needs **Login with
+Passkey** and **Allow Native App (Token) Passkeys** on; otherwise both raise
+`AuthenticationError`. Source: `passkeys/api/native.py`.
+
+| Function | Returns | Rate limit |
+|---|---|---|
+| `begin_authentication(client_binding: str \| None = None) -> dict` | `{"state_id": "<opaque>", "options": <RequestOptionsJSON>}`, a discoverable request (empty `allowCredentials`) | 30 / 60 s / IP |
+| `verify_authentication(state_id: str, credential: dict \| str, client_binding: str \| None = None) -> str` | the verified user's name | 10 / 60 s / IP |
+
+- `client_binding` is optional. When `begin_authentication` gets one, `verify_authentication`
+  must get the same value. Use a per-attempt random value that only the app knows.
+- `verify_authentication` applies the same checks as `verify_login`: single-use challenge with a
+  300 s expiry, origin (web or Trusted App Origins), required `userHandle`, UV=1 on a credential
+  whose user verification is set up, user enabled,
+  sign-count replay refused, regression flagged (refused under **Hard-fail on Sign Count
+  Regression**).
+- Errors: `CeremonyExpired` (unknown, used or expired `state_id`), `UnknownCredential`,
+  `UVSetupRequired` (the user must finish one browser sign-in with that passkey first),
+  `RateLimitExceededError` (429), and a uniform `AuthenticationError` for every other failure.
+- Expose it through your own guest endpoint, with your own `@rate_limit`:
+
+```python
+import frappe
+from frappe.rate_limiter import rate_limit
+
+from passkeys.api import native
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=10, seconds=60)
+def begin_passkey_login():
+	return native.begin_authentication()
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=10, seconds=60)
+def finish_passkey_login(state_id: str, credential: object):
+	user = native.verify_authentication(state_id, credential)
+	return issue_app_tokens(user)  # your app's token issuer
+```
+
+Your endpoint owns what it does with the user. Issuing tokens runs no login hook, so apply your own
+account checks first. If your endpoint signs the same user in with `login_as` in that request, the
+session counts as a passkey sign-in.
 
 ---
 

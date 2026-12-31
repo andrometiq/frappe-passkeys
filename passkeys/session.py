@@ -16,12 +16,13 @@ import math
 import pickle
 import re
 import time
+from dataclasses import dataclass
 from decimal import Decimal
 
 import frappe
 import redis
 from frappe import _
-from frappe.utils import cint, now
+from frappe.utils import cint, get_datetime, now, now_datetime
 
 from passkeys import ceremony, install, state
 from passkeys.errors import (
@@ -49,6 +50,38 @@ SESSION_END_SAVEPOINT = "passkeys_session_end"
 
 # The form of a session id core issues (frappe.generate_hash).
 ISSUED_SESSION_ID = re.compile("[0-9a-f]{56}")
+
+NATIVE_APP_SETTING = "passkey_allow_native_app_tokens"
+
+
+@dataclass(frozen=True)
+class Caller:
+	"""The user a management request acts for, and what its ceremonies and sudo window bind
+	to: the browser session id, or the SHA-256 of the native app's OAuth bearer token."""
+
+	user: str
+	sid: str | None = None
+	token_sha256: str | None = None
+
+	@property
+	def is_token(self) -> bool:
+		return self.token_sha256 is not None
+
+	@property
+	def binding(self) -> dict:
+		"""The ceremony-record keys a later step of the same caller must match."""
+		return {
+			"user": self.user,
+			"sid_hash": state.sid_hash(self.sid),
+			"token_sha256": self.token_sha256,
+		}
+
+	def is_bound_to(self, record: dict) -> bool:
+		return all(record.get(key) == value for key, value in self.binding.items())
+
+	@property
+	def window_key(self) -> str:
+		return self.sid if self.sid else f"token:{self.token_sha256}"
 
 
 def seed_sudo_window(login_manager=None, **kwargs) -> None:
@@ -375,14 +408,23 @@ def get_stored_session_id(sid: str) -> str:
 	return hash_sid(sid) if hash_sid else sid
 
 
+def is_passkey_sign_in(user: str | None) -> bool:
+	"""Whether this request proved ``user``'s passkey: one of the app's own legs, which set
+	``flags.passkey_login``, or ``passkeys.api.native`` for exactly this user."""
+	flags = getattr(frappe.local, "flags", None)
+	if flags is None:
+		return False
+	return bool(flags.get("passkey_login") or (user and flags.get("passkeys_verified_user") == user))
+
+
 def _classify_login_method() -> str:
-	"""``passkey`` when the app's own ceremony set ``flags.passkey_login``; ``password``
+	"""``passkey`` when this request proved the user's passkey (:func:`is_passkey_sign_in`); ``password``
 	for a core username + password login (or the app's own plain-password arm, flagged
 	``passkeys_password_login``); ``external`` for anything else — email link, OAuth, social,
 	and LDAP (under-granting: it only unlocks the first-enrollment bootstrap)."""
-	flags = getattr(frappe.local, "flags", None)
-	if flags is not None and flags.get("passkey_login"):
+	if is_passkey_sign_in(frappe.session.user):
 		return "passkey"
+	flags = getattr(frappe.local, "flags", None)
 	if flags is not None and flags.get("passkeys_password_login"):
 		return "password"
 	if _is_core_password_login():
@@ -418,6 +460,23 @@ def set_window(user: str, seeded_by: str) -> None:
 	state.set_sudo_window(frappe.session.sid, {"v": 1, "user": user, "seeded_by": seeded_by}, ttl)
 
 
+def set_caller_window(caller: Caller, seeded_by: str) -> None:
+	"""Seed the sudo window of a browser session or of a native app's bearer token."""
+	if not caller.is_token:
+		set_window(caller.user, seeded_by)
+		return
+	ttl = cint(frappe.get_cached_doc("Passkey Settings").passkey_reauth_window) or 600
+	state.set_sudo_window(caller.window_key, {"v": 1, "user": caller.user, "seeded_by": seeded_by}, ttl)
+
+
+def get_caller_window(caller: Caller) -> dict | None:
+	"""The live sudo window of a browser session or of a native app's bearer token."""
+	if not caller.is_token:
+		return get_window(caller.user, caller.sid)
+	window = state.get_sudo_window(caller.window_key)
+	return window if window and window.get("user") == caller.user else None
+
+
 def get_window(user: str, sid: str | None = None) -> dict | None:
 	"""The live sudo window for ``user`` on ``sid``; ``None`` when absent or expired (Redis
 	``ex`` is the sole expiry), owned by another user, or ``sid`` is not a browser session."""
@@ -447,6 +506,46 @@ def require_authed_user(message: str | None = None) -> str:
 	return user
 
 
+def require_caller(message: str | None = None) -> Caller:
+	"""The signed-in browser session, or the native app's OAuth bearer token when
+	``passkey_allow_native_app_tokens`` is on. ``AuthenticationError`` for Guest and
+	``BrowserSessionRequired`` for any other token (API key, Basic, a bearer with the
+	setting off)."""
+	user = frappe.session.user
+	if not user or user in ("Guest", ""):
+		raise frappe.AuthenticationError(_("Not permitted."))
+	if is_browser_session(user):
+		return Caller(user, sid=frappe.session.sid)
+	token_sha256 = get_bearer_token_sha256(user)
+	if token_sha256 and cint(frappe.get_cached_doc("Passkey Settings").get(NATIVE_APP_SETTING)):
+		return Caller(user, token_sha256=token_sha256)
+	raise BrowserSessionRequired(message or _("Passkey management requires a signed-in browser session."))
+
+
+def get_bearer_token_sha256(user: str) -> str | None:
+	"""SHA-256 of the active, unexpired OAuth bearer token that this request carries for
+	``user``, else ``None``. Core's ``validate_oauth`` binds the user; the token row is
+	re-read so an API key, a Basic credential or another user's token never qualifies."""
+	headers = getattr(getattr(frappe.local, "request", None), "headers", None)
+	header = headers.get("Authorization") if headers is not None else None
+	scheme, _separator, token = (header or "").partition(" ")
+	if scheme.lower() != "bearer" or not token:
+		return None
+	row = frappe.db.get_value(
+		"OAuth Bearer Token", token, ["user", "status", "expiration_time"], as_dict=True
+	)
+	is_live = bool(
+		row
+		and row.user == user
+		and row.status == "Active"
+		and row.expiration_time
+		and get_datetime(row.expiration_time) > now_datetime()
+	)
+	if not is_live:
+		return None
+	return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
 def is_impersonated() -> bool:
 	"""True while another user acts as the session user through core's ``impersonate``
 	(the Administrator; on v16 also any role granted the User ``impersonate`` permission).
@@ -465,6 +564,14 @@ def refuse_impersonated_session() -> None:
 		frappe.throw(
 			_("Passkeys can't be changed or used while impersonating a user."), ImpersonatedSessionRefused
 		)
+
+
+def require_confirming_caller() -> Caller:
+	"""The browser session or native app token a confirmation ceremony runs for:
+	:func:`require_caller`, then :func:`refuse_impersonated_session`."""
+	caller = require_caller(_("This action requires a signed-in browser session."))
+	refuse_impersonated_session()
+	return caller
 
 
 def require_confirming_user() -> str:
@@ -500,12 +607,15 @@ class ReadOnlyWhileImpersonated:
 		refuse_impersonated_session()
 
 
-def require_management_sudo(user: str) -> None:
+def require_management_sudo(caller: Caller) -> None:
 	"""Gate the management surface: without a full-sudo window, raise the 401 contract
-	whose confirmation re-seeds the window."""
-	if has_management_sudo(user):
+	whose confirmation re-seeds the window. A token caller can confirm only with a passkey."""
+	window = get_caller_window(caller)
+	if window and window.get("seeded_by") in FULL_SUDO_METHODS:
 		return
-	_raise_confirmation_required(MANAGE_ACTION, methods=["passkey", "password", "sudo"])
+	_raise_confirmation_required(
+		MANAGE_ACTION, methods=["passkey"] if caller.is_token else ["passkey", "password", "sudo"]
+	)
 
 
 def canonical_json(payload: dict) -> str:

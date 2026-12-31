@@ -12,7 +12,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import set_request
 
-from passkeys import passkey, state
+from passkeys import passkey, session, state
 from passkeys.api import registration
 from passkeys.errors import (
 	CeremonyExpired,
@@ -396,7 +396,7 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 			passkey_allow_first_enrollment_on_external_login="0",
 		)
 		with self.assertRaises(PasskeyConfirmationRequired):
-			registration._require_sudo_for_registration(settings, user, "explicit")
+			registration._require_sudo_for_registration(settings, session.require_caller(), "explicit")
 
 	def test_conditional_create_requires_password_seeded_window(self):
 		user = self._user()

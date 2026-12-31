@@ -25,6 +25,8 @@ These are public; anything else can change in any release.
 
 - `@passkey_protected` and its arguments, in `passkeys/confirm.py`
   ([Custom UI](docs/custom-ui.md#action-confirmation-for-your-own-methods)).
+- The functions in `passkeys/api/native.py`
+  ([REST API](docs/rest-api.md#python-api--native-passwordless-sign-in)).
 - The endpoints in the [REST API](docs/rest-api.md) reference: paths, arguments, responses and
   `exc_type` error names. Match on `exc_type`, never on message text.
 - The JavaScript globals in [Custom UI](docs/custom-ui.md#the-public-javascript-surface), such as

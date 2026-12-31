@@ -447,8 +447,9 @@ is disabled. Frappe's own two-factor authentication behaves the same way. Treat 
 privileged credentials: issue them sparingly, rotate them, and revoke them when they are no longer
 needed.
 
-A user's own passkey management and confirmation require a signed-in browser session. A
-token-authenticated request gets a `BrowserSessionRequired` (403) refusal from those endpoints
+A user's own passkey management and confirmation require a signed-in browser session, except for
+the opt-in OAuth bearer path below. A token-authenticated request gets a `BrowserSessionRequired`
+(403) refusal from those endpoints
 (registration, credential list, rename and delete, the passkey-only switch, password re-auth, and
 the confirmation ceremony) and from every `@passkey_protected` action. The System Manager
 administration endpoints (per-user exemption and grace reset, settings reads and stale removal) accept a
@@ -457,6 +458,27 @@ never open a sudo window or obtain or spend a confirmation grant, even with the 
 The server recognizes such a request by its session: core binds a token caller with
 `frappe.set_user`, which creates no session and sets the session id to the user name, whereas a
 real sign-in gets a random session id.
+
+**Native app tokens (opt-in).** With **Allow Native App (Token) Passkeys** on, an active,
+unexpired OAuth bearer token may register, list, rename and remove its own user's passkeys, and
+confirm only the built-in `passkeys.manage` action. API keys stay refused. Each ceremony and the
+confirmation window are bound to the user and to the SHA-256 of the token, so another token or a
+browser session can not finish or use them. Removal and any add after the first need a fresh
+passkey confirmation over the same token; a password can not open that window. Without a window,
+a token may add only a **first** passkey, under the same rule as an email-link or social sign-in
+(`passkey_allow_first_enrollment_on_external_login`). The consequence: a stolen bearer token can
+enroll an attacker's passkey on an account that has no passkey. The "passkey added" email and an
+Activity Log risk event record it. Keep the setting off unless a native app needs it, and keep
+OAuth token lifetimes short.
+
+**Native sign-in API.** The same setting, with **Login with Passkey** on, enables the Python API
+`passkeys.api.native`, which verifies a discoverable passkey assertion and returns the user name
+to the calling app. It adds no guest endpoint of its own. It keeps the first-factor checks:
+single-use expiring challenge, origin, `userHandle` ownership, UV=1 on a UV-initialized
+credential, and the sign-count replay and clone checks. It has a
+per-IP limit as a backstop. There is no binder cookie; an optional `client_binding` value ties
+`begin` to `verify`. The calling app is responsible for its guest endpoint's rate limit and for
+the tokens it issues; no Frappe session, login hook or Passkey Only veto runs.
 
 ## What the app trusts
 

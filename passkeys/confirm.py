@@ -20,7 +20,7 @@ from frappe import _
 from frappe.utils import cint, now_datetime
 
 from passkeys import auth_hooks, ceremony, policy, session, state
-from passkeys.errors import CeremonyExpired, CeremonyFailed, refuse_if_core_native
+from passkeys.errors import BrowserSessionRequired, CeremonyExpired, CeremonyFailed, refuse_if_core_native
 
 # A protected call publishes its policy to the shared cache before the 401, so begin/reauth can
 # land on another worker. The consumer, re-deriving the payload hash, stays the boundary.
@@ -302,11 +302,15 @@ def begin_confirmation(action: str, params: object = None, payload_hash: str | N
 	"""Mint UV-required assertion options + a ``confirm`` ceremony for ``action``. The
 	client sends EITHER raw ``params`` OR the ``payload_hash`` echoed from a prior 401 —
 	a hash is never computed client-side. Returns ``{state_id, options,
-	payload_fingerprint, methods, action_label, parameter_summary}``."""
+	payload_fingerprint, methods, action_label, parameter_summary}``. A native app's bearer
+	token may confirm only the built-in ``passkeys.manage`` action."""
 	refuse_if_core_native()
-	user = session.require_confirming_user()
+	caller = session.require_confirming_caller()
+	user = caller.user
 	state.rate_limit_user("begin_confirmation", 30, 300)
 	action = _require_action(action)
+	if caller.is_token and action != session.MANAGE_ACTION:
+		raise BrowserSessionRequired(_("This action requires a signed-in browser session."))
 	if params is not None and payload_hash is not None:
 		frappe.throw(_("Send either params or a payload fingerprint, not both."), frappe.ValidationError)
 	params = _as_dict(params)
@@ -338,8 +342,7 @@ def begin_confirmation(action: str, params: object = None, payload_hash: str | N
 		{
 			"v": 1,
 			"type": "confirm",
-			"user": user,
-			"sid_hash": state.sid_hash(frappe.session.sid),
+			**caller.binding,
 			"action": action,
 			"payload_hash": fingerprint,
 			"challenge_b64": challenge_b64,
@@ -355,7 +358,7 @@ def begin_confirmation(action: str, params: object = None, payload_hash: str | N
 		"state_id": state_id,
 		"options": options,
 		"payload_fingerprint": fingerprint,
-		"methods": _confirm_methods(user, action_policy),
+		"methods": ["passkey"] if caller.is_token else _confirm_methods(user, action_policy),
 		"action_label": _(action_policy.display_label) if action_policy.display_label else None,
 		"parameter_summary": _parameter_summary(action_policy, params) if params is not None else [],
 	}
@@ -365,9 +368,11 @@ def begin_confirmation(action: str, params: object = None, payload_hash: str | N
 def verify_confirmation(state_id: str, credential: object):
 	"""Verify the confirmation assertion (the UV bit must be 1) and return ``{grant}`` —
 	a single-use, 180 s, ``passkey``-method grant bound to user + sid + action +
-	payload. Any failure raises the uniform typed error."""
+	payload. A bearer-token caller gets no grant: the confirmation seeds a sudo window bound
+	to its token and returns ``{seeded: true}``. Any failure raises the uniform typed error."""
 	refuse_if_core_native()
-	user = session.require_confirming_user()
+	caller = session.require_confirming_caller()
+	user = caller.user
 	state.rate_limit_user("verify_confirmation", 30, 300)
 
 	from passkeys import engine
@@ -379,7 +384,7 @@ def verify_confirmation(state_id: str, credential: object):
 	record = state.consume_ceremony(state_id)
 	if not record or record.get("type") != "confirm":
 		raise CeremonyExpired(_("That took too long — please try again."))
-	if record.get("user") != user or record.get("sid_hash") != state.sid_hash(frappe.session.sid):
+	if not caller.is_bound_to(record) or (caller.is_token and record.get("action") != session.MANAGE_ACTION):
 		raise CeremonyFailed(_("Passkey could not be verified."))
 
 	settings = frappe.get_cached_doc("Passkey Settings")
@@ -398,7 +403,7 @@ def verify_confirmation(state_id: str, credential: object):
 	# mints a grant.
 	uv_flip_pending = not cint(cred.uv_initialized)
 	if uv_flip_pending:
-		window = session.get_window(user)
+		window = session.get_caller_window(caller)
 		if not (window and window.get("seeded_by") in ("password", "reauth")):
 			raise CeremonyFailed(
 				_("Passkey confirmation could not be completed. Re-authenticate and begin again.")
@@ -413,6 +418,9 @@ def verify_confirmation(state_id: str, credential: object):
 	)
 
 	ceremony.require_current_rp(record, error=CeremonyExpired)
+	if caller.is_token:
+		session.set_caller_window(caller, "passkey")
+		return {"seeded": True}
 	token = session.mint_action_grant(user, record["action"], record["payload_hash"], method="passkey")
 	# The sudo-gated management endpoints check the window, not the grant. Only the
 	# built-in action seeds it: a third-party confirmation never grants management sudo.

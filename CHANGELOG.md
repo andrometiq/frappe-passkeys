@@ -7,6 +7,23 @@ version: the first public release is 15.0.0 (`version-15`, for Frappe v15) and 1
 
 ## [Unreleased]
 
+### Added
+
+- Passkey Settings: **Allow Native App (Token) Passkeys** (`passkey_allow_native_app_tokens`, off
+  by default). On, a native app's OAuth bearer token may add, list, rename and remove its own user's
+  passkeys; each ceremony and the confirmation window are bound to the token. API keys, the
+  passkey-only switch, password re-auth and `@passkey_protected` actions stay browser-only
+  (`docs/mobile-apps.md`).
+- `passkeys.api.native`, a Python API for an installed app that issues its own tokens:
+  `begin_authentication()` returns `{state_id, options}` and `verify_authentication(state_id,
+  credential)` the verified user name, with no session. It needs **Login with Passkey** and the new
+  setting, and keeps every first-factor check.
+
+### Changed
+
+- `session.require_management_sudo` takes a `session.Caller` (from `session.require_caller()`)
+  instead of a user name.
+
 ### Fixed
 
 - Sign-in with a passkey asks the browser for user verification (`required`, was `preferred`), which

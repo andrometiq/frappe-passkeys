@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from passkeys import ceremony, install, policy, state
+from passkeys import ceremony, install, policy, session, state
 from passkeys.passkeys.doctype.webauthn_user_handle.webauthn_user_handle import lock_passkey_modes
 
 
@@ -43,8 +43,7 @@ def on_login_veto(login_manager=None, **kwargs):
 			return
 
 	# Our own passkey legs flag themselves before login_as — those always pass.
-	flags = getattr(frappe.local, "flags", None)
-	if flags is not None and flags.get("passkey_login"):
+	if session.is_passkey_sign_in(target):
 		return
 
 	if not target or target in ("Guest", ""):
@@ -113,12 +112,12 @@ def _is_password_login_from_another_session(user: str) -> bool:
 	session or an API key (whose session stays Guest). The session is read from ``session_obj``,
 	which ``frappe.set_user`` leaves alone. Forgot Password, sign-up and resets from the User form
 	leave the login manager at the session's user."""
-	session = getattr(frappe.local, "session_obj", None)
+	current_session = getattr(frappe.local, "session_obj", None)
 	login_manager = getattr(frappe.local, "login_manager", None)
 	return (
-		getattr(session, "user", None) != user
+		getattr(current_session, "user", None) != user
 		and getattr(login_manager, "user", None) == user
-		and not frappe.local.flags.get("passkey_login")
+		and not session.is_passkey_sign_in(user)
 	)
 
 
@@ -209,9 +208,7 @@ def _consume_allowed_otp_fallback(user: str) -> bool:
 	form = getattr(frappe.local, "form_dict", None)
 	if form is None or not form.get("otp"):
 		return False
-	from passkeys.session import _is_core_password_login
-
-	if not _is_core_password_login():
+	if not session._is_core_password_login():
 		return False
 	tmp_id = form.get("tmp_id")
 	if not tmp_id:

@@ -15,6 +15,7 @@
   "passkey_origins",
   "resolved_rp_html",
   "mobile_apps_section",
+  "passkey_allow_native_app_tokens",
   "passkey_app_origins",
   "passkey_android_package_name",
   "passkey_android_cert_fingerprints",
@@ -111,10 +112,17 @@
   },
   {
    "collapsible": 1,
-   "collapsible_depends_on": "eval:doc.passkey_app_origins || doc.passkey_android_package_name || doc.passkey_android_cert_fingerprints || doc.passkey_ios_team_id || doc.passkey_ios_bundle_id",
+   "collapsible_depends_on": "eval:doc.passkey_allow_native_app_tokens || doc.passkey_app_origins || doc.passkey_android_package_name || doc.passkey_android_cert_fingerprints || doc.passkey_ios_team_id || doc.passkey_ios_bundle_id",
    "fieldname": "mobile_apps_section",
    "fieldtype": "Section Break",
    "label": "Mobile Apps"
+  },
+  {
+   "default": "0",
+   "description": "Let your own native app work with passkeys through its sign-in token: people can add, rename and remove their passkeys in the app, and an app installed on this site can sign them in with one (needs Login with Passkey). Off: passkeys are managed in a browser only. API keys never work here. See the <a href=\"https://andrometiq.github.io/frappe-passkeys/mobile-apps.html#native-apps-that-use-oauth-tokens\" target=\"_blank\" rel=\"noopener noreferrer\">mobile apps guide</a>.",
+   "fieldname": "passkey_allow_native_app_tokens",
+   "fieldtype": "Check",
+   "label": "Allow Native App (Token) Passkeys"
   },
   {
    "description": "Native Android app origins, one per line, as android:apk-key-hash:&lt;hash&gt;. iOS needs no Trusted App Origin entry here; configure the exact HTTPS origin asserted by the iOS app under Passkey Origins. RP ID is credential scope, not an origin. To let a native app share these passkeys, see the <a href=\"https://andrometiq.github.io/frappe-passkeys/mobile-apps.html\" target=\"_blank\" rel=\"noopener noreferrer\">mobile apps guide</a>.",
@@ -324,7 +332,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-29 23:00:00.000000",
+ "modified": "2026-12-31 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Passkeys",
  "name": "Passkey Settings",

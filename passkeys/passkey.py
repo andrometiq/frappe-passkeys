@@ -87,7 +87,7 @@ def begin_login():
 
 	from passkeys import engine
 
-	rp_id, origins = _require_rp(settings)
+	rp_id, origins = require_rp(settings)
 	options, challenge_b64 = engine.build_authentication_options(
 		rp_id=rp_id, user_verification=policy.UV_WIRE["first_factor"]
 	)
@@ -116,8 +116,6 @@ def verify_login(state_id: str, credential: object):
 	Success returns ``None`` so core's login envelope (``message``, ``home_page``) set by
 	``login_as`` stays at the top level; the client redirects via ``home_page`` only."""
 	refuse_if_core_native()
-	from passkeys import engine
-
 	credential = ceremony.require_credential_dict(credential, _("Passkey could not be verified."))
 
 	record = state.consume_ceremony(state_id)
@@ -131,25 +129,7 @@ def verify_login(state_id: str, credential: object):
 		raise frappe.AuthenticationError(_("Passkey could not be verified."))
 	ceremony.enforce_request_host(record.get("origins") or [])
 
-	cred = _lock_discoverable_credential(credential)
-	# Core's wrong-password lockout is neither checked nor fed: a passkey can't be guessed.
-	if policy.is_stale(cred.rp_id, record.get("rp_id")):
-		raise CredentialNotForThisSite(
-			_("This passkey was made for another address and doesn't work on this site.")
-		)
-
-	hard_fail = bool(cint(settings.passkey_sign_count_hard_fail))
-	try:
-		result = engine.verify_stored_assertion(credential, record, cred, sign_count_hard_fail=hard_fail)
-		# passwordless ONLY on UV=1 ∧ uv_initialized=1
-		outcome = policy.passwordless_uv_outcome(result.user_verified, bool(cint(cred.uv_initialized)))
-		if outcome == policy.UV_REJECT:
-			raise frappe.AuthenticationError(
-				_("This passkey can't complete a passwordless sign-in. Please verify another way.")
-			)
-	except frappe.AuthenticationError as exc:
-		raise frappe.AuthenticationError(_("Passkey could not be verified.")) from exc
-
+	cred, result, outcome = verify_first_factor(record, credential, settings)
 	if outcome == policy.UV_SETUP:
 		# This leg does not advance the credential; complete_uv_setup reclassifies the
 		# counter against the locked row.
@@ -166,13 +146,42 @@ def verify_login(state_id: str, credential: object):
 		)
 		raise UVSetupRequired(_("One more step to finish setting up this passkey."))
 
-	ceremony.advance_credential(cred.name, result, sign_count_hard_fail=hard_fail)
+	ceremony.advance_credential(
+		cred.name, result, sign_count_hard_fail=bool(cint(settings.passkey_sign_count_hard_fail))
+	)
 	frappe.local.response["authenticator_attachment"] = credential.get("authenticatorAttachment")
 	# before login_as: the passkey_only veto exemption and the "passkey" sudo-window class
 	frappe.local.flags.passkey_login = True
 	ceremony.require_current_rp(record, error=CeremonyExpired)
 	_mint_session(cred.user)
 	return None
+
+
+def verify_first_factor(record: dict, credential: dict, settings) -> tuple:
+	"""Resolve and lock the discoverable credential, verify the assertion against the
+	``record`` challenge and apply the passwordless UV policy. Returns ``(cred, result,
+	outcome)`` with ``outcome`` ``UV_SESSION`` or ``UV_SETUP``; the credential is not
+	advanced. Core's wrong-password lockout is neither checked nor fed: a passkey can't be
+	guessed."""
+	from passkeys import engine
+
+	cred = _lock_discoverable_credential(credential)
+	if policy.is_stale(cred.rp_id, record.get("rp_id")):
+		raise CredentialNotForThisSite(
+			_("This passkey was made for another address and doesn't work on this site.")
+		)
+	hard_fail = bool(cint(settings.passkey_sign_count_hard_fail))
+	try:
+		result = engine.verify_stored_assertion(credential, record, cred, sign_count_hard_fail=hard_fail)
+		# passwordless ONLY on UV=1 ∧ uv_initialized=1
+		outcome = policy.passwordless_uv_outcome(result.user_verified, bool(cint(cred.uv_initialized)))
+		if outcome == policy.UV_REJECT:
+			raise frappe.AuthenticationError(
+				_("This passkey can't complete a passwordless sign-in. Please verify another way.")
+			)
+	except frappe.AuthenticationError as exc:
+		raise frappe.AuthenticationError(_("Passkey could not be verified.")) from exc
+	return cred, result, outcome
 
 
 def _lock_discoverable_credential(credential: dict):
@@ -339,7 +348,7 @@ def _dispatch_passkey_second_factor(user, pwd, credentials, settings, run_2fa):
 	the OTP fallback, or when an external-auth user has no local password hash to version."""
 	from passkeys import engine
 
-	rp_id, origins = _require_rp(settings)
+	rp_id, origins = require_rp(settings)
 	fallback = bool(run_2fa and cint(settings.passkey_2fa_allow_otp_fallback))
 	password_version = _password_version(user)
 	binder_value = state.set_binder_cookie()
@@ -547,7 +556,7 @@ def _request_login_manager():
 	return login_manager
 
 
-def _require_rp(settings) -> tuple[str, list]:
+def require_rp(settings) -> tuple[str, list]:
 	"""The RP ID and expected origins for a guest ceremony; fail closed when unconfigured
 	or when the request host is not a configured origin."""
 	rp_id = policy.get_site_rp_id(settings)
