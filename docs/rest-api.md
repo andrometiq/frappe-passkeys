@@ -267,6 +267,41 @@ Rate limit: **20 / 3600 s / user**.
 
 ---
 
+## Setup link — add a passkey after a lost phone
+
+The page `/passkey-setup#<token>` drives these. The token travels in the URL fragment and the POST
+body only. Source: `passkeys/api/setup_link.py`.
+
+### `passkeys.api.setup_link.create_setup_link`
+
+System Manager. Needs a fresh **passkey** confirmation of `passkeys.create_setup_link` bound to
+`user` (call it through `frappe.passkeys.call`); a password or a sudo window is not enough. **20 /
+3600 s / user**.
+
+- **Args**: `user` (an enabled user; not Administrator or Guest, `ValidationError` otherwise).
+- **Success**: `{url, minutes}`. The link works once, for 30 minutes.
+
+### `passkeys.api.setup_link.begin_setup`
+
+Guest. **20 / 60 s / IP**. Sets the binder cookie. It does not use the link up.
+
+- **Args**: `token`.
+- **Success**: `{state_id, options}`: creation options for the link's user, with user verification
+  required.
+- **Errors**: `CeremonyExpired` (unknown, used or expired link, a disabled user, or a user who got a
+  passkey after the link was made), `CeremonyFailed` (someone else is signed in in this browser).
+
+### `passkeys.api.setup_link.verify_setup`
+
+Guest. **10 / 60 s / IP**. Saves the passkey and spends the link; no session is created.
+
+- **Args**: `token`, `state_id`, `credential` (the creation response JSON).
+- **Success**: `{user}`.
+- **Errors**: as `begin_setup`, plus `CeremonyFailed` for a response that does not verify, has no
+  user verification or comes from another browser. A refused response leaves the link valid.
+
+---
+
 ## Authenticated — manage credentials
 
 Source: `passkeys/api/credentials.py`. All resolve identity from the session user —

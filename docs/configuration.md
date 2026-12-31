@@ -131,7 +131,7 @@ API-key and OAuth-token requests are not subject to them (see
 |---|---|---|
 | **System Managers sign in only with their passkey** (`passkey_only_system_managers`) | Off | Once a System Manager has a usable passkey, every other sign-in is refused: password, one-time code, email link, social login, LDAP, and a custom page that calls `login_as`. |
 | **Roles that sign in only with their passkey** (`passkey_only_roles`) | *empty* | The same rule for anyone who holds one of these roles. |
-| **Also tell this address** (`passkey_only_notify_address`) | *blank* | Gets an email when a covered person adds their first passkey. The person always gets one, whatever **Notify on Passkey Changes** says. Shown while one of the two fields above is set. |
+| **Also tell this address** (`passkey_only_notify_address`) | *blank* | Gets an email when a covered person adds their first passkey, and when a [setup link](recovery.md#a-user-lost-their-passkey) is made or used. The person always gets one, whatever **Notify on Passkey Changes** says. Shown while one of the two fields above is set. |
 
 - **No passkey yet: nothing changes.** The person signs in as before. What asks them to add a passkey
   is the [Enrollment](#enrollment) settings: include the same people there. A save warns when a

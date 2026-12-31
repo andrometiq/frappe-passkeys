@@ -31,6 +31,8 @@ RISK_PASSKEY_ONLY_CLEARED = "passkey_only_cleared"
 RISK_PASSKEY_ONLY_SET = "passkey_only_set"
 RISK_PASSKEY_ONLY_BY_ROLE_STARTED = "passkey_only_by_role_started"
 RISK_SIGN_IN_REFUSED = "sign_in_refused"
+RISK_SETUP_LINK_CREATED = "setup_link_created"
+RISK_SETUP_LINK_USED = "setup_link_used"
 
 SIGN_OUT_RECOVERY_URL = (
 	"https://andrometiq.github.io/frappe-passkeys/recovery.html#someone-may-be-using-the-account-right-now"
@@ -186,6 +188,39 @@ def notify_passkey_only_by_role_started(user: str) -> None:
 			)
 	except Exception as error:
 		log_failure(error, title="passkeys: passkey-only-by-role email failed")
+
+
+def notify_setup_link_created(user: str, by: str) -> None:
+	"""A System Manager made a one-time setup link: an Activity Log row, and an email to the user and
+	the address Passkey Settings names. The link itself is never emailed."""
+	record_risk_event(
+		RISK_SETUP_LINK_CREATED, user, f"One-time passkey setup link for {user} created by {by}"
+	)
+	body = _(
+		"{0} created a one-time link on {1} that adds a passkey to the account {2}. It works once, for 30"
+		" minutes. If you didn't expect this, contact your administrator immediately."
+	).format(escape_html(by), _site_label(), escape_html(user))
+	_send_setup_link_notice(user, _("A passkey setup link was created"), body)
+
+
+def notify_setup_link_used(user: str, by: str) -> None:
+	"""The link added a passkey: an Activity Log row, and an email to who made it and the address
+	Passkey Settings names. The user gets the "passkey added" email."""
+	record_risk_event(RISK_SETUP_LINK_USED, user, f"Setup link created by {by} added a passkey for {user}")
+	body = _(
+		"The one-time link {0} created on {1} was used: the account {2} has a new passkey. If a device"
+		" was lost, disable its passkey now on the User record."
+	).format(escape_html(by), _site_label(), escape_html(user))
+	_send_setup_link_notice(by, _("A passkey setup link was used"), body)
+
+
+def _send_setup_link_notice(user: str, subject: str, body: str) -> None:
+	try:
+		_send(user, subject, body)
+		if address := frappe.db.get_single_value("Passkey Settings", "passkey_only_notify_address"):
+			_queue_mail([address], subject, body)
+	except Exception as error:
+		log_failure(error, title="passkeys: setup-link email failed")
 
 
 def record_refused_sign_in(user: str) -> None:

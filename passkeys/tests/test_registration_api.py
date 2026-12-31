@@ -384,7 +384,7 @@ class RegistrationCeremonyTest(IntegrationTestCase):
 
 	def test_registration_begin_gates_cint_string_settings(self):
 		with self.assertRaises(frappe.AuthenticationError):
-			registration._require_any_login_mode(
+			registration.require_any_login_mode(
 				frappe._dict(login_with_passkey="0", passkey_as_second_factor="0")
 			)
 

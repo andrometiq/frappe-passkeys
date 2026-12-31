@@ -292,6 +292,21 @@ Password classification and OTP-fallback acceptance follow command dispatch prec
 `/api/method/login` path. Redeeming an email-link key through that URL remains an external login and
 cannot spend an OTP fallback marker.
 
+## One-time setup links
+
+A System Manager can give a user who lost their passkey a link that adds a new one
+([recovery](recovery.md#a-user-lost-their-passkey)). Whoever holds the link can take over the account,
+so it is kept narrow:
+
+- Creating one takes the manager's own passkey, confirmed for that user. A password, a recent sign-in,
+  an API key or an impersonated session is not enough. Administrator can't get a link.
+- The token is random, sits in the URL fragment (browsers never send it to a server), and only its
+  SHA-256 is stored, in Redis, for 30 minutes. It is never emailed by the app.
+- It is consumed atomically when a passkey is saved. Every other link of that user dies at the same
+  moment. Opening the page does not consume it.
+- It mints no session. The new passkey must have verified the user (PIN, fingerprint or face).
+- Making and using one each write an Activity Log row and send email.
+
 ## Locking and lifecycle
 
 **Security invariants are transactionally locked.** Authentication locks the user and credential
@@ -367,6 +382,8 @@ password attempt.
 | `login_with_password` | 60 / 60 s per address, and 10 / 60 s per login name at one address |
 | `verify_second_factor` | 60 / 60 s |
 | `fallback_to_otp` | 5 / 300 s |
+| `begin_setup` | 20 / 60 s |
+| `verify_setup` | 10 / 60 s |
 | `get_app_translations` | 30 / 60 s |
 | `assetlinks` / `apple_app_site_association` / `passkey_endpoints` | 120 / 60 s |
 
@@ -401,6 +418,7 @@ the address limit. The login page gets the mode flags with the page, so a rate-l
 | `get_user_enforcement_admin` | 60 / min |
 | `set_user_exemption` | 30 / hour |
 | `reset_enforcement_grace` | 30 / hour |
+| `create_setup_link` | 20 / hour |
 
 The action-confirmation endpoints (`begin_confirmation` / `verify_confirmation` /
 `reauth_password`) require an authenticated caller, so they sit in the per-user

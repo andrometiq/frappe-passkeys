@@ -53,6 +53,8 @@ commit style, the exact test commands, releases). This guide owns the code map a
 - `passkeys/api/native.py`: the non-whitelisted Python API another app uses to verify a
   passwordless passkey sign-in and issue its own tokens (`begin_authentication` /
   `verify_authentication`); off unless Passkey Settings allows native apps.
+- `passkeys/api/setup_link.py`: one-time links that add a passkey for a user who lost theirs; behind a
+  System Manager's own passkey confirmation, never mints a session. Page: `www/passkey-setup.html`.
 - `passkeys/api/credentials.py`: a user's own credential management (list / rename / delete) and the
   per-user `passkey_only_login` switch. Identity comes only from `frappe.session.user`.
 - `passkeys/confirm.py`: the **public API** for other apps — `@passkey_protected` and the

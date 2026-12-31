@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Passkeys VERSION\n"
 "Report-Msgid-Bugs-To: hello@andrometiq.com\n"
-"POT-Creation-Date: 2026-12-31 14:49+0553\n"
-"PO-Revision-Date: 2026-12-31 14:49+0553\n"
+"POT-Creation-Date: 2026-12-31 14:53+0553\n"
+"PO-Revision-Date: 2026-12-31 14:53+0553\n"
 "Last-Translator: hello@andrometiq.com\n"
 "Language-Team: hello@andrometiq.com\n"
 "MIME-Version: 1.0\n"
@@ -37,7 +37,7 @@ msgstr ""
 msgid "(empty)"
 msgstr ""
 
-#: passkeys/notifications.py:384
+#: passkeys/notifications.py:419
 #, python-brace-format
 msgid "(from IP {0})"
 msgstr ""
@@ -94,7 +94,7 @@ msgstr ""
 msgid "A method is required."
 msgstr ""
 
-#: passkeys/notifications.py:58
+#: passkeys/notifications.py:60
 #, python-brace-format
 msgid "A new passkey “{0}” was just added to your account on {1}{2}. If this wasn't you, remove it on your My Passkeys page{3} and change your password immediately."
 msgstr ""
@@ -107,36 +107,48 @@ msgstr ""
 msgid "A passkey name cannot be empty."
 msgstr ""
 
-#: passkeys/notifications.py:281
+#: passkeys/notifications.py:316
 #, python-brace-format
 msgid "A passkey of {0} was disabled or removed on {1}, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {2}."
 msgstr ""
 
-#: passkeys/notifications.py:98
+#: passkeys/notifications.py:100
 msgid "A passkey on your account was disabled"
 msgstr ""
 
-#: passkeys/notifications.py:111
+#: passkeys/notifications.py:113
 msgid "A passkey on your account was enabled again"
 msgstr ""
 
-#: passkeys/notifications.py:124
+#: passkeys/notifications.py:126
 msgid "A passkey on your account was flagged"
 msgstr ""
 
-#: passkeys/notifications.py:65
+#: passkeys/notifications.py:203
+msgid "A passkey setup link was created"
+msgstr ""
+
+#: passkeys/notifications.py:214
+msgid "A passkey setup link was used"
+msgstr ""
+
+#: passkeys/notifications.py:67
 msgid "A passkey was added to your account"
 msgstr ""
 
-#: passkeys/notifications.py:88
+#: passkeys/notifications.py:90
 msgid "A passkey was removed from your account"
+msgstr ""
+
+#: passkeys/api/setup_link.py:41
+msgid "A setup link needs an enabled user other than Administrator."
 msgstr ""
 
 #: passkeys/posture.py:265
 msgid "A sign-count regression (a possible cloned passkey) is flagged and the owner notified, but the sign-in still succeeds."
 msgstr ""
 
-#: passkeys/notifications.py:226
+#: passkeys/notifications.py:261
 msgid "A sign-in to your account switched to a one-time code"
 msgstr ""
 
@@ -152,7 +164,7 @@ msgstr ""
 msgid "A user can sign in with their LDAP / Active Directory password instead of a passkey."
 msgstr ""
 
-#: passkeys/notifications.py:256
+#: passkeys/notifications.py:291
 msgid "A user can't add a passkey for the passkey requirement"
 msgstr ""
 
@@ -176,6 +188,8 @@ msgstr ""
 
 #: passkeys/public/js/passkey_manage_common.bundle.js:60
 #: passkeys/public/js/passkey_manage_common.bundle.js:94
+#: passkeys/www/passkey-setup.html:3 passkeys/www/passkey-setup.html:8
+#: passkeys/www/passkey-setup.html:11
 msgid "Add a passkey"
 msgstr ""
 
@@ -254,15 +268,15 @@ msgstr ""
 msgid "Allow OTP Fallback for Passkey Second Factor"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:156
+#: passkeys/public/js/user_passkeys.js:159
 msgid "Allow password sign-in"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:146
+#: passkeys/public/js/user_passkeys.js:149
 msgid "Allow password sign-in again"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:151
+#: passkeys/public/js/user_passkeys.js:154
 msgid "Allow password sign-in again?"
 msgstr ""
 
@@ -294,7 +308,7 @@ msgstr ""
 msgid "An action is required."
 msgstr ""
 
-#: passkeys/notifications.py:81
+#: passkeys/notifications.py:83
 #, python-brace-format
 msgid "An administrator removed the passkey “{0}” from your account on {1}. It no longer works there.{2} If your phone, computer or password manager still lists it, delete it there too. If you didn't expect this, contact your administrator."
 msgstr ""
@@ -508,6 +522,10 @@ msgstr ""
 msgid "Check the RP ID and origins."
 msgstr ""
 
+#: passkeys/www/passkey-setup.html:9
+msgid "Checking your link…"
+msgstr ""
+
 #: passkeys/public/js/passkey_settings.js:311
 msgid "Checking your security posture…"
 msgstr ""
@@ -532,7 +550,7 @@ msgstr ""
 msgid "Conditional Create"
 msgstr ""
 
-#: passkeys/api/registration.py:170
+#: passkeys/api/registration.py:190
 msgid "Conditional Create is off on this site."
 msgstr ""
 
@@ -609,11 +627,17 @@ msgstr ""
 msgid "Contact administrator"
 msgstr ""
 
+#: passkeys/public/js/user_passkeys.js:187
+msgid "Copy link"
+msgstr ""
+
 #: passkeys/public/js/passkey_headless.bundle.js:189
 #: passkeys/public/js/passkey_headless.bundle.js:200
 #: passkeys/public/js/passkey_headless.bundle.js:221
 #: passkeys/public/js/passkey_headless.bundle.js:226
 #: passkeys/public/js/passkey_manage_common.bundle.js:87
+#: passkeys/public/js/passkey_setup.bundle.js:27
+#: passkeys/public/js/passkey_setup.bundle.js:38
 msgid "Couldn't add a passkey — please try again."
 msgstr ""
 
@@ -632,6 +656,10 @@ msgstr ""
 
 #: passkeys/public/js/passkey_common.bundle.js:314
 msgid "Couldn't complete passkey sign-in."
+msgstr ""
+
+#: passkeys/public/js/user_passkeys.js:176
+msgid "Couldn't create the link."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:77
@@ -685,7 +713,7 @@ msgstr ""
 msgid "Couldn't start confirmation."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:87
+#: passkeys/public/js/user_passkeys.js:90
 msgid "Couldn't update this user's passkey requirement — please try again."
 msgstr ""
 
@@ -700,6 +728,14 @@ msgstr ""
 
 #: passkeys/public/js/passkey_manage_common.bundle.js:169
 msgid "Counting who will be affected…"
+msgstr ""
+
+#: passkeys/public/js/user_passkeys.js:168
+msgid "Create a passkey setup link"
+msgstr ""
+
+#: passkeys/public/js/user_passkeys.js:178
+msgid "Create the link"
 msgstr ""
 
 #. Label of the credential_id (Long Text) field in DocType 'WebAuthn
@@ -745,7 +781,7 @@ msgstr ""
 msgid "Device cannot create a passkey"
 msgstr ""
 
-#: passkeys/api/registration.py:284
+#: passkeys/api/registration.py:304
 msgid "Device passkey"
 msgstr ""
 
@@ -757,7 +793,7 @@ msgstr ""
 msgid "Disable LDAP in LDAP Settings, or accept that LDAP logins can bypass passkeys."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:138
+#: passkeys/public/js/user_passkeys.js:141
 msgid "Disable passkey"
 msgstr ""
 
@@ -770,7 +806,7 @@ msgstr ""
 msgid "Disable these Social Login Keys, or accept that these providers can bypass passkeys."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:136
+#: passkeys/public/js/user_passkeys.js:139
 #, python-brace-format
 msgid "Disable {0}?"
 msgstr ""
@@ -873,15 +909,15 @@ msgstr ""
 msgid "Exempt"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:76
+#: passkeys/public/js/user_passkeys.js:79
 msgid "Exempt from the passkey requirement"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:80
+#: passkeys/public/js/user_passkeys.js:83
 msgid "Exempt: no passkey needed"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:85
+#: passkeys/public/js/user_passkeys.js:88
 #, python-brace-format
 msgid "Exemption removed: {0} needs a passkey again."
 msgstr ""
@@ -908,6 +944,7 @@ msgstr ""
 #: passkeys/public/js/passkey_desk.bundle.js:173
 #: passkeys/public/js/passkey_desk.bundle.js:393
 #: passkeys/public/js/passkey_portal.bundle.js:358
+#: passkeys/public/js/passkey_setup.bundle.js:54
 msgid "Follow your device's prompt to add a passkey…"
 msgstr ""
 
@@ -919,6 +956,10 @@ msgstr ""
 #. DocType 'Passkey Settings'
 #: passkeys/passkeys/doctype/passkey_settings/passkey_settings.json
 msgid "For someone whose device can't make a passkey and who can't use a phone instead, or who says so once their skips are used: the button reads “I can't set one up here” under Degrade to Nudge and “Contact administrator” under Block + Notify Admin. Degrade to Nudge: they're let in and reminded later; nobody is locked out. Block + Notify Admin: they can't get past the request on that device, and System Managers are emailed, at most once a day per person. The Activity Log records their answer and, under Block + Notify Admin, a device that can't, once a day per browser tab (and again if this setting changes). Under Degrade to Nudge a device that can't is let in without a record."
+msgstr ""
+
+#: passkeys/www/passkey-setup.html:12
+msgid "Go to sign in"
 msgstr ""
 
 #. Label of the handle (Data) field in DocType 'WebAuthn User Handle'
@@ -980,7 +1021,7 @@ msgstr ""
 msgid "Invalid passkey origin {0}: write each origin as scheme://host[:port] on its own line, with no path, where the host is a host name such as login.example.com, not an IP address or a wildcard. Type a host with ß, ς or a zero-width joiner in its xn-- form."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:134
+#: passkeys/public/js/user_passkeys.js:137
 #, python-brace-format
 msgid "It stops working for sign-in right away, and {0} is signed out everywhere. You can turn it back on later from the passkey's record."
 msgstr ""
@@ -1085,6 +1126,10 @@ msgstr ""
 msgid "Login with email link is enabled."
 msgstr ""
 
+#: passkeys/public/js/user_passkeys.js:171
+msgid "Lost phone or passkey?"
+msgstr ""
+
 #: passkeys/posture.py:302
 msgid "Lower 'Re-authentication Window (Seconds)' if management should re-verify sooner."
 msgstr ""
@@ -1098,7 +1143,7 @@ msgstr ""
 msgid "Malformed client data."
 msgstr ""
 
-#: passkeys/www/passkeys.html:31
+#: passkeys/www/passkey-setup.html:13 passkeys/www/passkeys.html:31
 msgid "Managing passkeys needs JavaScript. Please enable it and reload this page."
 msgstr ""
 
@@ -1330,7 +1375,7 @@ msgstr ""
 msgid "Open Passkey Settings"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:125
+#: passkeys/public/js/user_passkeys.js:128
 msgid "Open all of this user's passkeys →"
 msgstr ""
 
@@ -1354,7 +1399,7 @@ msgstr ""
 msgid "Other addresses people sign in at, one per line, each starting with https://, such as https://hr.example.com. Each must be on the Passkey RP ID or a subdomain of it. Leave blank for a one-address site."
 msgstr ""
 
-#: passkeys/api/registration.py:285
+#: passkeys/api/registration.py:305
 msgid "Passkey"
 msgstr ""
 
@@ -1389,7 +1434,11 @@ msgstr ""
 msgid "Passkey added."
 msgstr ""
 
-#: passkeys/notifications.py:64
+#: passkeys/public/js/passkey_setup.bundle.js:63
+msgid "Passkey added. Sign in with it now."
+msgstr ""
+
+#: passkeys/notifications.py:66
 #, python-brace-format
 msgid "Passkey added: {0}"
 msgstr ""
@@ -1441,6 +1490,7 @@ msgid "Passkey could not be verified. Please sign in again."
 msgstr ""
 
 #: passkeys/public/js/passkey_headless.bundle.js:219
+#: passkeys/public/js/passkey_setup.bundle.js:35
 msgid "Passkey creation was cancelled."
 msgstr ""
 
@@ -1448,17 +1498,17 @@ msgstr ""
 msgid "Passkey credential id is too long."
 msgstr ""
 
-#: passkeys/notifications.py:97
+#: passkeys/notifications.py:99
 #, python-brace-format
 msgid "Passkey disabled: {0}"
 msgstr ""
 
-#: passkeys/notifications.py:110
+#: passkeys/notifications.py:112
 #, python-brace-format
 msgid "Passkey enabled: {0}"
 msgstr ""
 
-#: passkeys/notifications.py:123
+#: passkeys/notifications.py:125
 #, python-brace-format
 msgid "Passkey flagged: {0} ({1})"
 msgstr ""
@@ -1475,7 +1525,7 @@ msgstr ""
 msgid "Passkey not found."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:83
+#: passkeys/public/js/user_passkeys.js:86
 msgid "Passkey not required"
 msgstr ""
 
@@ -1484,12 +1534,13 @@ msgstr ""
 msgid "Passkey origin {0} must use HTTPS (http is allowed only for localhost while developer mode is on)"
 msgstr ""
 
-#: passkeys/api/registration.py:262
+#: passkeys/api/registration.py:282
 msgid "Passkey registration could not be completed. Re-authenticate and begin again."
 msgstr ""
 
-#: passkeys/api/registration.py:94 passkeys/api/registration.py:100
-#: passkeys/api/registration.py:116 passkeys/api/registration.py:238
+#: passkeys/api/registration.py:99 passkeys/api/registration.py:105
+#: passkeys/api/registration.py:127 passkeys/api/registration.py:258
+#: passkeys/api/setup_link.py:80 passkeys/api/setup_link.py:90
 #: passkeys/engine.py:195
 msgid "Passkey registration could not be verified."
 msgstr ""
@@ -1498,7 +1549,7 @@ msgstr ""
 msgid "Passkey removed."
 msgstr ""
 
-#: passkeys/notifications.py:87
+#: passkeys/notifications.py:89
 #, python-brace-format
 msgid "Passkey removed: {0}"
 msgstr ""
@@ -1508,15 +1559,15 @@ msgstr ""
 msgid "Passkey renamed."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:82
+#: passkeys/public/js/user_passkeys.js:85
 msgid "Passkey required, added"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:81
+#: passkeys/public/js/user_passkeys.js:84
 msgid "Passkey required, not added yet"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:75
+#: passkeys/public/js/user_passkeys.js:78
 msgid "Passkey requirement"
 msgstr ""
 
@@ -1566,7 +1617,7 @@ msgstr ""
 msgid "Passkey-only sign-in doesn't cover Administrator: its password still signs in."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:153
+#: passkeys/public/js/user_passkeys.js:156
 #, python-brace-format
 msgid "Passkey-only sign-in is off for {0}."
 msgstr ""
@@ -1590,30 +1641,31 @@ msgstr ""
 msgid "Passkey-only sign-in requires at least one passkey login mode to be enabled."
 msgstr ""
 
-#: passkeys/notifications.py:143
+#: passkeys/notifications.py:145
 msgid "Passkey-only sign-in was turned off for your account"
 msgstr ""
 
-#: passkeys/notifications.py:145
+#: passkeys/notifications.py:147
 #, python-brace-format
 msgid "Passkey-only sign-in was turned off for your account on {0}: your password signs you in there again. If this wasn't you, change your password and contact your administrator."
 msgstr ""
 
-#: passkeys/notifications.py:137
+#: passkeys/notifications.py:139
 msgid "Passkey-only sign-in was turned on for your account"
 msgstr ""
 
-#: passkeys/notifications.py:139
+#: passkeys/notifications.py:141
 #, python-brace-format
 msgid "Passkey-only sign-in was turned on for your account on {0}: your password alone no longer signs you in there. If this wasn't you, contact your administrator."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:144
+#: passkeys/public/js/user_passkeys.js:147
 msgid "Passkey-only sign-in: On"
 msgstr ""
 
 #: passkeys/public/js/passkey_portal.bundle.js:508
-#: passkeys/public/js/user_passkeys.js:231
+#: passkeys/public/js/user_passkeys.js:176
+#: passkeys/public/js/user_passkeys.js:264
 msgid "Passkeys"
 msgstr ""
 
@@ -1625,11 +1677,11 @@ msgstr ""
 msgid "Passkeys are not an active login factor."
 msgstr ""
 
-#: passkeys/api/registration.py:49
+#: passkeys/api/registration.py:60 passkeys/api/setup_link.py:131
 msgid "Passkeys are not configured for this site."
 msgstr ""
 
-#: passkeys/api/registration.py:163
+#: passkeys/api/registration.py:183
 msgid "Passkeys are not enabled."
 msgstr ""
 
@@ -1684,7 +1736,7 @@ msgstr ""
 msgid "Passkeys are read-only while you impersonate this user."
 msgstr ""
 
-#: passkeys/www/passkeys.py:58
+#: passkeys/www/passkey_setup.py:17 passkeys/www/passkeys.py:58
 msgid "Passkeys are served natively by this site."
 msgstr ""
 
@@ -1857,7 +1909,7 @@ msgstr ""
 msgid "Remove stale passkeys?"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:77
+#: passkeys/public/js/user_passkeys.js:80
 msgid "Remove the exemption"
 msgstr ""
 
@@ -1901,7 +1953,7 @@ msgstr ""
 msgid "Require a passkey from the users you want covered, then turn on 'Passkey-only sign-in' for them."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:78
+#: passkeys/public/js/user_passkeys.js:81
 msgid "Reset skips"
 msgstr ""
 
@@ -1992,6 +2044,11 @@ msgstr ""
 msgid "Set the Passkey RP ID to cover this site's address, or set host_name back. Passkeys made for another RP ID stay unusable."
 msgstr ""
 
+#: passkeys/public/js/user_passkeys.js:185
+#, python-brace-format
+msgid "Setup link for {0}"
+msgstr ""
+
 #. Label of the sign_count (Long Int) field in DocType 'WebAuthn Credential'
 #: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.json:90
 msgid "Sign Count"
@@ -2024,12 +2081,12 @@ msgstr ""
 msgid "Skips allowed"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:86
+#: passkeys/public/js/user_passkeys.js:89
 #, python-brace-format
 msgid "Skips reset: {0} left."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:79
+#: passkeys/public/js/user_passkeys.js:82
 #, python-brace-format
 msgid "Skips used: {0} of {1} ({2} left)."
 msgstr ""
@@ -2039,11 +2096,11 @@ msgstr ""
 msgid "Social login is enabled: {0}."
 msgstr ""
 
-#: passkeys/notifications.py:279
+#: passkeys/notifications.py:314
 msgid "Some sessions may still be signed in after a passkey was revoked"
 msgstr ""
 
-#: passkeys/notifications.py:300
+#: passkeys/notifications.py:335
 msgid "Someone may be using the account right now"
 msgstr ""
 
@@ -2057,11 +2114,11 @@ msgstr ""
 msgid "Still signing you in — this can take a moment on a slow connection."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:244
+#: passkeys/public/js/user_passkeys.js:277
 msgid "Stop requiring"
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:244
+#: passkeys/public/js/user_passkeys.js:277
 msgid "Stop requiring a passkey?"
 msgstr ""
 
@@ -2146,10 +2203,11 @@ msgstr ""
 msgid "That password wasn't right. Try again."
 msgstr ""
 
-#: passkeys/api/native.py:68 passkeys/api/registration.py:98
-#: passkeys/ceremony.py:141 passkeys/confirm.py:386 passkeys/passkey.py:123
-#: passkeys/passkey.py:237 passkeys/passkey.py:260 passkeys/passkey.py:403
-#: passkeys/passkey.py:503 passkeys/public/js/passkey_common.bundle.js:322
+#: passkeys/api/native.py:68 passkeys/api/registration.py:103
+#: passkeys/api/setup_link.py:84 passkeys/ceremony.py:141
+#: passkeys/confirm.py:386 passkeys/passkey.py:123 passkeys/passkey.py:237
+#: passkeys/passkey.py:260 passkeys/passkey.py:403 passkeys/passkey.py:503
+#: passkeys/public/js/passkey_common.bundle.js:322
 #: passkeys/public/js/passkey_manage_common.bundle.js:86
 msgid "That took too long — please try again."
 msgstr ""
@@ -2176,6 +2234,11 @@ msgstr ""
 msgid "The action couldn't be confirmed — please try again."
 msgstr ""
 
+#: passkeys/notifications.py:211
+#, python-brace-format
+msgid "The one-time link {0} created on {1} was used: the account {2} has a new passkey. If a device was lost, disable its passkey now on the User record."
+msgstr ""
+
 #: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.py:142
 #, python-brace-format
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Ask an administrator to clear the site cache: see {1}."
@@ -2186,17 +2249,17 @@ msgstr ""
 msgid "The passkey no longer works, but some of {0}'s sessions may still be signed in. Clear the site cache once it can be reached: see {1}."
 msgstr ""
 
-#: passkeys/notifications.py:100
+#: passkeys/notifications.py:102
 #, python-brace-format
 msgid "The passkey “{0}” on your account was disabled by an administrator on {1}. You can no longer sign in with it.{2} Contact your administrator if this was unexpected."
 msgstr ""
 
-#: passkeys/notifications.py:113
+#: passkeys/notifications.py:115
 #, python-brace-format
 msgid "The passkey “{0}” on your account was enabled again by an administrator on {1}, so it signs in there again. If you didn't expect this, contact your administrator."
 msgstr ""
 
-#: passkeys/notifications.py:75
+#: passkeys/notifications.py:77
 #, python-brace-format
 msgid "The passkey “{0}” was removed from your account on {1} and no longer works there. If your phone, computer or password manager still lists it, delete it there too. If you didn't expect this, contact your administrator."
 msgstr ""
@@ -2258,9 +2321,15 @@ msgstr ""
 msgid "This action requires a signed-in browser session."
 msgstr ""
 
+#: passkeys/public/js/passkey_setup.bundle.js:43
+#, python-brace-format
+msgid "This adds a passkey to the account {0} on this device. Then you sign in with it."
+msgstr ""
+
 #: passkeys/public/js/passkey_desk.bundle.js:46
 #: passkeys/public/js/passkey_headless.bundle.js:220
 #: passkeys/public/js/passkey_portal.bundle.js:354
+#: passkeys/public/js/passkey_setup.bundle.js:37
 msgid "This browser can't create passkeys."
 msgstr ""
 
@@ -2271,6 +2340,10 @@ msgstr ""
 
 #: passkeys/public/js/passkey_headless.bundle.js:218
 msgid "This device already has a passkey for this account. To add another, open this page on a different phone or computer, or use a security key."
+msgstr ""
+
+#: passkeys/public/js/passkey_setup.bundle.js:36
+msgid "This device already has a passkey for this account. Use it to sign in."
 msgstr ""
 
 #: passkeys/public/js/passkey_common.bundle.js:453
@@ -2298,6 +2371,10 @@ msgstr ""
 msgid "This is your only passkey and passkey-only sign-in is on for your account — add another passkey (or turn off passkey-only sign-in) before removing it."
 msgstr ""
 
+#: passkeys/api/setup_link.py:122
+msgid "This link was already used or has expired. Ask your administrator for a new one."
+msgstr ""
+
 #: passkeys/public/js/passkey_headless.bundle.js:207
 msgid "This needs a fresh confirmation, but no confirmation engine is configured. See docs/custom-ui.md."
 msgstr ""
@@ -2314,7 +2391,7 @@ msgstr ""
 msgid "This passkey can't complete a passwordless sign-in. Please verify another way."
 msgstr ""
 
-#: passkeys/api/registration.py:274
+#: passkeys/api/registration.py:294
 msgid "This passkey is already registered."
 msgstr ""
 
@@ -2355,7 +2432,7 @@ msgid "This site's address {0} isn't covered by the RP ID {1}. Passkeys work onl
 msgstr ""
 
 #: passkeys/public/js/passkey_manage_common.bundle.js:84
-#: passkeys/public/js/user_passkeys.js:116
+#: passkeys/public/js/user_passkeys.js:119
 msgid "This user has no passkeys."
 msgstr ""
 
@@ -2492,6 +2569,10 @@ msgstr ""
 #. Description of the 'Enabled' (Check) field in DocType 'WebAuthn Credential'
 #: passkeys/passkeys/doctype/webauthn_credential/webauthn_credential.json:53
 msgid "Untick to stop this passkey signing in. The record is kept for the audit trail."
+msgstr ""
+
+#: passkeys/api/setup_link.py:96
+msgid "Use a fingerprint, face, PIN or screen lock when you add the passkey."
 msgstr ""
 
 #: passkeys/public/js/passkey_login.bundle.js:512
@@ -2639,6 +2720,11 @@ msgstr ""
 msgid "When on, this user can sign in only with a passkey: not with a password, email link or social login. It needs at least one enabled passkey. It doesn't apply to Administrator, whose password still signs in. Untick it to let them use their other sign-in methods again, for example after they lose a device."
 msgstr ""
 
+#: passkeys/public/js/user_passkeys.js:169
+#, python-brace-format
+msgid "Whoever opens the link can add a passkey to {0} and then sign in as them. Make sure it's really them first, and give them the link yourself. It works once, for 30 minutes."
+msgstr ""
+
 #: passkeys/public/js/passkey_settings.js:392
 msgid "Why passkeys are safer — and when they aren’t →"
 msgstr ""
@@ -2646,6 +2732,11 @@ msgstr ""
 #: passkeys/public/js/passkey_manage_common.bundle.js:171
 #, python-brace-format
 msgid "With this unsaved change, people covered who don't have a passkey yet: {0}."
+msgstr ""
+
+#: passkeys/public/js/user_passkeys.js:190
+#, python-brace-format
+msgid "Works once, for {0} minutes. It isn't shown again."
 msgstr ""
 
 #. Option for the 'Discoverable' (Select) field in DocType 'WebAuthn
@@ -2658,9 +2749,13 @@ msgstr ""
 msgid "Yes, change it"
 msgstr ""
 
-#: passkeys/notifications.py:171
+#: passkeys/notifications.py:173
 #, python-brace-format
 msgid "You added a passkey to your account on {0}. Your role signs in only with a passkey there, so your password, one-time codes and email links no longer sign you in. Add a second passkey on another device{1}, so that a lost device doesn't lock you out. If this wasn't you, contact your administrator immediately."
+msgstr ""
+
+#: passkeys/api/setup_link.py:110
+msgid "You are signed in as someone else. Sign out, then open the link again."
 msgstr ""
 
 #: passkeys/public/js/passkey_desk.bundle.js:282
@@ -2679,7 +2774,7 @@ msgstr ""
 msgid "You can add a passkey any time in My Settings, under Passkeys."
 msgstr ""
 
-#: passkeys/api/registration.py:217
+#: passkeys/api/registration.py:237
 #, python-brace-format
 msgid "You have reached the maximum of {0} passkeys."
 msgstr ""
@@ -2692,11 +2787,11 @@ msgstr ""
 msgid "You just signed in from another device. Add a passkey here to sign in directly next time."
 msgstr ""
 
-#: passkeys/notifications.py:388
+#: passkeys/notifications.py:423
 msgid "You may need to sign in again."
 msgstr ""
 
-#: passkeys/notifications.py:169
+#: passkeys/notifications.py:171
 msgid "You now sign in with your passkey only"
 msgstr ""
 
@@ -2713,16 +2808,16 @@ msgstr ""
 msgid "You're in — taking you through…"
 msgstr ""
 
-#: passkeys/request_security.py:72 passkeys/state.py:202
+#: passkeys/request_security.py:72 passkeys/state.py:223
 msgid "You've hit the rate limit. Please try again shortly."
 msgstr ""
 
-#: passkeys/notifications.py:228
+#: passkeys/notifications.py:263
 #, python-brace-format
 msgid "Your account has a passkey, but a sign-in on {0} with your password just switched to a one-time code (OTP) instead. If this wasn't you, change your password and review your account security."
 msgstr ""
 
-#: passkeys/notifications.py:52
+#: passkeys/notifications.py:54
 #, python-brace-format
 msgid "Your browser saved a passkey “{0}” for your account on {1}{2} after you signed in with your password. Next time you can sign in with it. If you didn't just sign in, remove it on your My Passkeys page{3} and change your password."
 msgstr ""
@@ -2735,7 +2830,7 @@ msgstr ""
 msgid "Your organization requires a passkey. It only takes a moment: use your fingerprint, face, screen lock or a security key. Once your skips run out, this request can't be put off."
 msgstr ""
 
-#: passkeys/notifications.py:126
+#: passkeys/notifications.py:128
 #, python-brace-format
 msgid "Your passkey “{0}” was flagged after a sign-in on {1}: it may have been copied. If you don't recognize a recent sign-in, remove this passkey on your My Passkeys page{2} and contact your administrator."
 msgstr ""
@@ -2845,7 +2940,7 @@ msgstr ""
 msgid "the dependency check timed out after {0} seconds"
 msgstr ""
 
-#: passkeys/notifications.py:183
+#: passkeys/notifications.py:185
 #, python-brace-format
 msgid "{0} added their first passkey on {1}. Their role signs in only with a passkey there. If you didn't expect this, check with them, and disable the passkey on their User record."
 msgstr ""
@@ -2855,14 +2950,19 @@ msgstr ""
 msgid "{0} belongs to a different site."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:145
+#: passkeys/public/js/user_passkeys.js:148
 #, python-brace-format
 msgid "{0} can sign in only with a passkey."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:147
+#: passkeys/public/js/user_passkeys.js:150
 #, python-brace-format
 msgid "{0} can then sign in with any other method their account has, such as a password or an email link, where this site allows them. This doesn't set a password. Make sure it's really them first: a lost-device story is also how attackers get an administrator to weaken an account."
+msgstr ""
+
+#: passkeys/notifications.py:200
+#, python-brace-format
+msgid "{0} created a one-time link on {1} that adds a passkey to the account {2}. It works once, for 30 minutes. If you didn't expect this, contact your administrator immediately."
 msgstr ""
 
 #: passkeys/install.py:450
@@ -2895,7 +2995,7 @@ msgstr ""
 msgid "{0} is not a passkeys credential export."
 msgstr ""
 
-#: passkeys/notifications.py:258
+#: passkeys/notifications.py:293
 #, python-brace-format
 msgid "{0} must add a passkey to keep signing in, but says their device can't create one. From the Passkeys section of their User record you can exempt them from the passkey requirement or reset their skips, or give them a hardware security key."
 msgstr ""
@@ -2905,12 +3005,12 @@ msgstr ""
 msgid "{0} must be true or false."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:84
+#: passkeys/public/js/user_passkeys.js:87
 #, python-brace-format
 msgid "{0} no longer needs a passkey."
 msgstr ""
 
-#: passkeys/notifications.py:181
+#: passkeys/notifications.py:183
 #, python-brace-format
 msgid "{0} now signs in with a passkey only"
 msgstr ""
@@ -2945,7 +3045,7 @@ msgstr ""
 msgid "{0} was made for another address and doesn't work on this site."
 msgstr ""
 
-#: passkeys/public/js/user_passkeys.js:242
+#: passkeys/public/js/user_passkeys.js:275
 #, python-brace-format
 msgid "{0} won't be asked to add a passkey until you remove this exemption. This is recorded in the Activity Log."
 msgstr ""

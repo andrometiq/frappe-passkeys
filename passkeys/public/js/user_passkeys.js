@@ -52,6 +52,9 @@
 				root.className = "passkey-admin-inventory";
 				host.appendChild(root);
 				renderInventory(root, frm.doc.name);
+				if (frm.doc.enabled && frm.doc.name !== "Administrator" && !M.isImpersonated(boot)) {
+					host.appendChild(setupLinkRow(frm.doc.name));
+				}
 				var enforcementRoot = document.createElement("div");
 				enforcementRoot.className = "passkey-admin-enforcement";
 				host.appendChild(enforcementRoot);
@@ -156,6 +159,36 @@
 			}, t("Allow password sign-in"));
 		}));
 		return row;
+	}
+
+	// A lost phone: a one-time link that adds a passkey. The server asks this System Manager for
+	// their own passkey first.
+	function setupLinkRow(user) {
+		var row = M.el("div", "passkey-admin-setup-link");
+		row.appendChild(M.button("default", t("Create a passkey setup link"), function () {
+			var body = M.format(t("Whoever opens the link can add a passkey to {0} and then sign in as them. Make sure " +
+				"it's really them first, and give them the link yourself. It works once, for 30 minutes."), [user]);
+			frappe.warn(t("Lost phone or passkey?"), C.escapeHtml(body), function () {
+				frappe.passkeys.call("passkeys.api.setup_link.create_setup_link", { user: user }).then(function (link) {
+					showSetupLink(user, link);
+				}, function (error) {
+					if (error && error.code === "user_cancelled") return;
+					frappe.msgprint({ title: t("Passkeys"), message: C.escapeHtml((error && error.message) || t("Couldn't create the link.")), indicator: "orange" });
+				});
+			}, t("Create the link"));
+		}));
+		return row;
+	}
+
+	function showSetupLink(user, link) {
+		var dialog = new frappe.ui.Dialog({
+			title: M.format(t("Setup link for {0}"), [user]),
+			fields: [{ fieldname: "url", fieldtype: "Small Text", read_only: 1, default: link.url }],
+			primary_action_label: t("Copy link"),
+			primary_action: function () { frappe.utils.copy_to_clipboard(link.url); },
+		});
+		dialog.set_df_property("url", "description", M.format(t("Works once, for {0} minutes. It isn't shown again."), [link.minutes]));
+		dialog.show();
 	}
 
 	// ------------------------------------------------ admin enforcement recovery

@@ -37,12 +37,23 @@ def begin_registration(flow: str = "explicit"):
 	if flow not in ("explicit", "conditional_create"):
 		frappe.throw(_("Unknown registration flow."), frappe.ValidationError)
 	state.rate_limit_user("begin_registration", 20, 3600)
-	from passkeys import engine
 
 	settings = frappe.get_cached_doc("Passkey Settings")
-	_require_any_login_mode(settings)
+	require_any_login_mode(settings)
 	_require_flow_enabled(settings, flow)
 	authorization = _require_sudo_for_registration(settings, caller, flow)
+
+	options, record = build_creation(settings, user, flow)
+	state_id = state.store_ceremony(
+		{**record, "type": "register", "authorization": authorization, **caller.binding}
+	)
+	return {"state_id": state_id, "options": options}
+
+
+def build_creation(settings, user: str, flow: str) -> tuple[dict, dict]:
+	"""Creation options for ``user`` and the ceremony record that verifies the response. The caller
+	adds the record's ``type`` and what it is bound to."""
+	from passkeys import engine
 
 	rp_id = policy.get_site_rp_id(settings)
 	if not rp_id:
@@ -63,19 +74,14 @@ def begin_registration(flow: str = "explicit"):
 		exclude_credentials=ceremony.credential_descriptors(credentials),
 		resident_key=policy.resident_key_for_flow(flow),
 	)
-	state_id = state.store_ceremony(
-		{
-			"v": 1,
-			"type": "register",
-			"flow": flow,
-			"authorization": authorization,
-			**caller.binding,
-			"challenge_b64": challenge_b64,
-			"rp_id": rp_id,
-			"origins": origins,
-		}
-	)
-	return {"state_id": state_id, "options": options}
+	return options, {
+		"v": 1,
+		"flow": flow,
+		"user": user,
+		"challenge_b64": challenge_b64,
+		"rp_id": rp_id,
+		"origins": origins,
+	}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -88,7 +94,6 @@ def verify_registration(state_id: str, credential: object, label: str | None = N
 	session.refuse_impersonated_session()
 	# before the single-use consume, so a rate-limited call never burns the live ceremony
 	state.rate_limit_user("verify_registration", 20, 3600)
-	from passkeys import engine, notifications
 
 	credential = ceremony.require_credential_dict(
 		credential, _("Passkey registration could not be verified."), error=CeremonyFailed
@@ -99,11 +104,17 @@ def verify_registration(state_id: str, credential: object, label: str | None = N
 	if not caller.is_bound_to(record):
 		raise CeremonyFailed(_("Passkey registration could not be verified."))
 	settings = frappe.get_cached_doc("Passkey Settings")
-	_require_any_login_mode(settings)  # a mid-ceremony disable fails closed
-	flow = record["flow"]
-	_require_flow_enabled(settings, flow)
+	require_any_login_mode(settings)  # a mid-ceremony disable fails closed
+	_require_flow_enabled(settings, record["flow"])
 	ceremony.enforce_request_host(record.get("origins") or [], error=CeremonyFailed)
+	return save_credential(verify_creation(credential, record, label), settings, record)
 
+
+def verify_creation(credential: dict, record: dict, label: str | None):
+	"""Verify a creation response against its ceremony; the unsaved ``WebAuthn Credential``."""
+	from passkeys import engine
+
+	flow = record["flow"]
 	try:
 		result = engine.verify_registration(
 			credential=credential,
@@ -119,11 +130,10 @@ def verify_registration(state_id: str, credential: object, label: str | None = N
 	discoverable = result.discoverable
 	if discoverable == "Unknown" and flow == "explicit":
 		discoverable = "Yes"
-	user = record["user"]
-	doc = frappe.get_doc(
+	return frappe.get_doc(
 		{
 			"doctype": "WebAuthn Credential",
-			"user": user,
+			"user": record["user"],
 			"label": label or _default_label(result),
 			"credential_id": result.credential_id,
 			"credential_id_sha256": hashlib.sha256(ceremony.b64url_decode(result.credential_id)).hexdigest(),
@@ -142,10 +152,20 @@ def verify_registration(state_id: str, credential: object, label: str | None = N
 			"rp_id": record["rp_id"],
 		}
 	)
+
+
+def save_credential(doc, settings, record: dict) -> dict:
+	"""Save a verified passkey, send its notices and return what the browser needs."""
+	from passkeys import notifications
+
+	user = doc.user
 	_insert_verified_credential(doc, settings, record.get("authorization"))
 	# out-of-band "passkey added" notice: the compensating control for registration hijack
 	notifications.notify_credential_added(
-		user, doc.label, ip=ceremony.request_ip(), is_conditional_create=flow == "conditional_create"
+		user,
+		doc.label,
+		ip=ceremony.request_ip(),
+		is_conditional_create=record["flow"] == "conditional_create",
 	)
 	if ceremony.count_usable_credentials(user) == 1 and auth_hooks.is_passkey_only_by_role(user):
 		notifications.notify_passkey_only_by_role_started(user)
@@ -157,7 +177,7 @@ def verify_registration(state_id: str, credential: object, label: str | None = N
 	}
 
 
-def _require_any_login_mode(settings) -> None:
+def require_any_login_mode(settings) -> None:
 	"""Either login mode allows enrollment: a 2FA-only site's users must enroll too."""
 	if not (cint(settings.login_with_passkey) or cint(settings.passkey_as_second_factor)):
 		raise CeremonyFailed(_("Passkeys are not enabled."))

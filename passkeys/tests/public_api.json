@@ -23,6 +23,17 @@
       "credential",
       "label"
     ],
+    "passkeys.api.setup_link.begin_setup": [
+      "token"
+    ],
+    "passkeys.api.setup_link.create_setup_link": [
+      "user"
+    ],
+    "passkeys.api.setup_link.verify_setup": [
+      "token",
+      "state_id",
+      "credential"
+    ],
     "passkeys.confirm.begin_confirmation": [
       "action",
       "params",
@@ -156,6 +167,8 @@
     "passkeys:passkey_only_set",
     "passkeys:passkey_removed",
     "passkeys:password_login_by_passkey_holder",
+    "passkeys:setup_link_created",
+    "passkeys:setup_link_used",
     "passkeys:sign_in_refused",
     "passkeys:sign_out_incomplete"
   ],
